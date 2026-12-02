@@ -89,13 +89,26 @@
      { eo: [рамки] } — чётно-нечётный клип из прямоугольников («лист минус зоны» — маски шаблона, дыры в чертежах). */
   function hidden(b, clips) {
     if (!b || !isFinite(b[0])) return false;
+    for (const c of clips) if (c.keep && !c.keep.some(r => overlap(b, r))) return true;
+    if (!clips.some(c => c.eo)) return false;
+    return gridHidden(b, clips) || (!!b.core && gridHidden(b.core, clips));   // текст: строка целиком или основная часть букв
+  }
+  /* Рамка делится краями всех прямоугольников отсечений на клетки; внутри клетки каждое отсечение либо пропускает, либо нет.
+     Скрыто, если ни одна клетка не проходит все отсечения сразу (соседние маски вместе закрывают и то, что лежит на их стыке). */
+  function gridHidden(b, clips) {
+    const xs = [b[0], b[2]], ys = [b[1], b[3]], cl = [];
     for (const c of clips) {
-      if (c.keep) { if (!c.keep.some(r => overlap(b, r))) return true; continue; }
-      // видно там, где элемент накрыт нечётным числом прямоугольников; скрыт — если целиком в «чётной» области и не задевает границ
-      const test = x => { const full = c.eo.filter(r => inside(x, r)).length, part = c.eo.filter(r => overlap(x, r) && !inside(x, r)).length; return !part && full % 2 === 0; };
-      if (test(b) || (b.core && test(b.core))) return true;             // текст: строка целиком или основная часть букв
+      const rs = (c.keep || c.eo).filter(r => overlap(b, r)); cl.push({ keep: !!c.keep, rs });
+      for (const r of rs) { if (r[0] > b[0] && r[0] < b[2]) xs.push(r[0]); if (r[2] > b[0] && r[2] < b[2]) xs.push(r[2]); if (r[1] > b[1] && r[1] < b[3]) ys.push(r[1]); if (r[3] > b[1] && r[3] < b[3]) ys.push(r[3]); }
     }
-    return false;
+    xs.sort((p, q) => p - q); ys.sort((p, q) => p - q);
+    const inR = (x, y, r, e) => x > r[0] - e && x < r[2] + e && y > r[1] - e && y < r[3] + e;
+    for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) {
+      if (xs[i + 1] - xs[i] < 1e-6 || ys[j + 1] - ys[j] < 1e-6) continue;
+      const cx = (xs[i] + xs[i + 1]) / 2, cy = (ys[j] + ys[j + 1]) / 2;
+      if (cl.every(c => c.keep ? c.rs.some(r => inR(cx, cy, r, EPS)) : c.rs.filter(r => inR(cx, cy, r, 0)).length % 2 === 1)) return false;
+    }
+    return true;
   }
 
   /* Виден ли элемент с рамкой b целиком при отсечениях clips (строго: только если это точно так) */
@@ -147,12 +160,12 @@
 
     /* Анализ потока: возвращает Set индексов операторов, которые можно убрать, и замены для текста */
     function analyse(src, res, ctm0, clips0, onForm) {
-      const ops = tokenize(src), dead = new Set(), repl = new Map();
-      let g = { ctm: ctm0, clips: clips0, Tc: 0, Tw: 0, Th: 1, TL: 0, font: null, fs: 0, rise: 0, lw: 1, opaque: true, pattern: false };
+      const ops = tokenize(src), dead = new Set(), repl = new Map(), groups = new Map();   // groups: обрезанный путь — первый → последний оператор
+      let g = { ctm: ctm0, clips: clips0, Tc: 0, Tw: 0, Th: 1, TL: 0, font: null, fs: 0, rise: 0, lw: 1, opaque: true, pattern: false, dash: false };
       // решения — в конце потока: элемент может закрыть непрозрачная заливка, нарисованная позже
       const pend = [], covers = [];
       const gstates = sub(res, 'ExtGState');
-      const st = []; let Tm = null, Tlm = null, path = [], pathStart = -1, rects = [], curve = false, clipOp = null, nm = 0, bez = false;
+      const st = []; let Tm = null, Tlm = null, path = [], pathStart = -1, rects = [], curve = false, clipOp = null, nm = 0, bez = false, subs = [];
       const fonts = sub(res, 'Font'), xobj = sub(res, 'XObject');
       const fontOf = name => {
         const ref = fonts && fonts.get(N(name)); if (!ref) return null;
@@ -162,7 +175,7 @@
       };
       const addPt = (x, y) => { path.push(tp(g.ctm, x, y)); };
       const pathBox = () => { if (!path.length) return null; let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const [x, y] of path) { if (x < a) a = x; if (y < b) b = y; if (x > c) c = x; if (y > d) d = y; } const s = Math.hypot(g.ctm[0], g.ctm[1]) * g.lw / 2 + 0.5; return [a - s, b - s, c + s, d + s]; };
-      const endPath = () => { path = []; rects = []; curve = false; pathStart = -1; clipOp = null; nm = 0; bez = false; };
+      const endPath = () => { path = []; rects = []; curve = false; pathStart = -1; clipOp = null; nm = 0; bez = false; subs = []; };
       // прямоугольник, нарисованный ломаной (m l l l h — так рисует pdf-lib): рамка, если стороны по осям
       const polyRect = () => {
         if (nm !== 1 || bez || rects.length) return null;
@@ -172,6 +185,56 @@
         if (xs.length !== 2 || ys.length !== 2) return null;
         for (let k = 0; k < 4; k++) { const a = pts[k], b = pts[(k + 1) % 4]; if (Math.abs(a[0] - b[0]) > 0.01 && Math.abs(a[1] - b[1]) > 0.01) return null; }
         return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+      };
+
+      /* Линия, отсечением скрытая лишь частично (например, сетка старой таблицы шаблона под маской «лист минус окно»,
+         у которой из окна торчит кончик): оставляем только видимые куски отрезков. Только ломаные с обводкой
+         без пунктира — у них видимая часть после обрезки рисуется точно так же. Возвращает новый путь или null. */
+      const trimStroke = closeLast => {
+        if (bez || g.dash || !g.opaque || !subs.length) return null;
+        const ctm = g.ctm, clips = g.clips, subs_ = subs, s = Math.hypot(ctm[0], ctm[1]) * g.lw / 2 + 0.3;   // запас меньше пикселя: край маски точный
+        // решение — в finish: hide(рамка) учитывает и отсечение, и заливки, нарисованные позже
+        return (hide, coverRects) => {
+        const edges = coverRects.slice(); for (const c of clips) for (const r of (c.keep || c.eo)) edges.push(r);
+        if (!edges.length) return null;
+        const f3 = v => (+v.toFixed(3)).toString();
+        let out = '', cut = false, any = false;
+        for (const sp of subs_) {
+          const pts = sp.pts.slice(); if ((sp.closed || closeLast) && pts.length > 2) pts.push(pts[0]);
+          if (pts.length === 1) { out += f3(pts[0][0]) + ' ' + f3(pts[0][1]) + ' m '; continue; }
+          let pen = false, first = null;                                 // перо стоит в конце предыдущего видимого куска
+          for (let k = 0; k + 1 < pts.length; k++) {
+            const A = pts[k], B = pts[k + 1], a = tp(ctm, A[0], A[1]), b = tp(ctm, B[0], B[1]);
+            const ts = [0, 1];
+            for (const r of edges) for (const [ax, v] of [[0, r[0]], [0, r[2]], [1, r[1]], [1, r[3]]]) for (const d of [-s, s]) {
+              const den = b[ax] - a[ax]; if (Math.abs(den) < 1e-9) continue;
+              const t = (v + d - a[ax]) / den; if (t > 0 && t < 1) ts.push(t);
+            }
+            ts.sort((x, y) => x - y);
+            const vis = [];
+            for (let j = 0; j + 1 < ts.length; j++) {
+              const t0 = ts[j], t1 = ts[j + 1]; if (t1 - t0 < 1e-9) continue;
+              const p0 = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0], p1 = [a[0] + (b[0] - a[0]) * t1, a[1] + (b[1] - a[1]) * t1];
+              const box = [Math.min(p0[0], p1[0]) - s, Math.min(p0[1], p1[1]) - s, Math.max(p0[0], p1[0]) + s, Math.max(p0[1], p1[1]) + s];
+              if (hide(box)) { cut = true; continue; }
+              if (vis.length && Math.abs(vis[vis.length - 1][1] - t0) < 1e-9) vis[vis.length - 1][1] = t1; else vis.push([t0, t1]);
+            }
+            const at = t => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t];
+            if (k === 0 && vis.length && vis[0][0] === 0) first = at(vis[0][1]);
+            for (const [t0, t1] of vis) {
+              any = true;
+              if (!(pen && t0 === 0)) { const p0 = at(t0); out += f3(p0[0]) + ' ' + f3(p0[1]) + ' m '; }
+              const p1 = at(t1); out += f3(p1[0]) + ' ' + f3(p1[1]) + ' l ';
+              pen = t1 === 1;
+            }
+            if (!vis.length || vis[vis.length - 1][1] !== 1) pen = false;
+          }
+          // замкнутый контур, видимый в начальной вершине: доводим линию до конца первого куска — угол рисуется со стыком, как был
+          if ((sp.closed || closeLast) && pen && first) out += f3(first[0]) + ' ' + f3(first[1]) + ' l ';
+        }
+        if (!cut) return null;
+        return any ? out + 'S' : '';                                     // '' — не видно ничего
+        };
       };
 
       /* Текст: побуквенно. Скрытые буквы потом заменяются сдвигом в TJ, видимые остаются —
@@ -235,21 +298,34 @@
           case 'Q': if (st.length) g = st.pop(); break;
           case 'cm': if (A.length === 6) g.ctm = mul(A, g.ctm); break;
           case 'w': g.lw = +A[0] || 0; break;
+          case 'd': g.dash = Array.isArray(A[0]) && A[0].some(v => +v > 0); break;
           // ---- путь ----
-          case 'm': case 'l': if (pathStart < 0) pathStart = i; addPt(A[0], A[1]); if (op === 'l') curve = true; else nm++; break;
+          case 'm': case 'l': if (pathStart < 0) pathStart = i; addPt(A[0], A[1]); if (op === 'l') { curve = true; if (subs.length) subs[subs.length - 1].pts.push([+A[0], +A[1]]); } else { nm++; subs.push({ pts: [[+A[0], +A[1]]], closed: false }); } break;
           case 'c': if (pathStart < 0) pathStart = i; addPt(A[0], A[1]); addPt(A[2], A[3]); addPt(A[4], A[5]); curve = bez = true; break;
           case 'v': case 'y': if (pathStart < 0) pathStart = i; addPt(A[0], A[1]); addPt(A[2], A[3]); curve = bez = true; break;
           case 're': {
             if (pathStart < 0) pathStart = i;
             const [x, y, w, h] = A; addPt(x, y); addPt(x + w, y + h); addPt(x, y + h); addPt(x + w, y);
+            subs.push({ pts: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], closed: true });
             rects.push(bboxOf(g.ctm, Math.min(x, x + w), Math.min(y, y + h), Math.max(x, x + w), Math.max(y, y + h)));
             break;
           }
-          case 'h': break;
+          case 'h': if (subs.length) subs[subs.length - 1].closed = true; break;
           case 'W': case 'W*': clipOp = op; break;
           case 'n': case 'S': case 's': case 'f': case 'F': case 'f*': case 'B': case 'B*': case 'b': case 'b*': {
             if (clipOp) {
               let c;
+              // контуры-прямоугольники из отрезков (m l l l h) — то же, что re: «лист минус окно» так рисуют многие программы
+              if (curve && !bez && !rects.length && subs.length && (Math.abs(g.ctm[1]) < 1e-6 && Math.abs(g.ctm[2]) < 1e-6 || Math.abs(g.ctm[0]) < 1e-6 && Math.abs(g.ctm[3]) < 1e-6)) {
+                const rr = subs.map(sp => {
+                  let p = sp.pts.slice(); if (p.length === 5 && Math.hypot(p[4][0] - p[0][0], p[4][1] - p[0][1]) < 0.01) p.pop();
+                  if (p.length !== 4) return null;
+                  for (let k = 0; k < 4; k++) { const u = p[k], v = p[(k + 1) % 4]; if (Math.abs(u[0] - v[0]) > 0.01 && Math.abs(u[1] - v[1]) > 0.01) return null; }
+                  const xs = p.map(q => q[0]), ys = p.map(q => q[1]);
+                  return bboxOf(g.ctm, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
+                });
+                if (rr.every(Boolean)) { rects = rr; curve = false; }
+              }
               if (!curve && rects.length > 1 && clipOp === 'W*') {
                 c = { eo: rects.slice() };                                // чёт-нечет из прямоугольников (маски «лист минус зоны»)
               } else if (!curve && rects.length) c = { keep: rects.slice() };
@@ -257,7 +333,8 @@
               if (c) g.clips = g.clips.concat([c]);
             } else if (op !== 'n' && pathStart >= 0) {
               const box = pathBox(), at = ++SEQ.n;
-              pend.push({ seq: at, box, clip: hidden(box, g.clips), ops: [pathStart, i] });
+              const clip = hidden(box, g.clips);
+              pend.push({ seq: at, box, clip, clips: g.clips, ops: [pathStart, i], trim: !clip && ['S', 's'].includes(op) ? trimStroke(op === 's') : null });
               // непрозрачный прямоугольник с заливкой — закрывает то, что нарисовано под ним
               const axis = (Math.abs(g.ctm[1]) < 1e-6 && Math.abs(g.ctm[2]) < 1e-6) || (Math.abs(g.ctm[0]) < 1e-6 && Math.abs(g.ctm[3]) < 1e-6);   // без поворота на произвольный угол
               const rr = !curve && rects.length === 1 ? rects[0] : polyRect();
@@ -317,10 +394,15 @@
         const covered = (at, b) => !!b && COVERS.some(c => c.seq > at && inside(b, c.r) && shown(b, c.clips));
         for (const p_ of pend) {
           if (p_.text) { const r = buildText(p_.text, gl => gl.clipHide || covered(p_.seq, gl.box)); if (r != null) repl.set(p_.i, r); continue; }
-          if (p_.clip || covered(p_.seq, p_.box)) for (let k = p_.ops[0]; k <= p_.ops[1]; k++) dead.add(k);
+          if (p_.clip || covered(p_.seq, p_.box)) { for (let k = p_.ops[0]; k <= p_.ops[1]; k++) dead.add(k); continue; }
+          if (!p_.trim) continue;
+          const cov = COVERS.filter(c => c.seq > p_.seq && overlap(p_.box, c.r)).map(c => c.r);
+          const t = p_.trim(b => hidden(b, p_.clips) || covered(p_.seq, b), cov);
+          if (t === '') for (let k = p_.ops[0]; k <= p_.ops[1]; k++) dead.add(k);
+          else if (t) { repl.set(p_.ops[0], t); groups.set(p_.ops[0], p_.ops[1]); for (let k = p_.ops[0] + 1; k <= p_.ops[1]; k++) dead.add(k); }
         }
       };
-      return { ops, dead, repl, finish };
+      return { ops, dead, repl, groups, finish };
     }
 
     const SEQ = { n: 0 }, COVERS = [], FORMS = [];                 // порядок рисования на листе, «заплатки», разборы форм
@@ -370,17 +452,27 @@
       // формы: форма может стоять в нескольких местах — убираем только то, что не видно нигде
       for (const { u, a: fa } of FORMS) {
         fa.finish();
-        if (!u.dead) { u.dead = fa.dead; u.repl = fa.repl; u.ops = fa.ops; }
+        if (!u.dead) { u.dead = fa.dead; u.repl = fa.repl; u.ops = fa.ops; u.groups = new Map(fa.groups); }
         else {
           u.dead = new Set([...u.dead].filter(k => fa.dead.has(k)));
           for (const k of [...u.repl.keys()]) if (fa.repl.get(k) !== u.repl.get(k)) u.repl.delete(k);
+          for (const [k, e] of fa.groups) u.groups.set(k, e);
         }
       }
+      // обрезанный путь меняется целиком или никак: если в другом месте формы он обрезан иначе — остаётся как был
+      for (const { u } of FORMS) if (u.groups) for (const [k, e] of u.groups) if (!u.repl.has(k) && !u.dead.has(k)) for (let j = k + 1; j <= e; j++) u.dead.delete(j);
       // правки — обратно в исходные потоки: поток может стоять на нескольких листах (общий чертёж),
       // поэтому в нём остаются только правки, верные для всех листов (как у форм)
       const bounds = []; let off = 0; for (const t of srcs) { bounds.push([off, off + t.length]); off += t.length + 1; }
       const per = streams.map(() => new Map());
+      const inGroup = new Set();
+      for (const [g0, g1] of a.groups) {                               // обрезанный путь — одной правкой (поток может стоять на нескольких листах)
+        const k = bounds.findIndex(([b0, b1]) => a.ops[g0].start >= b0 && a.ops[g1].end <= b1);
+        for (let j = g0; j <= g1; j++) inGroup.add(j);
+        if (k >= 0) per[k].set((a.ops[g0].start - bounds[k][0]) + ':' + (a.ops[g1].end - bounds[k][0]), a.repl.get(g0));
+      }
       a.ops.forEach((o, i) => {
+        if (inGroup.has(i)) return;
         if (!a.dead.has(i) && !a.repl.has(i)) return;
         const k = bounds.findIndex(([b0, b1]) => o.start >= b0 && o.end <= b1); if (k < 0) return;   // оператор на стыке потоков — не трогаем
         per[k].set((o.start - bounds[k][0]) + ':' + (o.end - bounds[k][0]), a.dead.has(i) ? '' : a.repl.get(i));

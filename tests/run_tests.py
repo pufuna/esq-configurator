@@ -178,6 +178,10 @@ async def main():
         n, t = await tkp()
         check(n > 15 and 'ME800-1120P135' in t(3).replace('- ', '-') and 'REB' in t(3), f'ТКП ME800-R: {n} стр., маркировка на листе 3')
         check('150% в течение 2 секунд' in t(13) and 'Русский, английский' in t(14), 'ТКП ME800-R: характеристики по техописанию R')
+        with pdfplumber.open(io.BytesIO(LAST_PDF['data'])) as pdf:              # сетка старой таблицы шаблона под схемой цепей управления
+            pg9 = pdf.pages[9]
+            grid = [l for l in pg9.lines if (abs(l['x0'] - 373.1) < 0.5 and l['bottom'] - l['top'] > 20) or (l['x1'] - l['x0'] > 100 and 530 < l['top'] < 694)]
+        check(not grid, 'ТКП: под схемой цепей управления нет скрытой сетки таблицы шаблона' + (f': {len(grid)} линий' if grid else ''))
         await page.evaluate("addExtraRow({name:'Комплект ЗИП', qty:2, unit:'компл.', price:'50000'}, true)")
         n, t = await tkp()
         check('Комплект ЗИП' in t(3) and 'Всего позиций: 2, на сумму 1 100 000' in t(3), 'ТКП: доп. строка и итог на листе 3')
