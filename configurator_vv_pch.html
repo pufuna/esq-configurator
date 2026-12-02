@@ -819,7 +819,6 @@
     const R_PULS = { T030:['18'], T060:['30','36'], T100:['48','54'] }; // 6 кВ: 5 или 6 ячеек на фазу, 10 кВ: 8 или 9
     const R_STARTER_EL = { T030:800, T060:1600, T100:2650 };           // пусковой шкаф обязателен для ячеек E выше этой мощности (п. 2.6)
     const R_DOUBLE_CELL = { T060:630, T100:1000 };                     // сдвоенные ячейки F «два в одном» — до этой мощности
-    const R_PROTOCOLS = ['MR','MT','PB','PN'];
     function isR(){ const m = document.getElementById('model'); return !!m && m.value === 'ME800R'; }
     window.isR = isR;
     function modelName(){ return isR() ? 'ESQ F ME800-R' : 'ESQ F ME800'; }
@@ -1081,7 +1080,7 @@
         [$v('expansion'), 'Плата расширения входов', $v('expansion') === 'X' ? 'платы расширения отсутствуют' : $t('expansion'), 'E — +8DI/DO; 2E — +16DI/DO; X — нет'],
         [$v('ups'), 'ИБП', yn($v('ups'), 'U'), 'U — включен; X — не включен'],
         [$v('cable'), 'Ввод/вывод кабелей', $v('cable') === 'T' ? 'сверху' : 'снизу', 'D — снизу; T — сверху'],
-        [$v('protocol'), 'Протокол связи', $t('protocol'), 'MR — Modbus RTU; MT — Modbus TCP; PB — ProfibusDP; PN — ProfiNet' + (R ? '' : '; CO — CanOpen; EI — Ethernet/IP')],
+        [$v('protocol'), 'Протокол связи', $t('protocol'), 'MR — Modbus RTU; MT — Modbus TCP; PB — ProfibusDP; PN — ProfiNet; CO — CanOpen; EI — Ethernet/IP'],
         [$v('motor'), 'Тип двигателя', $v('motor') === 'S' ? 'синхронный' : 'асинхронный', 'A — асинхронный; S — синхронный'],
         [$v('sync'), 'Синхронный перевод на сеть', $v('sync') === 'B' ? 'с синхронизацией' : 'без синхронизации', 'X — без синхронизации; B — с синхронизацией'],
         [cellCode(), 'Тип силовой ячейки', cellCode() + cellDesc, R ? 'RF — плёночные конденсаторы; RE — электролитические' : 'определяется мощностью и типом конденсаторов'],
@@ -1550,9 +1549,6 @@
       ip.querySelector('option[value="41"]').disabled = !R;               // IP41 — только ME800-R
       ip.querySelector('option[value="41"]').hidden = !R;
       if (!R && ip.value === '41') ip.value = '31';
-      const pr = document.getElementById('protocol');                     // ME800-R: Modbus RTU/TCP, Profibus DP, Profinet
-      Array.from(pr.options).forEach(o => { const off = R && !R_PROTOCOLS.includes(o.value); o.disabled = off; o.hidden = off; });
-      if (pr.selectedOptions[0].disabled) pr.value = 'MR';
       const cs = document.getElementById('cellSize');
       Array.from(cs.options).forEach(o => { o.hidden = R ? !['F','E'].includes(o.value) : ['F','E'].includes(o.value); });
       document.getElementById('cellBypass').value = R ? 'B' : 'N';        // у ME800-R байпас ячеек — в стандартной комплектации

@@ -128,6 +128,9 @@ async def main():
                      ('sync', 'X'), ('bypass', 'X'), ('reactor', 'X'), ('starter', 'X'), ('cellBypass', 'B')]: await sel(k, v)
         mark = (await page.text_content('#result')).replace('А', 'A')
         check(mark == 'ESQ F ME800-1250P154AT060AL30XXX31XUDMRAX-RFB', 'маркировка ME800-R (как у ME800, окончание RFB): ' + mark)
+        hid = await page.eval_on_selector_all('#protocol option', 'os => os.filter(o => o.disabled || o.hidden).map(o => o.value)')
+        await sel('protocol', 'EI'); mark_ei = (await page.text_content('#result')).replace('А', 'A'); await sel('protocol', 'MR')
+        check(not hid and mark_ei == 'ESQ F ME800-1250P154AT060AL30XXX31XUDEIAX-RFB', 'ME800-R: доступны все протоколы, как у ME800 (EI): ' + mark_ei)
 
         uo = await page.evaluate("() => { const e = document.getElementById('tkpUout'); e.value = '4,6'; e.dispatchEvent(new Event('input')); const m = document.getElementById('result').textContent; e.value = ''; e.dispatchEvent(new Event('input')); return m; }")
         check('AT060/046AL30' in uo.replace('А', 'A'), 'маркировка с выходным напряжением 4,6 кВ: ' + uo)
