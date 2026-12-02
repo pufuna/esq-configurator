@@ -136,7 +136,7 @@
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
   const fileBase = mark => 'TKP_' + mark.replace(/А/g, 'A').replace(/ /g, '_').replace(/\//g, '-');
-  async function ui() { const [logo, footer, frame] = await Promise.all(['elkom', 'footer', 'frame'].map(n => fetchImage('assets/ui/' + n + '.png'))); return { logo, footer, frame }; }
+  async function ui() { const [logo, footer, frame] = await Promise.all(['elkom', 'footer', 'frame'].map(n => fetchImage('assets/ui/' + n + '.png' + (n === 'footer' ? '?v=2' : '')))); return { logo, footer, frame }; }
 
   /* ================= ПЧ: ESQ F ME800 / ME800-R =================
      Листы шаблона: 0 обложка, 1 письмо, 2 содержание, 3 предложение, 4 описание, 5 расшифровка, 6–10 схемы и чертёж,

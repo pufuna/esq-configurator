@@ -237,7 +237,7 @@
       const s = window.uppState();
       s.extra = (window.getTkpExtras ? window.getTkpExtras() : []).filter(r => r.name);   // доп. позиции к поставке (стр. 3)
       const get = u => fetch(u).then(r => { if (!r.ok) throw new Error('Не найден файл ' + u); return r; });
-      const [shellBuf, GL] = await Promise.all([get('assets/upp/shell.pdf').then(r => r.arrayBuffer()), get('assets/upp/glyphs.json').then(r => r.json())]);
+      const [shellBuf, GL] = await Promise.all([get('assets/upp/shell.pdf?v=2').then(r => r.arrayBuffer()), get('assets/upp/glyphs.json').then(r => r.json())]);
       const shell = await PDFDocument.load(shellBuf);
       const F = makeFonts(GL);
       if (!F.L || !F.R || !F.S) throw new Error('в assets/upp/glyphs.json нет шрифта Inter (L, R, S) — пересоберите его: node tools/build_upp_shell.js');
