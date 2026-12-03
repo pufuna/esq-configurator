@@ -1671,7 +1671,7 @@
     /* Сборка ТКП (pdfscrub.js, tkp.js, tkp_docx.js) нужна только при скачивании: скрипты грузятся в фоне после открытия
        страницы, а если кнопку нажали раньше — по нажатию. Обёртки downloadTKP на странице (проверка «Составил») сохраняются. */
     (function () {
-      const SRC = ['pdfscrub.js', 'tkp.js', 'tkp_docx.js'];
+      const SRC = ['pdfscrub.js', 'tkpfonts.js', 'tkp.js', 'tkp_docx.js'];
       let real = null, loading = null;
       const add = src => new Promise((ok, fail) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => fail(new Error('не загрузился ' + src)); document.head.appendChild(el); });
       const load = () => loading || (loading = (async () => {

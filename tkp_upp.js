@@ -4,7 +4,7 @@
      0 обложка, 1 письмо, 2 содержание, 3 предложение, 4 лист с заголовком, 5 пустой лист, 6 лист-чертёж с рамкой и штампом,
      7 «Наши клиенты» — из шаблона ТКП на ПЧ; 8–16 — исходные листы (эскиз E, техописание, рисунки ПЧ, чертежи из DWG), из них вырезаются (вектором) чертежи.
    Однолинейные схемы и рис. 1, 3 рисуются кодом (drawScheme, figLift, figInstall).
-   Всё, что относится к УПП, дописывается здесь шрифтом Inter (контуры из assets/upp/glyphs.json: L, R, S),
+   Всё, что относится к УПП, дописывается здесь шрифтом Inter (tkpfonts.js: L, R, S — настоящим текстом),
    поэтому текст выглядит как в ТКП на ПЧ. ISOCPEUR (iso) — только для правок надписей внутри старых схем.
    Ненужное содержимое листов-заготовок не закрывается белым, а вырезается отсечением (маски).
 
@@ -237,10 +237,8 @@
       const s = window.uppState();
       s.extra = (window.getTkpExtras ? window.getTkpExtras() : []).filter(r => r.name);   // доп. позиции к поставке (стр. 3)
       const get = u => fetch(u).then(r => { if (!r.ok) throw new Error('Не найден файл ' + u); return r; });
-      const [shellBuf, GL] = await Promise.all([get('assets/upp/shell.pdf?v=2').then(r => r.arrayBuffer()), get('assets/upp/glyphs.json').then(r => r.json())]);
+      const [shellBuf, F] = await Promise.all([get('assets/upp/shell.pdf?v=2').then(r => r.arrayBuffer()), window.TkpFonts.load()]);   // шрифты Inter — tkpfonts.js
       const shell = await PDFDocument.load(shellBuf);
-      const F = makeFonts(GL);
-      if (!F.L || !F.R || !F.S) throw new Error('в assets/upp/glyphs.json нет шрифта Inter (L, R, S) — пересоберите его: node tools/build_upp_shell.js');
 
       /* ---------- текстовые помощники ---------- */
       const W = (str, f, size) => F[f].width(String(str), size);
@@ -255,7 +253,7 @@
         let ux = r === 90 ? vy : vx, uy = r === 90 ? vx : H - vy;
         ux += off * cs; uy += off * sn;
         p.pushOperators(pushGraphicsState(), concatTransformationMatrix(cs * hs, sn * hs, -sn, cs, ux, uy));
-        p.drawSvgPath(f.path(str), { x: 0, y: 0, scale: size / f.upm, color: o.c || DARK, borderWidth: 0 });
+        window.TkpFonts.draw(F, o.f || 'L', p, str, size, o.c || DARK);
         p.pushOperators(popGraphicsState());
         return w;
       };
@@ -295,6 +293,7 @@
       const at = key => plan.findIndex(x => x[1] === key || x[0] === key);
 
       const doc = await PDFDocument.create();
+      await window.TkpFonts.attach(F, doc);                            // текст — настоящим шрифтом, редактируется в PDF
       const copied = await doc.copyPages(shell, plan.map(x => SH[x[0]]));
       // Копии одного листа-заготовки (лист с заголовком, пустой, чертёж) из одного copyPages получают ОДИН и тот же массив
       // Contents (pdf-lib копирует объект один раз), и всё, что рисуется на одном листе, оказывается на всех. Каждому — свой массив.

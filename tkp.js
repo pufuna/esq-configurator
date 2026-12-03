@@ -3,7 +3,7 @@
    и дописывает всё, что зависит от комплектации: обложку, предложение, описание с выбранными опциями,
    расшифровку обозначения, схему коммутации, схемы из техописания, габаритный чертёж, таблицы характеристик.
 
-   Буквы рисуются контурами Inter из assets/glyphs.json (L — Light, R — Regular, S — SemiBold),
+   Текст выводится шрифтом Inter (tkpfonts.js: L — Light, R — Regular, S — SemiBold), настоящим текстом, а не контурами,
    поэтому вставки выглядят так же, как текст шаблона, и одинаково печатаются в любой программе.
 
    Координаты — pt от левого верхнего угла страницы «как её видит человек». */
@@ -176,9 +176,9 @@
   async function build(s, o = {}) {
     const say = o.say || (t => alert(t));
     const get = u => fetch(u).then(r => { if (!r.ok) throw new Error('Не найден файл ' + u); return r; });
-    const [tpl, GL] = await Promise.all([get('assets/template.pdf?v=2').then(r => r.arrayBuffer()), get('assets/glyphs.json').then(r => r.json())]);
+    const [tpl, F] = await Promise.all([get('assets/template.pdf?v=2').then(r => r.arrayBuffer()), window.TkpFonts.load()]);   // шрифты Inter — tkpfonts.js
     const doc = await PDFDocument.load(tpl);
-    const F = makeFonts(GL);
+    await window.TkpFonts.attach(F, doc);                              // текст — настоящим шрифтом, редактируется в PDF
     window.__tkpF = F;
     const pg = doc.getPages();
     const M = prepareMasks(doc, pg);
@@ -212,7 +212,7 @@
       let ux = r === 90 ? vy : vx, uy = r === 90 ? vx : H - vy;
       ux += off * cs; uy += off * sn;
       p.pushOperators(pushGraphicsState(), concatTransformationMatrix(cs * hs, sn * hs, -sn, cs, ux, uy));
-      p.drawSvgPath(f.path(str), { x: 0, y: 0, scale: size / f.upm, color: o.c || DARK, borderWidth: 0 });
+      window.TkpFonts.draw(F, o.f || 'L', p, str, size, o.c || DARK);
       p.pushOperators(popGraphicsState());
       return w;
     };

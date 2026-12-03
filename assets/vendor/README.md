@@ -6,5 +6,6 @@
 | Файл | Библиотека | Версия | Лицензия |
 |---|---|---|---|
 | pdf-lib.min.js | pdf-lib | 1.17.1 | MIT |
+| fontkit.umd.min.js | @pdf-lib/fontkit (встраивание шрифтов в ТКП, tkpfonts.js) | 1.1.1 | MIT |
 | pdfjs/pdf.min.mjs, pdfjs/pdf.worker.min.mjs | pdfjs-dist (legacy build) | 6.2.108 | Apache-2.0 |
 | docx.min.js | docx (минифицирован esbuild из dist/index.iife.js) | 9.8.1 | MIT |
