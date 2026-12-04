@@ -207,6 +207,7 @@
       const get = u => fetch(u).then(r => { if (!r.ok) throw new Error('Не найден файл ' + u); return r; });
       const [shellBuf, catBuf, F] = await Promise.all([get('assets/upp/shell.pdf?v=2').then(r => r.arrayBuffer()), get('assets/nv/cat.pdf?v=1').then(r => r.arrayBuffer()), window.TkpFonts.load()]);
       const shell = await PDFDocument.load(shellBuf), cat = await PDFDocument.load(catBuf);
+      const pwr = s.pwr ? await PDFDocument.load(await get('assets/nv/pwr.pdf?v=1').then(r => r.arrayBuffer())) : null;   // силовые схемы ESQ-770 из руководства
       /* ---------- текстовые помощники ---------- */
       const W = (str, f, size) => F[f].width(String(str), size);
       const LOG = window.__tkpLog = [];                                    // что выведено на листы — для автопроверки (tests/)
@@ -258,6 +259,7 @@
       const modelsApart = 128 + decH + 30 + mH > FR.bot - 8;
       const plan = [['cover'], ['letter'], ['contents'], ['offer'], ['titled', 'desc'], ['titled', 'decode']];
       if (modelsApart) plan.push(['titled', 'models']);
+      if (s.kind === 'pch') plan.push(['frame', 'power']);           // силовая схема: выпрямитель — ЗПТ — инвертор
       plan.push(['frame', 'scheme'], ['frame', 'draw']);
       for (let i = 0; i < tPages; i++) plan.push([i ? 'plain' : 'titled', 'tech' + i]);
       plan.push(['clients']);
@@ -299,11 +301,13 @@
       } catch (e) { console.warn('Фото для обложки не найдено', e); }
       /* ---------- содержание ---------- */
       M.add(pg[2], 60, 158, 553, 600);
-      const toc = [['1. Технико-коммерческое предложение', at('offer')], ['2. Описание ' + WHAT, at('desc')], ['2.1 Расшифровка обозначения', at('decode')]];
-      if (modelsApart) toc.push(['2.2 Модельный ряд ' + s.title, at('models')]);
-      const n0 = modelsApart ? 3 : 2;
-      toc.push(['2.' + n0 + ' Схема подключения', at('scheme')], ['2.' + (n0 + 1) + ' Габаритный чертёж', at('draw')],
-        ['3. Основные технические характеристики предлагаемого оборудования', at('tech0')], ['4. Наши клиенты', at('clients')]);
+      // подразделы описания нумеруются по порядку: 2.1, 2.2, …
+      const SUB = [['decode', 'Расшифровка обозначения'], ['models', 'Модельный ряд ' + s.title], ['power', 'Силовая схема'], ['scheme', 'Схема подключения'], ['draw', 'Габаритный чертёж']]
+        .filter(([k]) => at(k) >= 0), NUM = {};
+      SUB.forEach(([k], i) => { NUM[k] = '2.' + (i + 1); });
+      const toc = [['1. Технико-коммерческое предложение', at('offer')], ['2. Описание ' + WHAT, at('desc')]]
+        .concat(SUB.map(([k, t]) => [NUM[k] + ' ' + t, at(k)]),
+          [['3. Основные технические характеристики предлагаемого оборудования', at('tech0')], ['4. Наши клиенты', at('clients')]]);
       toc.forEach(([t, n], k) => {
         const y = 174.0 + k * 28.95, num = String(n), nw = W(num, 'L', 9.6), tw = put(2, t, 74, y, 9.6);
         const x0 = 74 + tw + 4, x1 = 535 - nw - 4, dw = W('.', 'L', 9.6), cnt = Math.max(0, Math.floor((x1 - x0) / dw));
@@ -319,14 +323,41 @@
       drawDescription(pg[iDesc], s, para, putOn, W);
       /* ---------- расшифровка обозначения и модельный ряд ---------- */
       const iDec = at('decode');
-      title(iDec, '2.1 Расшифровка обозначения');
+      title(iDec, NUM.decode + ' Расшифровка обозначения');
       let y = drawDecode(pg[iDec], s, putOn, W, wrap, 128);
       const sel = s.models.findIndex(r => r[0] === s.mark);
-      if (modelsApart) { const iM = at('models'); title(iM, '2.2 Модельный ряд ' + s.title); grid(pg[iM], putOn, wrap, 136, MC, s.modelsHead, mBody, { fs: 8, hl: sel, left: [0] }); }
+      if (modelsApart) { const iM = at('models'); title(iM, NUM.models + ' Модельный ряд ' + s.title); grid(pg[iM], putOn, wrap, 136, MC, s.modelsHead, mBody, { fs: 8, hl: sel, left: [0] }); }
       else { y += 26; putOn(pg[iDec], 'Модельный ряд ' + s.title, 58, y, 11, { f: 'S', c: TEAL }); grid(pg[iDec], putOn, wrap, y + 8, MC, s.modelsHead, mBody, { fs: 8, hl: sel, left: [0] }); }
       /* ---------- листы-чертежи: схема подключения и габаритный чертёж — вырезки из каталога ---------- */
       const iS = at('scheme'), iD = at('draw');
-      frameTitle(iS, '2.' + n0 + ' Схема подключения ' + s.title); frameTitle(iD, '2.' + (n0 + 1) + ' Габаритный чертёж ' + s.mark);
+      frameTitle(iS, NUM.scheme + ' Схема подключения ' + s.title); frameTitle(iD, NUM.draw + ' Габаритный чертёж ' + s.mark);
+      if (s.kind === 'pch') {                                          // силовая схема: из руководства по эксплуатации или нарисованная по данным модели
+        const iP = at('power'); frameTitle(iP, NUM.power + ' Силовая схема ' + s.mark); stamp(iP);
+        let yb;
+        if (s.pwr) {
+          const mp = await placeCrop(doc, pwr.getPage(s.pwr[0]), s.pwr[1], pg[iP], [100, 185, 504, 470], { max: 1.7 });
+          yb = mp(0, s.pwr[1][3])[1] + 22;
+          put(iP, s.pwr[2], 302.2, yb, 8.4, { a: 'c', c: TEAL }); yb += 26;
+        } else {
+          const kk = Math.min(1, 410 / 530), g = makeGNV(pg[iP], putOn, 302.2 - 265 * kk, 200, kk); g.setW(W); drawPower(g, s);
+          yb = 200 + 285 * kk + 20;
+        }
+        const P = s.power, notes = [
+          [P.phase1 ? 'L, N' : 'R, S, T', ' — подключение питающей сети (' + (P.phase1 ? '1 ф 220 В' : '3 ф 380 В') + ').'],
+          ['Выпрямитель', ' — неуправляемый диодный мост: преобразует переменное напряжение сети в постоянное.'],
+          ['Звено постоянного тока (ЗПТ)', ' — конденсаторы фильтра сглаживают выпрямленное напряжение' + (P.choke ? '; встроенный дроссель постоянного тока снижает гармоники тока сети.' : '.')],
+          ['Инвертор', ' — IGBT-модули, по ШИМ формируют на выходе U, V, W напряжение регулируемой частоты и амплитуды.'],
+          [P.brake ? 'Тормозной прерыватель' : 'Торможение', P.brake ? ' — встроенный; тормозной резистор подключается к выводам ' + (s.pwr ? 'P+ и PB' : '(+) и PB') + ' (поставляется отдельно).'
+            : ' — встроенного тормозного прерывателя нет; при необходимости подключается внешний тормозной модуль с резистором к выводам ЗПТ.'],
+          ['PE', ' — заземление.']];
+        if (s.pwr && s.pwr[0] === 0 && /22–75/.test(s.pwr[2]) || s.pwr && s.pwr[0] === 1)
+          notes.splice(3, 0, ['P, P+', ' — выводы для подключения внешнего дросселя постоянного тока; при поставке между ними установлена перемычка.']);
+        for (const [h, r] of notes) {
+          put(iP, '•', 112, yb + 9, 9);
+          const hw = W(h, 'S', 9); put(iP, h, 122, yb + 9, 9, { f: 'S' });
+          yb = para(pg[iP], 122, 500, yb, r, { size: 9, lead: 12.4, indent: hw, justify: false }) + 4;
+        }
+      }
       [iS, iD].forEach(stamp);
       if (s.sch) await placeCrop(doc, cat.getPage(s.sch[0]), s.sch[1], pg[iS], [92, 160, 512, 684], { max: 1.6 });
       if (s.fig) {
@@ -365,6 +396,117 @@
       registry(s, offerRows(s), 'PDF');
     } catch (e) { console.error(e); alert('Не удалось сформировать ТКП: ' + e.message); }
     finally { if (btn) btn.style.opacity = 1; }
+  }
+
+  /* ================= Силовая схема ПЧ (вектор): выпрямитель — ЗПТ — инвертор =================
+     s.power = { phase1, brake, choke }. Координаты рисунка: ширина 530, высота 300. */
+  function makeGNV(p, put, ox, oy, k) {
+    const H = p.getHeight(), X = x => ox + x * k, Y = y => oy + y * k, rot = p.getRotation().angle % 360 === 90;
+    const path = (d, o = {}) => {
+      if (rot) p.pushOperators(pushGraphicsState(), concatTransformationMatrix(0, 1, -1, 0, H, 0));   // лист-чертёж повёрнут на 90°
+      p.drawSvgPath(d, { x: 0, y: H, borderColor: o.c || (o.fill && !o.stroke ? undefined : DARK), borderWidth: o.fill && !o.stroke ? 0 : (o.w || .8), color: o.fill, borderDashArray: o.dash, borderLineCap: o.cap });
+      if (rot) p.pushOperators(popGraphicsState());
+    };
+    const g = {
+      k, X, Y,
+      line: (x0, y0, x1, y1, o = {}) => path(`M ${X(x0)} ${Y(y0)} L ${X(x1)} ${Y(y1)}`, o),
+      poly: (pts, o = {}) => path('M ' + pts.map(([x, y]) => X(x) + ' ' + Y(y)).join(' L ') + (o.open ? '' : ' Z'), o),
+      rect: (x, y, w, h, o = {}) => g.poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], o),
+      circle: (cx, cy, r, o = {}) => { const R = r * k, a = X(cx), b = Y(cy);
+        path(`M ${a - R} ${b} A ${R} ${R} 0 1 0 ${a + R} ${b} A ${R} ${R} 0 1 0 ${a - R} ${b} Z`, o); },
+      text: (str, x, y, size, o = {}) => put(p, str, X(x), Y(y), size, o),
+      // штриховка прямоугольника линиями под 45°
+      hatch: (x0, y0, x1, y1, step, o = {}) => {
+        for (let c = x0 - (y1 - y0); c < x1; c += step) {
+          let ax = c, ay = y1, bx = c + (y1 - y0), by = y0;
+          if (ax < x0) { ay -= x0 - ax; ax = x0; }
+          if (bx > x1) { by += bx - x1; bx = x1; }
+          if (ay > y0 && by < y1 && ax < bx) g.line(ax, ay, bx, by, { w: o.w || .35, c: o.c || SOIL });
+        }
+      },
+      arrow: (x, y, dx, dy, o = {}) => { const L = 4 / k, W2 = 1.4 / k, n = Math.hypot(dx, dy), ux = dx / n, uy = dy / n;
+        g.poly([[x, y], [x - ux * L - uy * W2, y - uy * L + ux * W2], [x - ux * L + uy * W2, y - uy * L - ux * W2]], { fill: o.c || TEAL }); },
+      // размер: линия со стрелками и текст по середине
+      dim: (x0, y0, x1, y1, str, o = {}) => {
+        const c = o.c || TEAL; g.line(x0, y0, x1, y1, { c, w: .6 }); g.arrow(x0, y0, x0 - x1, y0 - y1, { c }); g.arrow(x1, y1, x1 - x0, y1 - y0, { c });
+        if (y0 === y1) g.text(str, (x0 + x1) / 2, y0 - 3 / k, o.size || 7.4, { f: 'S', c, a: 'c' });
+        else g.text(str, x0 + (o.side === 'r' ? 4 / k : -4 / k), (y0 + y1) / 2 + 2.5 / k, o.size || 7.4, { f: 'S', c, a: o.side === 'r' ? 'l' : 'r' });
+      },
+      // выноска с подписью
+      lead: (x0, y0, x1, y1, str, o = {}) => { g.circle(x0, y0, .9 / k, { fill: DARK }); g.line(x0, y0, x1, y1, { w: .5 }); const r = o.a === 'r';
+        const z = o.size || 7.6; g.line(x1, y1, x1 + (r ? -1 : 1) * (W(str) * z / 7.6 / k + 2 / k), y1, { w: .5 }); g.text(str, x1 + (r ? -1 : 1) * 1 / k, y1 - 2 / k, z, { f: 'R', a: r ? 'r' : 'l' }); }
+    };
+    let W = s => 0; g.setW = f => { W = s => f(s, 'R', 7.6); };
+    return g;
+  }
+  function drawPower(g, s) {
+    const P = s.power, legsIn = P.phase1 ? 2 : 3, TOP = 70, BOT = 210, sz = 7.6;
+    const diode = (x, yc) => { g.poly([[x - 5, yc + 4], [x + 5, yc + 4], [x, yc - 4]], { fill: DARK }); g.line(x - 5.5, yc - 4, x + 5.5, yc - 4, { w: 1.1 }); };
+    const dot = (x, y) => g.circle(x, y, 1.6, { fill: DARK });
+    const term = (x, y, str, a) => { g.circle(x, y, 3.2, { fill: WHITE, w: .9 }); if (str) g.text(str, x + (a === 'r' ? 6 : a === 'l' ? -6 : 0), y + (a ? 2.6 : -6), sz, { f: 'S', a: a === 'r' ? 'l' : a === 'l' ? 'r' : 'c' }); };
+    const igbt = (L, yc) => {
+      g.line(L, yc - 10, L - 6, yc - 5); g.line(L - 6, yc + 5, L, yc + 10);
+      g.arrow(L - .6, yc + 9.5, 6, 5, { c: DARK });
+      g.line(L - 6, yc - 8, L - 6, yc + 8, { w: 1.4 }); g.line(L - 9.5, yc - 7, L - 9.5, yc + 7, { w: 1 }); g.line(L - 15, yc, L - 9.5, yc, { w: .7 });
+      g.poly([[L, yc - 10], [L + 9, yc - 10], [L + 9, yc + 10], [L, yc + 10]], { open: true, w: .8 }); diode(L + 9, yc);
+    };
+    const block = (x0, x1, title) => { g.rect(x0, TOP - 22, x1 - x0, BOT - TOP + 36, { c: TEAL, w: .8, dash: [4, 2.5] }); g.text(title, (x0 + x1) / 2, TOP - 27, sz + .4, { f: 'S', c: TEAL, a: 'c' }); };
+
+    // ---- вход и выпрямитель ----
+    const inLab = P.phase1 ? ['L', 'N'] : ['R', 'S', 'T'], xs = [80, 108, 136].slice(0, legsIn), ym = [118, 140, 162];
+    block(62, 152, 'Выпрямитель');
+    xs.forEach((x, i) => {
+      g.line(x, TOP, x, BOT); diode(x, (TOP + ym[i]) / 2); diode(x, (ym[i] + BOT) / 2); dot(x, ym[i]);
+      term(22, ym[i], inLab[i], 'l'); g.line(25.2, ym[i], x, ym[i]);
+    });
+    g.text(P.phase1 ? '1 ф 220 В' : '3 ф 380 В', 22, ym[legsIn - 1] + 22, sz, { a: 'c', c: TEAL });
+    // ---- шины ЗПТ ----
+    const xEnd = 440;
+    g.line(xs[0], TOP, xEnd, TOP, { w: 1.1 }); g.line(xs[0], BOT, xEnd, BOT, { w: 1.1 });
+    g.text('+', 160, TOP - 4, sz + 1, { f: 'S' }); g.text('−', 160, BOT + 10, sz + 1, { f: 'S' });
+    block(166, 326, 'Звено постоянного тока (ЗПТ)');
+    if (P.choke) {                                         // встроенный дроссель постоянного тока в шине +
+      g.rect(172, TOP - 4, 34, 8, { fill: WHITE, c: WHITE });
+      const pts = []; for (let b = 0; b < 4; b++) for (let t = 0; t <= 10; t++) { const a = Math.PI * t / 10; pts.push([174 + b * 7.5 + 3.75 - 3.75 * Math.cos(a), TOP - 3.75 * Math.sin(a)]); }
+      g.poly([[172, TOP]].concat(pts, [[206, TOP]]), { open: true, w: 1.1 });
+      g.text('Дроссель DC', 189, TOP - 7, sz - .6, { a: 'c' });
+    }
+    // конденсаторы ЗПТ
+    const xc = 205;
+    dot(xc, TOP); dot(xc, BOT);
+    g.line(xc, TOP, xc, 134); g.line(xc - 11, 134, xc + 11, 134, { w: 1.6 }); g.line(xc - 11, 142, xc + 11, 142, { w: 1.6 }); g.line(xc, 142, xc, BOT);
+    g.text('+', xc - 15, 132, sz, { a: 'c' }); g.text('C', xc + 14, 141, sz, { f: 'S' });
+    g.text('Конденсаторы', xc, 160, sz - .6, { a: 'c' }); g.text('фильтра', xc, 168.5, sz - .6, { a: 'c' });
+    // торможение: (+) — резистор (внешний) — PB — ключ — шина «−»
+    const xb = 290;
+    if (P.brake) {
+      dot(xb, TOP); g.line(xb, TOP, xb, 83); term(xb, 86, '(+)', 'r');
+      g.rect(xb - 4.5, 94, 9, 22, { w: .8, dash: [2.5, 1.8] }); g.line(xb, 89.2, xb, 94, { dash: [2.5, 1.8] }); g.line(xb, 116, xb, 120.8, { dash: [2.5, 1.8] });
+      g.text('Rт', xb + 7, 108, sz - .6, { f: 'S' });
+      term(xb, 124, 'PB', 'r'); g.line(xb, 127.2, xb, 155); igbt(xb, 165); g.line(xb, 175, xb, BOT); dot(xb, BOT);
+      g.text('VT', xb - 18, 159, sz - .6, { f: 'S', a: 'r' });
+      g.text('Rт — тормозной резистор (внешний)', 246, BOT + 24, sz - 1, { a: 'c' }); g.text('VT — тормозной прерыватель', 246, BOT + 32, sz - 1, { a: 'c' });
+    } else {
+      dot(xb, TOP); g.line(xb, TOP, xb, 92); term(xb, 95, '(+)', 'r');
+      dot(xb, BOT); g.line(xb, BOT, xb, 188); term(xb, 185, '(−)', 'r');
+      ['Выводы для', 'внешнего', 'тормозного', 'модуля'].forEach((t, k) => g.text(t, xb - 34, 118 + k * 8, sz - 1, { a: 'c' }));
+    }
+    // ---- инвертор ----
+    block(334, 434, 'Инвертор (IGBT)');
+    const xi = [360, 392, 424].map(x => x - 6), out = ['U', 'V', 'W'], yo = [116, 140, 164];
+    xi.forEach((x, i) => {
+      dot(x, TOP); dot(x, BOT);
+      g.line(x, TOP, x, (TOP + 140) / 2 - 10); igbt(x, (TOP + 140) / 2); g.line(x, (TOP + 140) / 2 + 10, x, (140 + BOT) / 2 - 10);
+      igbt(x, (140 + BOT) / 2); g.line(x, (140 + BOT) / 2 + 10, x, BOT);
+      dot(x, yo[i] < 140 ? yo[i] : yo[i]); g.line(x, yo[i], 468 - 3.2, yo[i]); term(468, yo[i], out[i], null);
+      g.line(471.2, yo[i], 484, yo[i]); { const dx = 506 - 484, dy = 140 - yo[i], n = Math.hypot(dx, dy); g.line(484, yo[i], 506 - dx / n * 17, 140 - dy / n * 17, { w: .8 }); }
+    });
+    g.circle(506, 140, 17, { fill: WHITE, w: 1.1 }); g.text('M', 506, 141, 11, { f: 'S', a: 'c' }); g.text('3~', 506, 151, sz, { a: 'c' });
+    // ---- система управления ----
+    g.rect(326, 248, 116, 26, { c: TEAL, w: .9 });
+    g.text('Система управления', 384, 259, sz, { f: 'S', a: 'c', c: TEAL }); g.text('(векторное, ШИМ)', 384, 268, sz - .6, { a: 'c', c: TEAL });
+    g.line(384, 248, 384, BOT + 14, { c: TEAL, w: .7, dash: [3, 2] }); g.arrow(384, BOT + 14, 0, -1, { c: TEAL });
+    g.text('управление ключами', 390, 236, sz - 1, { c: TEAL });
   }
 
   /* ================= Вставка фрагмента листа (вектором) =================

@@ -96,7 +96,7 @@
     window.addEventListener('load', () => idle(() => load().catch(() => {})));
   })();
 
-  /* ===== Скачивание ТКП: обязательны фамилия и инициалы составителя ===== */
+  /* ===== «Составил» (фамилия и инициалы) — необязательно; формат подсказывается ===== */
   function authorCheck() {
     const CAP = '[A-ZА-ЯЁ]', LET = '[A-Za-zА-Яа-яЁё]';
     const SUR = CAP + LET + '+(?:-' + CAP + LET + '+)?', INI = CAP + '\\.(?:\\s?' + CAP + '\\.)?';
@@ -116,8 +116,8 @@
       if (e && e.preventDefault) e.preventDefault();
       const btn = e && e.currentTarget;
       if (e) e = { preventDefault() {}, currentTarget: btn };
-      if (!valid(norm())) { show(HINT); input.scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => input.focus(), 250); return; }
-      show('');
+      // поле необязательное: пустое — ТКП без составителя; заполненное с ошибкой — только подсказка, скачивание не блокируется
+      const v = norm(); show(v && !valid(v) ? HINT : '');
       return orig.call(this, e, fmt);
     };
   }
