@@ -475,13 +475,13 @@
     const cap2 = (str, x) => g.text(str, x, BOT + 14, sz - 1, { a: 'c', c: TEAL });
 
     // ---- вход и выпрямитель (диодный мост) ----
-    const inLab = P.phase1 ? ['L', 'N'] : ['R', 'S', 'T'], xs = [60, 84, 108].slice(0, inLab.length), ym = [118, 136, 154];
+    const XI = 32, inLab = P.phase1 ? ['L', 'N'] : ['R', 'S', 'T'], xs = [60, 84, 108].slice(0, inLab.length), ym = [118, 136, 154];
     xs.forEach((x, i) => {
       g.line(x, TOP, x, BOT); dot(x, TOP); dot(x, BOT); diode(x, 96); diode(x, 184); dot(x, ym[i]);
-      g.line(14, ym[i], x, ym[i]); lab(inLab[i], 16, ym[i] - 2.5);
+      g.line(10, ym[i], XI - 3.2, ym[i]); term(XI, ym[i]); g.line(XI + 3.2, ym[i], x, ym[i]); lab(inLab[i], 12, ym[i] - 2.5);   // сеть → клемма → мост
     });
-    g.text(P.phase1 ? '1 ф 220 В' : '3 ф 380 В', 14, ym[inLab.length - 1] + 14, sz - 1, { c: TEAL });
-    g.line(14, 196, 36, 196); lab('PE', 16, 193.5); ground(36, 196);
+    g.text(P.phase1 ? '1 ф 220 В' : '3 ф 380 В', 10, ym[inLab.length - 1] + 14, sz - 1, { c: TEAL });
+    g.line(10, 192, XI - 3.2, 192); term(XI, 192); lab('PE', 12, 189.5); g.line(XI + 3.2, 192, 44, 192); ground(44, 192);   // PE сети → клемма → корпус ПЧ
     cap2('Выпрямитель', 84);
 
     // ---- шина «+»: дроссель (если встроен) и зарядная цепь ----
@@ -538,7 +538,8 @@
       { const dx = 506 - 482, dy = MID - yo[i], n = Math.hypot(dx, dy); g.line(473.2, yo[i], 482, yo[i]); g.line(482, yo[i], 506 - dx / n * 17, MID - dy / n * 17, { w: .8 }); }
     });
     g.circle(506, MID, 17, { fill: WHITE, stroke: true, w: 1.1 }); g.text('M', 506, MID + 1, 11, { f: 'S', a: 'c' }); g.text('3~', 506, MID + 11, sz, { a: 'c' });
-    term(470, 186); lab('PE', 464, 183, 'r'); g.line(473.2, 186, 492, 186); ground(492, 186);
+    term(470, 186); lab('PE', 464, 183, 'r'); g.line(466.8, 186, 452, 186); ground(452, 186);   // корпус ПЧ → клемма PE → корпус двигателя
+    g.line(473.2, 186, 506, 186); g.line(506, 186, 506, MID + 17);
     cap2('Инвертор', 390);
   }
 
