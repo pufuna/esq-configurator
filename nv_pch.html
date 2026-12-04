@@ -223,7 +223,10 @@
     const mi = () => (ser().gp && isGP(model()) && val('mode') === 'P' ? 1 : 0);   // индекс режима: 0 — G, 1 — P
     const kw = () => model().kw[mi()], amps = () => model().a[mi()];
     const kwText = (m, i) => fmt(m.kw[i]) + ' кВт';
-    const dimsText = m => m.dims ? m.dims.map(fmt).join('×') : '';
+    const dimOf = m => NV.dimOf(val('series'), m, variantKey());      // размеры и рисунок по руководству по эксплуатации
+    const dimsText = m => { const d = dimOf(m); return d ? [d.v.Ш, d.v.В, d.v.Г].map(fmt).join('×') : m.dims ? m.dims.map(fmt).join('×') : ''; };
+    const DIMCOL = [['Ш', 'Ш'], ['В', 'В'], ['Г', 'Г'], ['Ш1', 'Ш1'], ['В1', 'В1'], ['В2', 'В2'], ['Г1', 'Г1'], ['d', 'Ød'], ['m', 'Вес, кг']];
+    const dimRows = d => DIMCOL.filter(([k]) => d.v[k] != null);
     const proLike = () => variantKey() === 'pro';
 
     /* ---------- списки ---------- */
@@ -370,13 +373,13 @@
       $('current').value = ser().gp && isGP(m) ? fmt(m.a[mi()]) + ' (G: ' + fmt(m.a[0]) + ' / P: ' + fmt(m.a[1]) + ')' : fmt(m.a[0]);
       $('result').textContent = m.name;
       $('resultArt').textContent = m.art ? 'Артикул ' + m.art : 'Артикул — по запросу';
-      $('sizeNote').className = 'note' + (m.dims ? '' : ' warn');
-      $('sizeNote').textContent = m.dims ? 'Габариты ' + dimsText(m) + ' мм (Ш×В×Г), степень защиты ' + s.ip(m, variantKey()) + '.'
+      $('sizeNote').className = 'note' + (dimsText(m) ? '' : ' warn');
+      $('sizeNote').textContent = dimsText(m) ? 'Габариты ' + dimsText(m) + ' мм (Ш×В×Г), степень защиты ' + s.ip(m, variantKey()) + '.'
         : '⚠ Габариты этого исполнения в каталоге не указаны — по запросу.';
       $('seriesNote').textContent = s.load + '. ' + s.range + '.';
       $('heroTitle').textContent = 'Преобразователь частоты ' + (variantKey() === 'ip54' ? 'ESQ F 770' : s.title);
       $('heroSub').textContent = s.load + ' · ' + s.range;
-      $('heroHousing').textContent = m.dims ? 'Габариты ' + dimsText(m) + ' мм' : 'Габариты по запросу';
+      $('heroHousing').textContent = dimsText(m) ? 'Габариты ' + dimsText(m) + ' мм' : 'Габариты по запросу';
       const ph = 'assets/nv/photo/' + s.photo + '.webp'; if (!$('heroPhoto').src.endsWith(ph)) $('heroPhoto').src = ph;
       fillExt(); slotCheck();
       $('old-result').textContent = summaryText();
@@ -402,7 +405,7 @@
         ['Мощность двигателя', gp ? fmt(m.kw[0]) + ' кВт (G) / ' + fmt(m.kw[1]) + ' кВт (P)' : fmt(m.kw[0]) + ' кВт'],
         ['Номинальный выходной ток', gp ? fmt(m.a[0]) + ' А (G) / ' + fmt(m.a[1]) + ' А (P)' : fmt(m.a[0]) + ' А'],
         ...(gp ? [['Режим работы в данном предложении', val('mode') === 'P' ? 'P — переменный момент (насосы, вентиляторы)' : 'G — постоянный момент']] : []),
-        ['Габариты (Ш×В×Г)', m.dims ? dimsText(m) + ' мм' : 'по запросу']
+        ['Габариты (Ш×В×Г)', dimsText(m) ? dimsText(m) + ' мм' : 'по запросу']
       ];
       const opt = chosenCards();
       return top.concat(s.spec(m, v)).concat(opt.length ? [['§', 'Опции в данном предложении'], ...opt.map(c => [c.proto ? 'Протокол связи' : c.group === 'enc' ? 'Энкодер' : c.group === 'io' ? 'Расширение входов/выходов' : c.group === 'pult' ? 'Пульт' : 'Опция', c.name + (c.art ? ' (арт. ' + c.art + ')' : '')])] : []);
@@ -423,8 +426,10 @@
         <table><tr><th>Параметр</th><th>Значение</th></tr>${rows}</table>
         ${ext.length ? `<h3>Дополнительное оборудование</h3><table><tr><th>Наименование</th><th>Артикул</th></tr>${ext.map(x => `<tr><td>${esc(x.e.name + ' ' + x.p[0])}</td><td>${esc(x.p[1] || '—')}</td></tr>`).join('')}</table>` : ''}
         <h3>Габаритный чертёж</h3>
-        ${m.dims ? `<p>Габариты (Ш×В×Г): <b>${esc(dimsText(m))} мм</b></p><img class="fig-img" src="assets/nv/fig/${esc(m.fig)}.webp" alt="Габаритный чертёж ${esc(m.name)}">`
-          : '<div class="drawing-empty">Габариты этого исполнения в каталоге не указаны — по запросу.</div>'}
+        ${(d => d ? `<p>Габариты (Ш×В×Г): <b>${esc(dimsText(m))} мм</b></p><img class="fig-img" src="assets/nv/dim/${esc(d.id)}.webp" alt="Габаритный чертёж ${esc(m.name)}">
+          <p class="muted">${esc(d.fig[2])}</p><table class="dim-tab"><tr>${dimRows(d).map(([, h]) => `<th>${esc(h)}</th>`).join('')}</tr><tr>${dimRows(d).map(([k]) => `<td>${esc(typeof d.v[k] === 'number' ? fmt(d.v[k]) : d.v[k])}</td>`).join('')}</tr></table>`
+          : m.dims ? `<p>Габариты (Ш×В×Г): <b>${esc(dimsText(m))} мм</b></p><img class="fig-img" src="assets/nv/fig/${esc(m.fig)}.webp" alt="Габаритный чертёж ${esc(m.name)}">`
+          : '<div class="drawing-empty">Габариты этого исполнения в каталоге не указаны — по запросу.</div>')(dimOf(m))}
         <h3>Схема подключения</h3>
         <img class="sch-img" src="assets/nv/sch/${esc(s.sch(m))}.webp" alt="Схема подключения ${esc(s.title)}">`;
     };
@@ -453,7 +458,8 @@
       return {
         kind: 'pch', mark: m.name, art: m.art, series: val('series'), title: v === 'ip54' ? 'ESQ F 770' : s.title, product: 'Преобразователь частоты',
         lead: s.lead, advantages: s.advantages, load: s.load, range: s.range, spec: specRows(), decode: d.seg, decodeSep: d.sep,
-        dims: m.dims ? dimsText(m) : '', fig: m.dims ? FIG[m.fig] : null, figId: m.fig, sch: SCH[s.sch(m)], photo: 'assets/nv/photo/' + s.photo + '.png',
+        dims: dimsText(m), fig: m.dims ? FIG[m.fig] : null, figId: m.fig,
+        dim: (d => d ? { fig: d.fig, cells: dimRows(d).map(([k, h]) => [h, typeof d.v[k] === 'number' ? fmt(d.v[k]) : String(d.v[k])]) } : null)(dimOf(m)), sch: SCH[s.sch(m)], photo: 'assets/nv/photo/' + s.photo + '.png',
         models: models().map(x => [x.name, gp || (s.gp && isGP(x)) ? fmt(x.kw[0]) + ' / ' + fmt(x.kw[1]) : fmt(x.kw[0]), s.gp && isGP(x) ? fmt(x.a[0]) + ' / ' + fmt(x.a[1]) : fmt(x.a[0]), x.art]),
         modelsHead: ['Обозначение', s.gp ? 'Мощность G / P, кВт' : 'Мощность, кВт', s.gp ? 'Ток G / P, А' : 'Ток, А', 'Артикул'],
         pwr: (k => k && (s.brake(m, v) || k === '770_3') ? NV.PWR[k].concat([k]) : null)(s.pwr && s.pwr(m)),   /* на рис. 2-1/2-2 есть встроенный прерыватель: для ESQ F 770 60–75 кВт без него схема рисуется */ power: { phase1: m.u === '2S', brake: s.brake(m, v), choke: s.dcChoke(m), brT: s.brT, extT: s.extT || ['(+)', '(−)'], minT: s.brake(m, v) ? s.minT : (s.extT || ['(+)', '(−)'])[1] },

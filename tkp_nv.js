@@ -205,9 +205,10 @@
       const s = window.nvState();
       s.extra = (window.getTkpExtras ? window.getTkpExtras() : []).filter(r => r.name);
       const get = u => fetch(u).then(r => { if (!r.ok) throw new Error('Не найден файл ' + u); return r; });
-      const [shellBuf, catBuf, F] = await Promise.all([get('assets/upp/shell.pdf?v=2').then(r => r.arrayBuffer()), get('assets/nv/cat.pdf?v=1').then(r => r.arrayBuffer()), window.TkpFonts.load()]);
+      const [shellBuf, catBuf, F] = await Promise.all([get('assets/upp/shell.pdf?v=2').then(r => r.arrayBuffer()), get('assets/nv/cat.pdf?v=2').then(r => r.arrayBuffer()), window.TkpFonts.load()]);
       const shell = await PDFDocument.load(shellBuf), cat = await PDFDocument.load(catBuf);
       const pwr = s.pwr ? await PDFDocument.load(await get('assets/nv/pwr.pdf?v=1').then(r => r.arrayBuffer())) : null;   // силовые схемы ESQ-770 из руководства
+      const dimDoc = s.dim ? await PDFDocument.load(await get('assets/nv/dim.pdf?v=1').then(r => r.arrayBuffer())) : null;   // габаритные рисунки из руководств
       /* ---------- текстовые помощники ---------- */
       const W = (str, f, size) => F[f].width(String(str), size);
       const LOG = window.__tkpLog = [];                                    // что выведено на листы — для автопроверки (tests/)
@@ -349,7 +350,7 @@
           ['Звено постоянного тока (ЗПТ)', ' — конденсаторы фильтра сглаживают выпрямленное напряжение' + (P.choke ? '; встроенный дроссель постоянного тока снижает гармоники тока сети' : '') + '.'],
           ['Инвертор', ' — IGBT-модули, по ШИМ формируют на выходе U, V, W напряжение регулируемой частоты и амплитуды.'],
           [P.brake ? 'Тормозной прерыватель' : 'Торможение', P.brake ? ' — встроенный' + (drawn ? ' (VT, обратный диод VD)' : '') + '; внешний тормозной резистор' + (drawn ? ' Rт' : '') + ' подключается к выводам ' + (s.pwr ? 'P+ и PB' : P.brT.join(' и ')) + ' (поставляется отдельно).'
-            : ' — встроенного тормозного прерывателя нет; при необходимости к выводам ' + P.extT.join(' и ') + ' подключается внешний тормозной прерыватель с резистором.']];
+            : ' — встроенного тормозного прерывателя нет; при необходимости к выводам ' + P.extT.join(' и ') + ' подключается внешний тормозной прерыватель с резистором' + (drawn ? ' (БТ на схеме).' : '.')]];
         if (drawn) notes.splice(2, 0, ['Зарядная цепь', ' — резистор Rз ограничивает ток заряда конденсаторов при включении, затем шунтируется контактором K.']);
         if (s.pwr && s.pwr[3] !== '770_1')
           notes.splice(3, 0, ['P, P+', ' — выводы для подключения внешнего дросселя постоянного тока; при поставке между ними установлена перемычка.']);
@@ -361,7 +362,19 @@
       }
       [iS, iD].forEach(stamp);
       if (s.sch) await placeCrop(doc, cat.getPage(s.sch[0]), s.sch[1], pg[iS], [92, 160, 512, 684], { max: 1.6 });
-      if (s.fig) {
+      if (s.dim) {                                           // рисунок и размеры — из руководства по эксплуатации
+        const f = s.dim.fig, mp = await placeCrop(doc, dimDoc.getPage(f[0]), f[1], pg[iD], [92, 172, 512, 520], { max: 1.7 });
+        let yb = mp(0, f[1][3])[1] + 18;
+        put(iD, f[2], 302.2, yb, 8.4, { a: 'c', c: TEAL }); yb += 18;
+        const c = s.dim.cells, cw = Math.min(56, 400 / c.length), x0 = 302.2 - cw * c.length / 2, gD = makeGNV(pg[iD], putOn, 0, 0, 1);   // лист-рамка повёрнут
+        const ln = (a, b, e, f2) => gD.line(a, b, e, f2, { c: LINE, w: .6 });
+        [0, 1, 2].forEach(k => ln(x0, yb + k * 18, x0 + cw * c.length, yb + k * 18));
+        for (let k = 0; k <= c.length; k++) ln(x0 + k * cw, yb, x0 + k * cw, yb + 36);
+        c.forEach(([h, v], k) => { put(iD, h, x0 + k * cw + cw / 2, yb + 12.4, 8.6, { a: 'c', f: 'S' }); put(iD, v, x0 + k * cw + cw / 2, yb + 30.4, 8.6, { a: 'c' }); });
+        yb += 56;
+        put(iD, 'Габариты (Ш×В×Г): ' + s.dims + ' мм', 302.2, yb, 10.5, { a: 'c', f: 'S' });
+        put(iD, 'Размеры — в мм, по руководству по эксплуатации; рисунок общий для группы типоразмеров.', 302.2, yb + 16, 8.6, { a: 'c', c: TEAL });
+      } else if (s.fig) {
         const mp = await placeCrop(doc, cat.getPage(s.fig[0]), s.fig[1], pg[iD], [92, 175, 512, 600], { max: 1.6 });
         const yb = mp(0, s.fig[1][3])[1] + 30;
         put(iD, 'Габариты (Ш×В×Г): ' + s.dims + ' мм', 302.2, yb, 10.5, { a: 'c', f: 'S' });
@@ -508,9 +521,12 @@
       g.line(xp, yT - 3.2, xp, 24, d); g.line(xp, 24, 274, 24, d); g.rect(274, 21, 14, 6, d); g.line(288, 24, xq, 24, d); g.line(xq, 24, xq, yT - 3.2, d);
       lab('Rт', 281, 16, 'c');
     }
-    if (P.minT) {                                          // вывод «−» шины ЗПТ
-      const xm = 258;
-      dot(xm, BOT); g.line(xm, BOT, xm, BOT + 20 - 3.2); term(xm, BOT + 20); lab(P.minT, xm + 5, BOT + 23);
+    if (!P.brake) {                                        // без встроенного прерывателя: выводы «+» и «−» ЗПТ → внешний тормозной прерыватель с резистором
+      term(xq, yT); lab(T[1], xq + 5, yT + 3);
+      g.line(xq, yT + 3.2, xq, BOT); dot(xq, BOT);         // от шины «−» вверх (с шиной «+» не соединён)
+      const d = { dash: [2.4, 1.8], w: .8 };
+      g.line(xp, yT - 3.2, xp, 26, d); g.line(xp, 26, 273, 26, d); g.rect(273, 18, 16, 16, d); g.line(289, 26, xq, 26, d); g.line(xq, 26, xq, yT - 3.2, d);
+      lab('БТ', 281, 14, 'c');
     }
     // ---- инвертор ----
     const xi = [352, 390, 428], out = ['U', 'V', 'W'], yo = [122, 140, 158];

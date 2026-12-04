@@ -210,6 +210,7 @@ select:disabled,input[readonly]{background-color:var(--teal-ll);color:#3c4a4d;cu
 .opt-note{grid-column:1 / -1;color:var(--muted);font-size:12.5px}
 .slot-warn{color:#b4471a;background:var(--orange-l);border-radius:8px;padding:6px 10px;font-size:12.5px;margin-top:8px;display:none}
 .fig-img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:#fff;margin:6px 0}
+.dim-tab{width:auto;margin:6px 0 10px}.dim-tab th,.dim-tab td{text-align:center;padding:4px 10px}
 .sch-img{display:block;max-width:560px;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:#fff;margin:6px 0}
 .techdesc ul{margin:6px 0 0;padding-left:20px}.techdesc li{margin:2px 0}
 .techdesc td.sec{background:var(--teal-ll);color:var(--teal-d);font-weight:600;text-align:center}

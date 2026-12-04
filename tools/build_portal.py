@@ -40,7 +40,7 @@ def main():
     dst = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'dist', 'esq-configurator-' + datetime.date.today().isoformat() + '.zip')
     os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
     files = sorted(site_files())
-    for need in ['index.html', 'configurator_vv_pch.html', 'vv_upp.html', 'nv_pch.html', 'nv_upp.html', 'nv.css', 'assets/nv/cat.pdf', 'assets/template.pdf']:
+    for need in ['index.html', 'configurator_vv_pch.html', 'vv_upp.html', 'nv_pch.html', 'nv_upp.html', 'nv.css', 'assets/nv/cat.pdf', 'assets/nv/dim.pdf', 'assets/template.pdf']:
         if need not in files:
             sys.exit('нет обязательного файла: ' + need)
     total = 0
