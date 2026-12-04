@@ -298,7 +298,7 @@
     /* ---------- внешнее оборудование ---------- */
     function extPick(e) {
       const m = model(), A = amps(), P = kw();
-      if (e.needNoBrake && ser().brake(m)) return null;
+      if (e.needNoBrake && ser().brake(m, variantKey())) return null;
       return e.by === 'kW' ? e.list.find(x => x[2] >= P - 1e-9) : e.list.find(x => x[3] >= A - 1e-9);
     }
     function buildExtRows() {
@@ -315,7 +315,7 @@
         : 'Подбирается по номинальному току ПЧ (каталог ESQ). Выбранное попадает в ТКП отдельными строками.';
       EXT.forEach(e => {
         const sel = $('ext_' + e.id), row = $('extRow_' + e.id), pick = extPick(e), info = $('extPick_' + e.id);
-        const hide = (e.needNoBrake && ser().brake(model()));
+        const hide = (e.needNoBrake && ser().brake(model(), variantKey()));
         row.style.display = hide ? 'none' : '';
         sel.disabled = one || !pick;
         if (sel.disabled) sel.value = '';
@@ -456,7 +456,7 @@
         dims: m.dims ? dimsText(m) : '', fig: m.dims ? FIG[m.fig] : null, figId: m.fig, sch: SCH[s.sch(m)], photo: 'assets/nv/photo/' + s.photo + '.png',
         models: models().map(x => [x.name, gp || (s.gp && isGP(x)) ? fmt(x.kw[0]) + ' / ' + fmt(x.kw[1]) : fmt(x.kw[0]), s.gp && isGP(x) ? fmt(x.a[0]) + ' / ' + fmt(x.a[1]) : fmt(x.a[0]), x.art]),
         modelsHead: ['Обозначение', s.gp ? 'Мощность G / P, кВт' : 'Мощность, кВт', s.gp ? 'Ток G / P, А' : 'Ток, А', 'Артикул'],
-        pwr: s.pwr && s.pwr(m) ? NV.PWR[s.pwr(m)] : null, power: { phase1: m.u === '2S', brake: s.brake(m), choke: s.dcChoke(m) },
+        pwr: (k => k && (s.brake(m, v) || k === '770_3') ? NV.PWR[k].concat([k]) : null)(s.pwr && s.pwr(m)),   /* на рис. 2-1/2-2 есть встроенный прерыватель: для ESQ F 770 60–75 кВт без него схема рисуется */ power: { phase1: m.u === '2S', brake: s.brake(m, v), choke: s.dcChoke(m), brT: s.brT, extT: s.extT || ['(+)', '(−)'], minT: s.brake(m, v) ? s.minT : (s.extT || ['(+)', '(−)'])[1] },
         kv: m.u === '2S' ? 0.22 : 0.38, P: kw(), I: amps(), who: val('tkpAuthor').trim(), qty, price: num(val('tkpPrice')) || 0, name, optRows: rows,
         warrantyMonths: 24, slotsOk: slotCheck()
       };

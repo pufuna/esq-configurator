@@ -9,7 +9,7 @@
   assets/nv/pwr.pdf          — листы 13–14 руководства ESQ-770 со схемами силовой части (рис. 2-1…2-3) — для ТКП (вектором);
   assets/nv/photo/<id>.png|webp — фото изделий (вырезаны из листов «Расшифровка обозначения», с прозрачностью).
 Серые подложки под габаритными рисунками убираются. Затем: python3 tools/optimize_pdf.py assets/nv/cat.pdf (если нужно).
-Нужны poppler-utils (pdftoppm, pdfimages), pypdf, pikepdf, Pillow. Области (pt от левого верхнего угла листа A5 каталога)
+Нужны poppler-utils (pdftoppm, pdfimages), pypdf, pikepdf, PyMuPDF, Pillow. Области (pt от левого верхнего угла листа A5 каталога)
 должны совпадать с NV.FIG / NV.SCH в nv_data.js.
 """
 import os, subprocess, sys, tempfile, glob
@@ -70,6 +70,39 @@ def strip_panels(path, pages):
     pdf.save(path)
 
 
+def relabel(path, figs, font, ab_pages=()):
+    """Буквенные обозначения размеров на габаритных рисунках — по-русски: W → Ш, H → В, D → Г (W1 → Ш1 …).
+    На рисунках ESQ F 190s (ab_pages) монтажные размеры A, B → Ш1, В1 (латинская B неотличима от «В»).
+    Клеммы силового блока (U, V, W и т. п. на рисунках ESQ-230) не трогаем: «W» на одной строке с «U» — клемма."""
+    import re, pymupdf
+    MAP = {'W': 'Ш', 'H': 'В', 'D': 'Г'}
+    doc = pymupdf.open(path)
+    by_page = {}
+    for p, box in figs: by_page.setdefault(p, []).append(pymupdf.Rect(*box))
+    for i, boxes in by_page.items():
+        pg = doc[i]; spans = []
+        for b in pg.get_text('dict')['blocks']:
+            for l in b.get('lines', []):
+                for sp in l['spans']: spans.append((sp, l['dir']))
+        us = [sp['bbox'] for sp, _ in spans if sp['text'].strip() == 'U']
+        todo = []
+        for sp, d in spans:
+            t = sp['text'].strip(); m = re.fullmatch(r'([WHDAB])(\d?)' if i in ab_pages else r'([WHD])(\d?)', t); r = pymupdf.Rect(sp['bbox'])
+            if not m or not any(bx.contains(r.tl) for bx in boxes): continue
+            if t == 'W' and any(abs(u[1] - r.y0) < 3 and abs(u[0] - r.x0) < 80 for u in us): continue
+            todo.append((sp, d, {'A': 'Ш1', 'B': 'В1'}.get(m.group(1)) or MAP[m.group(1)] + m.group(2), r))
+        for sp, d, new, r in todo:
+            c = (r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2; w, h = r.width / 2 * .7, r.height / 2 * .7
+            pg.add_redact_annot(pymupdf.Rect(c[0] - w, c[1] - h, c[0] + w, c[1] + h))
+        pg.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_NONE, graphics=pymupdf.PDF_REDACT_LINE_ART_NONE)
+        for sp, d, new, r in todo:
+            col = sp['color']; col = ((col >> 16 & 255) / 255, (col >> 8 & 255) / 255, (col & 255) / 255)
+            rot = 0 if d[0] > .5 else 90 if d[1] < -.5 else 270 if d[1] > .5 else 180
+            pg.insert_text(sp['origin'], new, fontsize=sp['size'], fontname='dj', fontfile=font, color=col, rotate=rot)
+        print('лист', i, '— обозначений размеров:', len(todo))
+    doc.save(path + '.tmp', garbage=3, deflate=True); doc.close(); os.replace(path + '.tmp', path)
+
+
 def render(page, box, dst, dpi, src=None):
     k = dpi / 72
     x0, y0, x1, y1 = box
@@ -89,6 +122,8 @@ def main():
     with open(os.path.join(OUT, 'cat.pdf'), 'wb') as f: w.write(f)
     cat = os.path.join(OUT, 'cat.pdf')
     strip_panels(cat, sorted({PAGES.index(p) for p, _ in FIG.values()}))
+    relabel(cat, [(PAGES.index(p), b) for p, b in FIG.values()], os.path.join(OUT, '..', 'fonts', 'LiberationSans-Regular.ttf'),
+            {PAGES.index(p) for k, (p, b) in FIG.items() if k.startswith('f190s')})
     # габаритные рисунки для сайта — из cat.pdf, уже без серых подложек
     for k, (p, b) in FIG.items(): render(PAGES.index(p) + 1, b, os.path.join(OUT, 'fig', k + '.webp'), 160, cat)
     for k, (p, b) in SCH.items(): render(p, b, os.path.join(OUT, 'sch', k + '.webp'), 170)

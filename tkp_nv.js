@@ -292,6 +292,7 @@
       put(0, s.product, 39.2, 699.8, 20, { f: 'R', c: WHITE });
       put(0, s.mark, 38.6, 727.5, 15.5, { f: 'R', c: WHITE, maxW: 518 });
       if (s.who) put(0, s.who, 37.6 + W('Составил:', 'R', 12.5) + 7, 758.7, 12.5, { f: 'R', c: WHITE, maxW: 330 });
+      else pg[0].drawRectangle({ x: 36, y: pg[0].getHeight() - 763.5, width: W('Составил:', 'R', 12.5) + 6, height: 16, color: BAND, borderWidth: 0 });   // без ФИО строку «Составил:» не показываем
       put(0, new Date().toLocaleDateString('ru-RU'), 443.5 + W('ДАТА:', 'R', 12.5) + 6, 758.7, 12.5, { f: 'R', c: WHITE });
       try {
         const png = await doc.embedPng(await get(s.photo).then(r => r.arrayBuffer()));
@@ -342,15 +343,15 @@
           const kk = Math.min(1, 410 / 530), g = makeGNV(pg[iP], putOn, 302.2 - 265 * kk, 200, kk); g.setW(W); drawPower(g, s);
           yb = 200 + 285 * kk + 20;
         }
-        const P = s.power, notes = [
-          [P.phase1 ? 'L, N' : 'R, S, T', ' — подключение питающей сети (' + (P.phase1 ? '1 ф 220 В' : '3 ф 380 В') + ').'],
+        const P = s.power, drawn = !s.pwr, notes = [
+          [P.phase1 ? 'L, N' : 'R, S, T', ' — подключение питающей сети (' + (P.phase1 ? '1 ф 220 В' : '3 ф 380 В') + '); PE — заземление.'],
           ['Выпрямитель', ' — неуправляемый диодный мост: преобразует переменное напряжение сети в постоянное.'],
-          ['Звено постоянного тока (ЗПТ)', ' — конденсаторы фильтра сглаживают выпрямленное напряжение' + (P.choke ? '; встроенный дроссель постоянного тока снижает гармоники тока сети.' : '.')],
+          ['Звено постоянного тока (ЗПТ)', ' — конденсаторы фильтра сглаживают выпрямленное напряжение' + (P.choke ? '; встроенный дроссель постоянного тока снижает гармоники тока сети' : '') + '.'],
           ['Инвертор', ' — IGBT-модули, по ШИМ формируют на выходе U, V, W напряжение регулируемой частоты и амплитуды.'],
-          [P.brake ? 'Тормозной прерыватель' : 'Торможение', P.brake ? ' — встроенный; тормозной резистор подключается к выводам ' + (s.pwr ? 'P+ и PB' : '(+) и PB') + ' (поставляется отдельно).'
-            : ' — встроенного тормозного прерывателя нет; при необходимости подключается внешний тормозной модуль с резистором к выводам ЗПТ.'],
-          ['PE', ' — заземление.']];
-        if (s.pwr && s.pwr[0] === 0 && /22–75/.test(s.pwr[2]) || s.pwr && s.pwr[0] === 1)
+          [P.brake ? 'Тормозной прерыватель' : 'Торможение', P.brake ? ' — встроенный' + (drawn ? ' (VT, обратный диод VD)' : '') + '; внешний тормозной резистор' + (drawn ? ' Rт' : '') + ' подключается к выводам ' + (s.pwr ? 'P+ и PB' : P.brT.join(' и ')) + ' (поставляется отдельно).'
+            : ' — встроенного тормозного прерывателя нет; при необходимости к выводам ' + P.extT.join(' и ') + ' подключается внешний тормозной прерыватель с резистором.']];
+        if (drawn) notes.splice(2, 0, ['Зарядная цепь', ' — резистор Rз ограничивает ток заряда конденсаторов при включении, затем шунтируется контактором K.']);
+        if (s.pwr && s.pwr[3] !== '770_1')
           notes.splice(3, 0, ['P, P+', ' — выводы для подключения внешнего дросселя постоянного тока; при поставке между ними установлена перемычка.']);
         for (const [h, r] of notes) {
           put(iP, '•', 112, yb + 9, 9);
@@ -439,74 +440,90 @@
     let W = s => 0; g.setW = f => { W = s => f(s, 'R', 7.6); };
     return g;
   }
+  /* Силовая схема ПЧ — по образцу рис. 2-1…2-3 руководства ESQ-770:
+     выпрямитель → шина «+» с зарядной цепью (Rз ‖ K) → конденсаторы ЗПТ (2 последовательно, с выравнивающими резисторами)
+     → тормозной ключ VT с обратным диодом VD (вывод PB) → инвертор на 6 IGBT с обратными диодами → U, V, W.
+     Пересечение линий без точки — соединения нет (ГОСТ 2.702). Координаты: ширина 530, ось y вниз. */
   function drawPower(g, s) {
-    const P = s.power, legsIn = P.phase1 ? 2 : 3, TOP = 70, BOT = 210, sz = 7.6;
+    const P = s.power, TOP = 70, BOT = 210, sz = 7.6, MID = 140;
     const diode = (x, yc) => { g.poly([[x - 5, yc + 4], [x + 5, yc + 4], [x, yc - 4]], { fill: DARK }); g.line(x - 5.5, yc - 4, x + 5.5, yc - 4, { w: 1.1 }); };
     const dot = (x, y) => g.circle(x, y, 1.6, { fill: DARK });
-    const term = (x, y, str, a) => { g.circle(x, y, 3.2, { fill: WHITE, w: .9 }); if (str) g.text(str, x + (a === 'r' ? 6 : a === 'l' ? -6 : 0), y + (a ? 2.6 : -6), sz, { f: 'S', a: a === 'r' ? 'l' : a === 'l' ? 'r' : 'c' }); };
-    const igbt = (L, yc) => {
-      g.line(L, yc - 10, L - 6, yc - 5); g.line(L - 6, yc + 5, L, yc + 10);
-      g.arrow(L - .6, yc + 9.5, 6, 5, { c: DARK });
-      g.line(L - 6, yc - 8, L - 6, yc + 8, { w: 1.4 }); g.line(L - 9.5, yc - 7, L - 9.5, yc + 7, { w: 1 }); g.line(L - 15, yc, L - 9.5, yc, { w: .7 });
-      g.poly([[L, yc - 10], [L + 9, yc - 10], [L + 9, yc + 10], [L, yc + 10]], { open: true, w: .8 }); diode(L + 9, yc);
+    const term = (x, y) => g.circle(x, y, 3.2, { fill: WHITE, stroke: true, w: .9 });
+    const lab = (str, x, y, a, o = {}) => g.text(str, x, y, o.size || sz, { f: 'S', a: a || 'l', c: o.c });
+    const igbt = (L, yc) => {                       // коллектор сверху (L, yc−10), эмиттер снизу (L, yc+10), обратный диод справа
+      g.line(L, yc - 10, L, yc - 7); g.line(L, yc - 7, L - 6, yc - 4); g.line(L - 6, yc + 4, L, yc + 7); g.line(L, yc + 7, L, yc + 10);
+      g.arrow(L - .4, yc + 6.8, 6, 3, { c: DARK });
+      g.line(L - 6, yc - 7, L - 6, yc + 7, { w: 1.4 }); g.line(L - 9.5, yc - 6, L - 9.5, yc + 6, { w: 1 }); g.line(L - 15, yc, L - 9.5, yc, { w: .7 });
+      g.poly([[L, yc - 9], [L + 9, yc - 9], [L + 9, yc + 9], [L, yc + 9]], { open: true, w: .8 }); diode(L + 9, yc); dot(L, yc - 9); dot(L, yc + 9);
     };
-    const block = (x0, x1, title) => { g.rect(x0, TOP - 22, x1 - x0, BOT - TOP + 36, { c: TEAL, w: .8, dash: [4, 2.5] }); g.text(title, (x0 + x1) / 2, TOP - 27, sz + .4, { f: 'S', c: TEAL, a: 'c' }); };
+    const ground = (x, y) => { g.line(x, y, x, y + 5); g.line(x - 6, y + 5, x + 6, y + 5, { w: 1 }); g.line(x - 4, y + 7.5, x + 4, y + 7.5, { w: .9 }); g.line(x - 2, y + 10, x + 2, y + 10, { w: .8 }); };
+    const cap = (x, y) => { g.line(x - 8, y - 3, x + 8, y - 3, { w: 1.8 }); g.line(x - 8, y + 3, x + 8, y + 3, { w: 1.8 }); g.text('+', x - 12, y - 4, sz - 1, { a: 'c' }); };
+    const resV = (x, y0, y1, o = {}) => g.rect(x - 3, y0, 6, y1 - y0, Object.assign({ w: .8, fill: WHITE, stroke: true }, o));
+    const cap2 = (str, x) => g.text(str, x, BOT + 14, sz - 1, { a: 'c', c: TEAL });
 
-    // ---- вход и выпрямитель ----
-    const inLab = P.phase1 ? ['L', 'N'] : ['R', 'S', 'T'], xs = [80, 108, 136].slice(0, legsIn), ym = [125, 140, 155];
-    block(62, 152, 'Выпрямитель');
+    // ---- вход и выпрямитель (диодный мост) ----
+    const inLab = P.phase1 ? ['L', 'N'] : ['R', 'S', 'T'], xs = [60, 84, 108].slice(0, inLab.length), ym = [118, 136, 154];
     xs.forEach((x, i) => {
-      g.line(x, TOP, x, BOT); diode(x, 96); diode(x, 184); dot(x, ym[i]);
-      term(22, ym[i], inLab[i], 'l'); g.line(25.2, ym[i], x, ym[i]);
+      g.line(x, TOP, x, BOT); dot(x, TOP); dot(x, BOT); diode(x, 96); diode(x, 184); dot(x, ym[i]);
+      g.line(14, ym[i], x, ym[i]); lab(inLab[i], 16, ym[i] - 2.5);
     });
-    g.text(P.phase1 ? '1 ф 220 В' : '3 ф 380 В', 22, ym[legsIn - 1] + 22, sz, { a: 'c', c: TEAL });
-    // ---- шины ЗПТ ----
-    const xEnd = 444;
-    g.line(xs[0], TOP, xEnd, TOP, { w: 1.1 }); g.line(xs[0], BOT, xEnd, BOT, { w: 1.1 });
-    g.text('+', 159, TOP - 4, sz + 1, { f: 'S', a: 'c' }); g.text('−', 159, BOT + 11, sz + 1, { f: 'S', a: 'c' });
-    block(166, 332, 'Звено постоянного тока (ЗПТ)');
-    if (P.choke) {                                         // встроенный дроссель постоянного тока в шине +
-      g.rect(180, TOP - 4, 34, 8, { fill: WHITE, c: WHITE });
-      const pts = []; for (let b = 0; b < 4; b++) for (let t = 0; t <= 10; t++) { const a = Math.PI * t / 10; pts.push([182 + b * 7.5 + 3.75 - 3.75 * Math.cos(a), TOP - 3.75 * Math.sin(a)]); }
-      g.poly([[180, TOP]].concat(pts, [[214, TOP]]), { open: true, w: 1.1 });
-      g.text('Дроссель DC', 198, TOP - 7, sz - .6, { a: 'c' });
+    g.text(P.phase1 ? '1 ф 220 В' : '3 ф 380 В', 14, ym[inLab.length - 1] + 14, sz - 1, { c: TEAL });
+    g.line(14, 196, 36, 196); lab('PE', 16, 193.5); ground(36, 196);
+    cap2('Выпрямитель', 84);
+
+    // ---- шина «+»: дроссель (если встроен) и зарядная цепь ----
+    const XR = 428;                                          // правый край шин — последний элемент инвертора
+    let x = xs[0];
+    if (P.choke) {                                         // встроенный дроссель постоянного тока
+      g.line(x, TOP, 120, TOP, { w: 1.1 });
+      const pts = []; for (let b = 0; b < 4; b++) for (let t = 0; t <= 10; t++) { const a = Math.PI * t / 10; pts.push([122 + b * 7 + 3.5 - 3.5 * Math.cos(a), TOP - 3.5 * Math.sin(a)]); }
+      g.poly([[120, TOP]].concat(pts, [[152, TOP]]), { open: true, w: 1.1 }); lab('L', 136, TOP - 7, 'c'); x = 152;
     }
-    // конденсаторы ЗПТ
-    const xc = 220;
-    dot(xc, TOP); dot(xc, BOT);
-    g.line(xc, TOP, xc, 134); g.line(xc - 11, 134, xc + 11, 134, { w: 1.6 }); g.line(xc - 11, 142, xc + 11, 142, { w: 1.6 }); g.line(xc, 142, xc, BOT);
-    g.text('+', xc - 15, 132, sz, { a: 'c' }); g.text('C', xc + 14, 141, sz, { f: 'S' });
-    g.text('Конденсаторы', xc + 8, 190, sz - .6); g.text('фильтра', xc + 8, 198.5, sz - .6);
-    // торможение: (+) — резистор (внешний) — PB — ключ — шина «−»
-    const xb = 300;
+    const A = 160, B = 204;
+    g.line(x, TOP, A, TOP, { w: 1.1 }); dot(A, TOP); dot(B, TOP);
+    g.line(A, TOP, 174, TOP, { w: 1.1 }); g.line(174, TOP, 189, TOP - 7, { w: 1 }); g.line(190, TOP - 3, 190, TOP); g.line(190, TOP, B, TOP, { w: 1.1 });   // контакт K
+    lab('K', 182, TOP - 10, 'c');
+    g.line(A, TOP, A, 92); g.line(A, 92, 172, 92); g.rect(172, 88.5, 20, 7, { w: .8 }); g.line(192, 92, B, 92); g.line(B, 92, B, TOP);   // зарядный резистор Rз
+    lab('Rз', 182, 105, 'c');
+    // ---- ЗПТ: два конденсатора последовательно + выравнивающие резисторы ----
+    const xc = 226, xr = 246;
+    g.line(B, TOP, XR, TOP, { w: 1.1 });
+    dot(xc, TOP); dot(xr, TOP);
+    g.line(xc, TOP, xc, 109); cap(xc, 112); g.line(xc, 115, xc, 165); cap(xc, 168); g.line(xc, 171, xc, BOT);
+    g.line(xr, TOP, xr, 100); resV(xr, 100, 122); g.line(xr, 122, xr, 158); resV(xr, 158, 180); g.line(xr, 180, xr, BOT);
+    g.line(xc, MID, xr, MID); dot(xc, MID); dot(xr, MID);
+    lab('C1', xc - 15, 115, 'r'); lab('C2', xc - 15, 171, 'r');
+    dot(xc, BOT); dot(xr, BOT);
+    cap2('ЗПТ', 236);
+    // ---- выводы «+» и тормозной ключ ----
+    const xp = 270, xq = 292, xd = 312, yT = 44, T = P.brake ? P.brT : P.extT;
+    dot(xp, TOP); g.line(xp, TOP, xp, yT + 3.2); term(xp, yT); lab(T[0], xp - 5, yT + 3, 'r');
     if (P.brake) {
-      dot(xb, TOP); g.line(xb, TOP, xb, 83); term(xb, 86, '(+)', 'r');
-      g.rect(xb - 4.5, 94, 9, 22, { w: .8, dash: [2.5, 1.8] }); g.line(xb, 89.2, xb, 94, { dash: [2.5, 1.8] }); g.line(xb, 116, xb, 120.8, { dash: [2.5, 1.8] });
-      g.text('Rт', xb + 9, 108, sz - .6, { f: 'S' });
-      term(xb, 124, 'PB', 'r'); g.line(xb, 127.2, xb, 155); igbt(xb, 165); g.line(xb, 175, xb, BOT); dot(xb, BOT);
-      g.text('VT', xb + 17, 168, sz - .6, { f: 'S' });
-      g.text('Rт — тормозной резистор (внешний)', 246, BOT + 28, sz - 1, { a: 'c' }); g.text('VT — тормозной прерыватель', 246, BOT + 37, sz - 1, { a: 'c' });
-    } else {
-      dot(xb, TOP); g.line(xb, TOP, xb, 92); term(xb, 95, '(+)', 'r');
-      dot(xb, BOT); g.line(xb, BOT, xb, 188); term(xb, 185, '(−)', 'r');
-      ['Выводы для', 'внешнего', 'тормозного', 'модуля'].forEach((t, k) => g.text(t, xb - 34, 118 + k * 8, sz - 1, { a: 'c' }));
+      term(xq, yT); lab(T[1], xq + 5, yT + 3);
+      g.line(xq, yT + 3.2, xq, 160); igbt(xq, 170); g.line(xq, 180, xq, BOT); dot(xq, BOT);    // PB → коллектор VT; эмиттер → шина «−»
+      dot(xd, TOP); g.line(xd, TOP, xd, 92); diode(xd, 96); g.line(xd, 100, xd, 112); g.line(xd, 112, xq, 112); dot(xq, 112);   // VD: PB → «+»
+      lab('VD', xd + 7, 99); lab('VT', xq - 17, 166, 'r');
+      // внешний тормозной резистор (опция) — пунктиром
+      const d = { dash: [2.4, 1.8], w: .8 };
+      g.line(xp, yT - 3.2, xp, 24, d); g.line(xp, 24, 274, 24, d); g.rect(274, 21, 14, 6, d); g.line(288, 24, xq, 24, d); g.line(xq, 24, xq, yT - 3.2, d);
+      lab('Rт', 281, 16, 'c');
+    }
+    if (P.minT) {                                          // вывод «−» шины ЗПТ
+      const xm = 258;
+      dot(xm, BOT); g.line(xm, BOT, xm, BOT + 20 - 3.2); term(xm, BOT + 20); lab(P.minT, xm + 5, BOT + 23);
     }
     // ---- инвертор ----
-    block(340, 440, 'Инвертор (IGBT)');
-    const xi = [358, 390, 422], out = ['U', 'V', 'W'], yo = [124, 140, 156];
-    xi.forEach((x, i) => {
-      dot(x, TOP); dot(x, BOT);
-      g.line(x, TOP, x, (TOP + 140) / 2 - 10); igbt(x, (TOP + 140) / 2); g.line(x, (TOP + 140) / 2 + 10, x, (140 + BOT) / 2 - 10);
-      igbt(x, (140 + BOT) / 2); g.line(x, (140 + BOT) / 2 + 10, x, BOT);
-      dot(x, yo[i] < 140 ? yo[i] : yo[i]); g.line(x, yo[i], 470 - 3.2, yo[i]); term(470, yo[i], out[i], null);
-      g.line(473.2, yo[i], 486, yo[i]); { const dx = 508 - 486, dy = 140 - yo[i], n = Math.hypot(dx, dy); g.line(486, yo[i], 508 - dx / n * 17, 140 - dy / n * 17, { w: .8 }); }
+    const xi = [352, 390, 428], out = ['U', 'V', 'W'], yo = [122, 140, 158];
+    g.line(xp, BOT, XR, BOT, { w: 1.1 }); g.line(xs[0], BOT, xp, BOT, { w: 1.1 });
+    xi.forEach((L, i) => {
+      dot(L, TOP); dot(L, BOT);
+      g.line(L, TOP, L, 90); igbt(L, 100); g.line(L, 110, L, 170); igbt(L, 180); g.line(L, 190, L, BOT);
+      dot(L, yo[i]); g.line(L, yo[i], 470 - 3.2, yo[i]); term(470, yo[i]); lab(out[i], 464, yo[i] - 3, 'r');
+      { const dx = 506 - 482, dy = MID - yo[i], n = Math.hypot(dx, dy); g.line(473.2, yo[i], 482, yo[i]); g.line(482, yo[i], 506 - dx / n * 17, MID - dy / n * 17, { w: .8 }); }
     });
-    g.circle(508, 140, 17, { fill: WHITE, w: 1.1 }); g.text('M', 508, 141, 11, { f: 'S', a: 'c' }); g.text('3~', 508, 151, sz, { a: 'c' });
-    // ---- система управления ----
-    g.rect(326, 248, 116, 26, { c: TEAL, w: .9 });
-    g.text('Система управления', 384, 259, sz, { f: 'S', a: 'c', c: TEAL }); g.text('(векторное, ШИМ)', 384, 268, sz - .6, { a: 'c', c: TEAL });
-    g.line(384, 248, 384, BOT + 14, { c: TEAL, w: .7, dash: [3, 2] }); g.arrow(384, BOT + 14, 0, -1, { c: TEAL });
-    g.text('управление ключами', 390, 236, sz - 1, { c: TEAL });
+    g.circle(506, MID, 17, { fill: WHITE, stroke: true, w: 1.1 }); g.text('M', 506, MID + 1, 11, { f: 'S', a: 'c' }); g.text('3~', 506, MID + 11, sz, { a: 'c' });
+    term(470, 186); lab('PE', 464, 183, 'r'); g.line(473.2, 186, 492, 186); ground(492, 186);
+    cap2('Инвертор', 390);
   }
 
   /* ================= Вставка фрагмента листа (вектором) =================
