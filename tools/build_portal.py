@@ -30,7 +30,7 @@ def site_files():
     for f in out.split('\0'):
         if not f or f in SKIP or os.path.basename(f) == 'x':
             continue
-        if '/' not in f and f.endswith(('.html', '.js')):  # страницы и скрипты в корне
+        if '/' not in f and f.endswith(('.html', '.js', '.css')):  # страницы и скрипты в корне
             yield f
         elif f.startswith('assets/'):
             yield f
@@ -40,7 +40,7 @@ def main():
     dst = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, 'dist', 'esq-configurator-' + datetime.date.today().isoformat() + '.zip')
     os.makedirs(os.path.dirname(os.path.abspath(dst)), exist_ok=True)
     files = sorted(site_files())
-    for need in ['index.html', 'configurator_vv_pch.html', 'vv_upp.html', 'assets/template.pdf']:
+    for need in ['index.html', 'configurator_vv_pch.html', 'vv_upp.html', 'nv_pch.html', 'nv_upp.html', 'nv.css', 'assets/nv/cat.pdf', 'assets/template.pdf']:
         if need not in files:
             sys.exit('нет обязательного файла: ' + need)
     total = 0

@@ -1,0 +1,443 @@
+/* Генератор ТКП для конфигураторов низковольтного оборудования ESQ: преобразователи частоты (nv_pch.html)
+   и устройства плавного пуска (nv_upp.html). Оформление — как у ТКП на высоковольтные ПЧ и УПП.
+
+   Листы берутся из assets/upp/shell.pdf: 0 обложка, 1 письмо, 2 содержание, 3 предложение, 4 лист с заголовком, 5 пустой лист,
+   6 лист-чертёж с рамкой и штампом, 7 «Наши клиенты». Схемы подключения и габаритные чертежи вырезаются (вектором)
+   из листов каталога ESQ — assets/nv/cat.pdf (tools/nv/build_assets.py). Данные комплектации — window.nvState() страницы.
+   Текст — шрифтом Inter (tkpfonts.js). Ненужное содержимое листов-заготовок вырезается отсечением (маски).
+
+   Координаты — pt от левого верхнего угла листа «как его видит человек». */
+(function () {
+  'use strict';
+  let gen = null;
+  window.downloadTKP = async function (ev, fmt) {
+    if (!gen) {
+      try { await window.loadPdfLib(); } catch (e) { if (ev && ev.preventDefault) ev.preventDefault(); alert('Не удалось сформировать ТКП: ' + e.message); return; }
+      gen = init();
+    }
+    return gen(ev, fmt);
+  };
+
+  function init() {
+  const { PDFDocument, PDFName, PDFArray, rgb, pushGraphicsState, popGraphicsState, concatTransformationMatrix, rectangle, clipEvenOdd, endPath } = window.PDFLib;
+  const WHITE = rgb(1, 1, 1), DARK = rgb(35 / 255, 31 / 255, 33 / 255), TEAL = rgb(10 / 255, 105 / 255, 114 / 255),
+    ORANGE = rgb(242 / 255, 105 / 255, 40 / 255), LINE = rgb(12 / 255, 106 / 255, 115 / 255), BAND = rgb(.0392, .412, .447),
+    HEAD = rgb(212 / 255, 212 / 255, 212 / 255), TEAL5 = rgb(3 / 255, 91 / 255, 110 / 255), OR5 = rgb(243 / 255, 95 / 255, 39 / 255),
+    PALE = rgb(.92, .955, .96);
+  const money = x => { const [a, b] = x.toFixed(2).replace(/\.00$/, '').split('.'); return a.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (b ? ',' + b : ''); };
+  const SH = { cover: 0, letter: 1, contents: 2, offer: 3, titled: 4, plain: 5, frame: 6, clients: 7 };
+  const FR = { x0: 45.5, x1: 567, top: 82.5, bot: 741.5 }, TX0 = 58.6, TX1 = 554;
+
+  /* Маски: старое содержимое листа обёрнуто в отсечение «страница минус зоны» */
+  function prepareMasks(doc, pages) {
+    const slots = new Map();
+    const slot = p => {
+      if (slots.has(p)) return slots.get(p);
+      p.node.normalize();
+      const arr = p.node.Contents();
+      const pre = doc.context.register(doc.context.stream(' ')), post = doc.context.register(doc.context.stream(' '));
+      arr.insert(0, pre); arr.push(post);
+      const sl = { p, pre, post, zones: [] }; slots.set(p, sl); return sl;
+    };
+    pages.forEach(slot);
+    return {
+      add(p, x0, y0, x1, y1) { slot(p).zones.push([x0, y0, x1, y1]); },
+      apply() {
+        for (const sl of slots.values()) {
+          if (!sl.zones.length) continue;
+          const W = sl.p.getWidth(), H = sl.p.getHeight(), r = sl.p.getRotation().angle, n = v => +v.toFixed(2);
+          let op = 'q\n';
+          for (const [x0, y0, x1, y1] of sl.zones) {
+            const [a, b, c, d] = r === 90 ? [y0, x0, y1, x1] : [x0, H - y1, x1, H - y0];
+            op += `0 0 ${n(W)} ${n(H)} re ${n(a)} ${n(b)} ${n(c - a)} ${n(d - b)} re W* n\n`;
+          }
+          doc.context.assign(sl.pre, doc.context.stream(op));
+          doc.context.assign(sl.post, doc.context.stream('\nQ\n'));
+        }
+      }
+    };
+  }
+
+  const months = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'месяц' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'месяца' : 'месяцев');
+  const warranty = s => 'Гарантийный срок на ' + (s.kind === 'upp' ? 'устройство плавного пуска' : 'преобразователь частоты') + ' составляет ' + months(s.warrantyMonths || 24) +
+    ' с даты продажи при условии соблюдения Покупателем правил монтажа и эксплуатации изделия, изложенных в руководстве по эксплуатации. ' +
+    'Информация о ценах, содержащихся в данном документе, является конфиденциальной и действительна только при заказе оборудования и услуг. ' +
+    'Данное предложение носит информационный характер и не является публичной офертой (согласно ст. 435 ГК РФ).';
+  const offerRows = s => [{ name: s.name, qty: s.qty, unit: 'шт', price: s.price }].concat(s.optRows || [], s.extra || []);
+  const offerTotal = rows => {
+    const allPriced = rows.every(r => r.price > 0), sum = rows.reduce((a, r) => a + (r.price || 0) * r.qty, 0);
+    return 'Всего позиций: ' + rows.length + ', на сумму ' + (allPriced ? money(sum) : '______________') + ' рублей, включая НДС 22 %';
+  };
+
+  /* запись в реестр выданных ТКП (registry.js; на сайте без реестра — ничего не делает) */
+  function registry(s, rows, fmt) {
+    if (!window.TkpRegistry) return;
+    const priced = rows.every(r => r.price > 0);
+    window.TkpRegistry.add({ product: s.kind === 'upp' ? 'НВ УПП' : 'НВ ПЧ', model: s.title, mark: s.mark, kv: s.kv, P: +s.P, I: +s.I, who: s.who, qty: s.qty, price: s.price || 0,
+      total: priced ? rows.reduce((a, r) => a + r.price * r.qty, 0) : 0,
+      extra: rows.slice(1).map(r => ({ name: r.name, qty: r.qty, unit: r.unit, price: r.price })), fmt, link: window.TkpRegistry.link() });
+  }
+
+  /* Стр. 3: таблица предложения — шапка из шаблона, строки (изделие + опции + доп. оборудование), итог и гарантия. Не помещается — кегль меньше. */
+  function drawOfferTable(p, s, put, wrap, para) {
+    const H = p.getHeight(), X = [60.3, 97.2, 341.3, 404.5, 537.3], TOP = 146.1, BOTTOM = 735;
+    const rows = offerRows(s), total = offerTotal(rows), WARR = warranty(s);
+    const vline = (x, y0, y1, w) => p.drawRectangle({ x, y: H - y1, width: w, height: y1 - y0, color: TEAL, borderWidth: 0 });
+    const hline = y => p.drawRectangle({ x: X[0], y: H - y - .95, width: X[4] + .9 - X[0], height: .95, color: TEAL, borderWidth: 0 });
+    const layout = (size, dry) => {
+      const lead = size * 1.28, pad = size * .75;
+      let y = TOP;
+      rows.forEach((r, i) => {
+        const L = wrap(r.name, 'L', size, X[2] - X[1] - 10), h = Math.max(L.length * lead + 2 * pad, size * (i ? 2.4 : 3.2));
+        if (!dry) {
+          L.forEach((t, j) => put(p, t, X[1] + 5, y + pad + size * .82 + j * lead, size));
+          const mid = y + h / 2 + size * .36;
+          put(p, String(i + 1), (X[0] + X[1]) / 2 + 1, mid, size, { a: 'c' });
+          put(p, r.qty + ' ' + (r.unit || 'шт'), (X[2] + X[3]) / 2 + .5, mid, size, { a: 'c', maxW: X[3] - X[2] - 6 });
+          if (r.price) put(p, money(r.price), (X[3] + X[4]) / 2 + .5, mid, size, { a: 'c', maxW: X[4] - X[3] - 8 });
+          hline(y + h);
+        }
+        y += h;
+      });
+      if (!dry) { vline(X[0], TOP, y + .95, 2.1); [X[1], X[2], X[3]].forEach(x => vline(x, TOP, y + .95, 1.05)); vline(X[4], TOP, y + .95, .9); }
+      y += 27.4;
+      if (!dry) put(p, total, 58.6, y, Math.min(10.6, size + 1));
+      y += 11.9;
+      return para(dry ? null : p, 58.6, 537, y, WARR, { size: Math.min(9.6, size), lead: Math.min(9.6, size) * 1.6 });
+    };
+    let size = 9.6;
+    while (size > 6.4 && layout(size, true) > BOTTOM) size -= .2;
+    layout(size, false);
+  }
+
+  /* Дополнительная комплектация (описание): опции и доп. оборудование из таблицы предложения */
+  const extrasList = s => (s.optRows || []).concat(s.extra || []).map(r => [r.name.replace(/\. Арт\..*$/, ''), r.qty > 1 ? ' — ' + r.qty + ' ' + (r.unit || 'шт') + '.' : '.']);
+
+  /* ================= Описание ================= */
+  function descBlocks(s) {
+    const what = s.kind === 'upp' ? 'Устройства плавного пуска' : 'Преобразователи частоты';
+    const B = [{ paras: [s.lead + (s.load ? ' Тип нагрузки: ' + s.load.replace(/^./, c => c.toLowerCase()) + '.' : '')] },
+      { paras: [what + ' серии ' + s.title + ' выпускаются в диапазоне: ' + s.range + '.'] },
+      { head: 'Преимущества серии ' + s.title + ':', bullets: s.advantages }];
+    const ex = extrasList(s);
+    if (ex.length) B.push({ head: 'Дополнительная комплектация в данном предложении:', teal: true, bullets: ex });
+    return B;
+  }
+  function drawDescription(p, s, para, put, W) {
+    const X0 = 56, X1 = 548, TOP = 133, BOTTOM = 728, blocks = descBlocks(s);
+    const layout = (size, dry) => {
+      const lead = size * 1.37, o = { size, lead }, gap = size * .45, P = dry ? null : p;
+      const bullet = (b, y, c) => {
+        if (P) put(P, '•', X0 + 4, y + size * .95, size, { c: c || DARK });
+        if (!Array.isArray(b)) return para(P, X0 + 15, X1, y, b, { ...o, justify: false });
+        const [head, rest] = b, hw = W(head, 'S', size);
+        if (P) put(P, head, X0 + 15, y + size * .95, size, { f: 'S' });
+        if (rest === '.') { if (P) put(P, '.', X0 + 15 + hw, y + size * .95, size); return y + size * 1.25; }
+        const glue = /^ /.test(rest) ? W(' ', 'L', size) : 0;
+        return para(P, X0 + 15, X1, y, rest.replace(/^ /, ''), { ...o, indent: hw + glue, justify: false });
+      };
+      let y = TOP;
+      for (const b of blocks) {
+        if (b.head) { y += gap; if (P) put(P, b.head, X0 + 22, y + size * .95, size, { f: 'S', c: b.teal ? TEAL : DARK }); y += lead + 1; }
+        for (const t of b.paras || []) y = para(P, X0, X1, y, t, { ...o, indent: 22 }) + gap;
+        for (const t of b.bullets || []) y = bullet(t, y, b.teal ? TEAL : null) + size * .3;
+      }
+      return y;
+    };
+    let size = 10;
+    while (size > 7 && layout(size, true) > BOTTOM) size -= .1;
+    layout(size, false);
+  }
+
+  /* ================= Таблица (шапка серым), выделенная строка — hl ================= */
+  function grid(p, put, wrap, y, cols, head, body, o = {}) {
+    const H = p.getHeight(), FS = o.fs || 8.4, LH = FS * 1.26, PAD = o.pad || 3.6;
+    const line = (x0, y0, x1, y1) => p.drawLine({ start: { x: x0, y: H - y0 }, end: { x: x1, y: H - y1 }, thickness: .6, color: DARK });
+    const hh = 16, top = y, X0 = cols[0], X1 = cols[cols.length - 1];
+    p.drawRectangle({ x: X0, y: H - y - hh, width: X1 - X0, height: hh, color: HEAD, borderWidth: 0 });
+    head.forEach((t, i) => put(p, t, (cols[i] + cols[i + 1]) / 2, y + hh / 2 + FS * .36, FS, { f: 'S', a: 'c', maxW: cols[i + 1] - cols[i] - 4 }));
+    line(X0, y, X1, y); y += hh; line(X0, y, X1, y);
+    body.forEach((r, ri) => {
+      const L = r.map((t, i) => wrap(t || '—', 'L', FS, cols[i + 1] - cols[i] - 2 * PAD)), n = Math.max(...L.map(l => l.length)), h = n * LH + 2 * PAD - 1;
+      if (o.hl === ri) p.drawRectangle({ x: X0, y: H - y - h, width: X1 - X0, height: h, color: PALE, borderWidth: 0 });
+      L.forEach((ls, i) => {
+        const ty = y + PAD + FS * .82 + (n - ls.length) * LH / 2, left = (o.left || []).includes(i);
+        ls.forEach((t, j) => put(p, t, left ? cols[i] + PAD : (cols[i] + cols[i + 1]) / 2, ty + j * LH, FS, { f: o.hl === ri ? 'S' : 'L', a: left ? 'l' : 'c' }));
+      });
+      y += h; line(X0, y, X1, y);
+    });
+    cols.forEach(cx => line(cx, top, cx, y));
+    return y;
+  }
+  const gridH = (wrap, cols, body, o = {}) => {                 // высота таблицы без рисования
+    const FS = o.fs || 8.4, LH = FS * 1.26, PAD = o.pad || 3.6;
+    return 16 + body.reduce((a, r) => a + Math.max(...r.map((t, i) => wrap(t || '—', 'L', FS, cols[i + 1] - cols[i] - 2 * PAD).length)) * LH + 2 * PAD - 1, 0);
+  };
+
+  /* ================= Расшифровка обозначения ================= */
+  function drawDecode(p, s, put, W, wrap, y0) {
+    const H = p.getHeight(), X0 = 58, X1 = 554;
+    const seg = []; s.decode.forEach((d, i) => { seg.push([d[0], i + 1]); if (s.decodeSep[i]) seg.push([s.decodeSep[i]]); });
+    const fw = (t, z) => W(t, 'S', z), gap = .3;
+    const w1 = seg.reduce((a, [t]) => a + fw(t, 1), 0) + gap * (seg.length - 1);
+    const z = Math.min(26, (X1 - X0 - 4) / w1), base = y0 + 40;
+    let x = X0 + ((X1 - X0) - w1 * z) / 2, k = 0;
+    for (const [t, n] of seg) {
+      const w = fw(t, z);
+      if (!n) { put(p, t, x, base, z, { f: 'S' }); x += w + gap * z; continue; }
+      const c = k++ % 2 ? OR5 : TEAL5;
+      put(p, t, x, base, z, { f: 'S', c });
+      const uy = base + z * .2, cx = x + w / 2;
+      p.drawRectangle({ x, y: H - uy - z * .1, width: w, height: z * .1, color: c, borderWidth: 0 });
+      p.drawLine({ start: { x: cx, y: H - uy - z * .1 }, end: { x: cx, y: H - uy - z * .5 }, thickness: .6, color: DARK });
+      put(p, String(n), cx, uy + z * 1.0, Math.max(6.5, z * .42), { f: 'R', a: 'c' });
+      x += w + gap * z;
+    }
+    put(p, 'Маркировка: ' + s.product.toLowerCase() + (s.art ? ', артикул ' + s.art : ''), (X0 + X1) / 2, base + z * 1.85 + 4, 8.5, { a: 'c' });
+    const body = s.decode.map((d, i) => [String(i + 1), d[0], d[1], d[2] + (d[3] ? ' (' + d[3] + ')' : '')]);
+    return grid(p, put, wrap, base + z * 2.6 + 6, [X0, X0 + 34, X0 + 128, X0 + 250, X1], ['Поз.', 'Код', 'Параметр', 'Значение'], body, { left: [2, 3] });
+  }
+
+  async function generate(ev, fmt) {                                  // fmt: 'docx' — ТКП в Word, иначе PDF
+    if (ev) ev.preventDefault();
+    const btn = ev && ev.currentTarget; if (btn) btn.style.opacity = .6;
+    try {
+      const s = window.nvState();
+      s.extra = (window.getTkpExtras ? window.getTkpExtras() : []).filter(r => r.name);
+      const get = u => fetch(u).then(r => { if (!r.ok) throw new Error('Не найден файл ' + u); return r; });
+      const [shellBuf, catBuf, F] = await Promise.all([get('assets/upp/shell.pdf?v=2').then(r => r.arrayBuffer()), get('assets/nv/cat.pdf?v=1').then(r => r.arrayBuffer()), window.TkpFonts.load()]);
+      const shell = await PDFDocument.load(shellBuf), cat = await PDFDocument.load(catBuf);
+      /* ---------- текстовые помощники ---------- */
+      const W = (str, f, size) => F[f].width(String(str), size);
+      const LOG = window.__tkpLog = [];                                    // что выведено на листы — для автопроверки (tests/)
+      const putOn = (p, str, vx, vy, size, o = {}) => {
+        str = String(str); if (!str) return 0;
+        LOG.push([p, str]);
+        const f = F[o.f || 'L'], w0 = f.width(str, size);
+        let hs = 1; if (o.maxW && w0 > o.maxW) hs = o.maxW / w0;
+        const w = w0 * hs, r = p.getRotation().angle, H = p.getHeight(), th = r * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th);
+        const off = o.a === 'c' ? -w / 2 : o.a === 'r' ? -w : 0;
+        let ux = r === 90 ? vy : vx, uy = r === 90 ? vx : H - vy;
+        ux += off * cs; uy += off * sn;
+        p.pushOperators(pushGraphicsState(), concatTransformationMatrix(cs * hs, sn * hs, -sn, cs, ux, uy));
+        window.TkpFonts.draw(F, o.f || 'L', p, str, size, o.c || DARK);
+        p.pushOperators(popGraphicsState());
+        return w;
+      };
+      const wrap = (str, f, size, maxW) => {
+        const out = []; let cur = '';
+        for (const w of String(str).split(' ')) { const t = cur ? cur + ' ' + w : w; if (W(t, f, size) > maxW && cur) { out.push(cur); cur = w; } else cur = t; }
+        out.push(cur); return out;
+      };
+      /* абзац с выравниванием по ширине; top — верх строки; возвращает низ абзаца */
+      const para = (p, x0, x1, top, str, o = {}) => {
+        const f = o.f || 'L', size = o.size || 9.4, lead = o.lead || size * 1.37, ind = o.indent || 0, c = o.c || DARK;
+        const words = String(str).split(' '), lines = []; let cur = [];
+        for (const w of words) {
+          const lim = x1 - x0 - (lines.length ? 0 : ind), t = cur.concat(w).join(' ');
+          if (cur.length && W(t, f, size) > lim) { lines.push(cur); cur = [w]; } else cur.push(w);
+        }
+        lines.push(cur);
+        let y = top + size * .95;
+        lines.forEach((ln, k) => {
+          const xs = x0 + (k ? 0 : ind), avail = x1 - xs;
+          if (o.justify !== false && k < lines.length - 1 && ln.length > 1) {
+            const ww = ln.reduce((a, w) => a + W(w, f, size), 0), gap = (avail - ww) / (ln.length - 1);
+            let xx = xs; for (const w of ln) { if (p) putOn(p, w, xx, y, size, { f, c }); xx += W(w, f, size) + gap; }
+          } else if (p) putOn(p, ln.join(' '), xs, y, size, { f, c });
+          y += lead;
+        });
+        return y - lead + size * .3;
+      };
+      /* ---------- план листов ---------- */
+      const rows = s.spec;
+      const tPages = layoutTable(rows, null, W, wrap).pages;
+      // модельный ряд: на листе расшифровки, если помещается, иначе — отдельным листом
+      const MC = [58, 214, 320, 430, 554], mBody = s.models.map(r => r.slice()), mH = gridH(wrap, MC, mBody, { fs: 8 });
+      const decH = 40 + 26 * 2.6 + 6 + gridH(wrap, [58, 92, 186, 308, 554], s.decode.map((d, i) => [String(i + 1), d[0], d[1], d[2] + (d[3] ? ' (' + d[3] + ')' : '')]));
+      const modelsApart = 128 + decH + 30 + mH > FR.bot - 8;
+      const plan = [['cover'], ['letter'], ['contents'], ['offer'], ['titled', 'desc'], ['titled', 'decode']];
+      if (modelsApart) plan.push(['titled', 'models']);
+      plan.push(['frame', 'scheme'], ['frame', 'draw']);
+      for (let i = 0; i < tPages; i++) plan.push([i ? 'plain' : 'titled', 'tech' + i]);
+      plan.push(['clients']);
+      const at = key => plan.findIndex(x => x[1] === key || x[0] === key);
+      const doc = await PDFDocument.create();
+      await window.TkpFonts.attach(F, doc);
+      const copied = await doc.copyPages(shell, plan.map(x => SH[x[0]]));
+      // у копий одного листа-заготовки общий массив Contents — каждому свой
+      copied.forEach(p => {
+        const c = p.node.get(PDFName.of('Contents'));
+        if (c instanceof PDFArray) p.node.set(PDFName.of('Contents'), doc.context.obj(c.asArray().slice()));
+      });
+      copied.forEach(p => doc.addPage(p));
+      const pg = doc.getPages();
+      LOG.pages = pg;
+      const M = prepareMasks(doc, pg);
+      const put = (i, ...a) => putOn(pg[i], ...a);
+      plan.forEach(([kind], i) => {
+        if (['titled', 'plain'].includes(kind)) { M.add(pg[i], 532, 44.5, 562, 60); put(i, String(i), 535.0, 57.0, 12.7, { f: 'R', c: TEAL }); }
+        else if (kind === 'frame') { M.add(pg[i], 535, 44.6, 549.8, 55.4); put(i, String(i), 542.4, 53.75, 10.65, { f: 'R', c: TEAL, a: 'c' }); }
+        else if (kind === 'clients') { M.add(pg[i], 532, 42, 562, 57.5); put(i, String(i), 535.0, 54.5, 12.7, { f: 'R', c: TEAL }); }
+      });
+      const title = (i, str) => { M.add(pg[i], 52, 104, 562, 130.5); put(i, str, TX0, 122, 13, { f: 'S', c: ORANGE, maxW: TX1 - TX0 }); };
+      const frameTitle = (i, str) => { M.add(pg[i], 84, 127, 520, 150); put(i, str, 302.2, 144.25, 14.8, { f: 'R', c: TEAL, a: 'c', maxW: 420 }); };
+      const stamp = i => put(i, s.mark, 348.75, 713.0, 9, { f: 'R', a: 'c', maxW: 296 });
+      const WHAT = s.kind === 'upp' ? 'устройства плавного пуска' : 'преобразователя частоты';
+      /* ---------- обложка ---------- */
+      const bw = Math.max(300, W(s.product, 'R', 20) + 12);
+      pg[0].drawRectangle({ x: 36, y: pg[0].getHeight() - 708, width: bw, height: 26, color: BAND, borderWidth: 0 });
+      put(0, s.product, 39.2, 699.8, 20, { f: 'R', c: WHITE });
+      put(0, s.mark, 38.6, 727.5, 15.5, { f: 'R', c: WHITE, maxW: 518 });
+      if (s.who) put(0, s.who, 37.6 + W('Составил:', 'R', 12.5) + 7, 758.7, 12.5, { f: 'R', c: WHITE, maxW: 330 });
+      put(0, new Date().toLocaleDateString('ru-RU'), 443.5 + W('ДАТА:', 'R', 12.5) + 6, 758.7, 12.5, { f: 'R', c: WHITE });
+      try {
+        const png = await doc.embedPng(await get(s.photo).then(r => r.arrayBuffer()));
+        M.add(pg[0], 20, 194.2, 279, 513.6);                                   // фото из шаблона — заменяется фото изделия
+        const k = Math.min(240 / png.width, 290 / png.height), w = png.width * k, h = png.height * k;
+        pg[0].drawImage(png, { x: 149.5 - w / 2, y: pg[0].getHeight() - 354 - h / 2, width: w, height: h });
+      } catch (e) { console.warn('Фото для обложки не найдено', e); }
+      /* ---------- содержание ---------- */
+      M.add(pg[2], 60, 158, 553, 600);
+      const toc = [['1. Технико-коммерческое предложение', at('offer')], ['2. Описание ' + WHAT, at('desc')], ['2.1 Расшифровка обозначения', at('decode')]];
+      if (modelsApart) toc.push(['2.2 Модельный ряд ' + s.title, at('models')]);
+      const n0 = modelsApart ? 3 : 2;
+      toc.push(['2.' + n0 + ' Схема подключения', at('scheme')], ['2.' + (n0 + 1) + ' Габаритный чертёж', at('draw')],
+        ['3. Основные технические характеристики предлагаемого оборудования', at('tech0')], ['4. Наши клиенты', at('clients')]);
+      toc.forEach(([t, n], k) => {
+        const y = 174.0 + k * 28.95, num = String(n), nw = W(num, 'L', 9.6), tw = put(2, t, 74, y, 9.6);
+        const x0 = 74 + tw + 4, x1 = 535 - nw - 4, dw = W('.', 'L', 9.6), cnt = Math.max(0, Math.floor((x1 - x0) / dw));
+        put(2, '.'.repeat(cnt), x1 - cnt * dw, y, 9.6);
+        put(2, num, 535, y, 9.6, { a: 'r' });
+      });
+      /* ---------- предложение ---------- */
+      M.add(pg[3], 55, 146.6, 553, 745);                                          // тело таблицы, итог и гарантия шаблона — рисуем заново
+      drawOfferTable(pg[3], s, putOn, wrap, para);
+      /* ---------- описание ---------- */
+      const iDesc = at('desc');
+      title(iDesc, '2. Описание ' + WHAT + ' ' + s.title);
+      drawDescription(pg[iDesc], s, para, putOn, W);
+      /* ---------- расшифровка обозначения и модельный ряд ---------- */
+      const iDec = at('decode');
+      title(iDec, '2.1 Расшифровка обозначения');
+      let y = drawDecode(pg[iDec], s, putOn, W, wrap, 128);
+      const sel = s.models.findIndex(r => r[0] === s.mark);
+      if (modelsApart) { const iM = at('models'); title(iM, '2.2 Модельный ряд ' + s.title); grid(pg[iM], putOn, wrap, 136, MC, s.modelsHead, mBody, { fs: 8, hl: sel, left: [0] }); }
+      else { y += 26; putOn(pg[iDec], 'Модельный ряд ' + s.title, 58, y, 11, { f: 'S', c: TEAL }); grid(pg[iDec], putOn, wrap, y + 8, MC, s.modelsHead, mBody, { fs: 8, hl: sel, left: [0] }); }
+      /* ---------- листы-чертежи: схема подключения и габаритный чертёж — вырезки из каталога ---------- */
+      const iS = at('scheme'), iD = at('draw');
+      frameTitle(iS, '2.' + n0 + ' Схема подключения ' + s.title); frameTitle(iD, '2.' + (n0 + 1) + ' Габаритный чертёж ' + s.mark);
+      [iS, iD].forEach(stamp);
+      if (s.sch) await placeCrop(doc, cat.getPage(s.sch[0]), s.sch[1], pg[iS], [92, 160, 512, 684], { max: 1.6 });
+      if (s.fig) {
+        const mp = await placeCrop(doc, cat.getPage(s.fig[0]), s.fig[1], pg[iD], [92, 175, 512, 600], { max: 1.6 });
+        const yb = mp(0, s.fig[1][3])[1] + 30;
+        put(iD, 'Габариты (Ш×В×Г): ' + s.dims + ' мм', 302.2, yb, 10.5, { a: 'c', f: 'S' });
+        put(iD, 'Размеры на чертеже — в мм; чертёж общий для группы типоразмеров.', 302.2, yb + 16, 8.6, { a: 'c', c: TEAL });
+      } else {
+        put(iD, 'Габаритный чертёж для ' + s.mark + ' предоставляется по запросу.', 302.2, 400, 11, { a: 'c', c: TEAL });
+      }
+      /* ---------- технические характеристики ---------- */
+      const i0 = at('tech0');
+      title(i0, '3. Основные технические характеристики предлагаемого оборудования');
+      layoutTable(rows, pg.slice(i0, i0 + tPages), W, wrap, putOn);
+      /* ---------- «Наши клиенты» ---------- */
+      const iK = at('clients');
+      M.add(pg[iK], 54, 104, 330, 127); put(iK, '4. Наши клиенты', 59.2, 120.0, 13, { f: 'S', c: ORANGE });
+      M.apply();
+      if (window.PdfScrub) await window.PdfScrub.scrub(doc);
+      const out = await doc.save({ useObjectStreams: true });
+      if (fmt === 'docx') {
+        if (!window.TkpDocx) throw new Error('не загружен модуль Word (tkp_docx.js)');
+        const orows = offerRows(s);
+        await window.TkpDocx.upp({ pdf: out, s, plan,
+          offer: { rows: orows, money, warranty: warranty(s), total: offerTotal(orows) },
+          desc: { title: '2. Описание ' + WHAT + ' ' + s.title, blocks: descBlocks(s) },
+          tech: { title: '3. Основные технические характеристики предлагаемого оборудования',
+            rows: rows.map(([k, v]) => k === '§' ? { section: v } : { label: k, value: v }) } });
+        registry(s, orows, 'Word');
+        return;
+      }
+      const url = URL.createObjectURL(new Blob([out], { type: 'application/pdf' }));
+      const link = document.createElement('a'); link.href = url;
+      link.download = 'TKP_' + s.mark.replace(/[ /]/g, '_') + '.pdf';
+      document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+      registry(s, offerRows(s), 'PDF');
+    } catch (e) { console.error(e); alert('Не удалось сформировать ТКП: ' + e.message); }
+    finally { if (btn) btn.style.opacity = 1; }
+  }
+
+  /* ================= Вставка фрагмента листа (вектором) =================
+     box — область исходного листа «как его видит человек», zone — куда вписать на листе ТКП.
+     holes — области исходного листа, которые нужно скрыть (надписи под замену).
+     Возвращает функцию пересчёта точки исходного листа в координаты листа ТКП (и масштаб map.k). */
+  async function placeCrop(doc, srcPage, box, dst, zone, o = {}) {
+    const [sx0, sy0, sx1, sy1] = box, sw = sx1 - sx0, sh = sy1 - sy0;
+    const zw = zone[2] - zone[0], zh = zone[3] - zone[1];
+    const k = Math.min(zw / sw, zh / sh, o.max || 99);
+    const DX = zone[0] + (zw - sw * k) / 2, DY = zone[1] + (zh - sh * k) / 2, Hd = dst.getHeight(), rd = dst.getRotation().angle % 360;
+    const r = srcPage.getRotation().angle % 360, Hs = srcPage.getHeight();
+    const bb = r === 90 ? { left: sy0, right: sy1, bottom: sx0, top: sx1 } : { left: sx0, right: sx1, bottom: Hs - sy1, top: Hs - sy0 };
+    const em = await doc.embedPage(srcPage, bb);
+    const map = (x, y) => [DX + (x - sx0) * k, DY + (y - sy0) * k];
+    map.k = k;
+    // прямоугольник «как видит человек» → координаты листа ТКП (у листов-чертежей /Rotate 90)
+    const vrect = (X0, Y0, X1, Y1) => rd === 90 ? rectangle(Y0, X0, Y1 - Y0, X1 - X0) : rectangle(X0, Hd - Y1, X1 - X0, Y1 - Y0);
+    dst.pushOperators(pushGraphicsState());
+    if (o.holes && o.holes.length) {
+      const ops = [rectangle(0, 0, dst.getWidth(), Hd)];
+      for (const [a, b, c, d] of o.holes) { const p = map(a, b), q = map(c, d); ops.push(vrect(p[0], p[1], q[0], q[1])); }
+      dst.pushOperators(...ops, clipEvenOdd(), endPath());
+    }
+    // (u, v) — координаты вырезки исходного листа без поворота; матрица переводит их сразу в координаты листа ТКП
+    const m = r === 90
+      ? (rd === 90 ? [k, 0, 0, k, DY, DX] : [0, -k, k, 0, DX, Hd - DY])
+      : (rd === 90 ? [0, k, -k, 0, DY + sh * k, DX] : [k, 0, 0, k, DX, Hd - DY - sh * k]);
+    dst.pushOperators(concatTransformationMatrix(...m));
+    dst.drawPage(em, { x: 0, y: 0, width: bb.right - bb.left, height: bb.top - bb.bottom });
+    dst.pushOperators(popGraphicsState());
+    return map;
+  }
+
+  /* ================= Таблица характеристик (оформление как в ТКП на ПЧ) =================
+     Без pages — только считает, сколько листов займёт. Первый лист — под заголовком (таблица с y 128,7),
+     следующие — от верха рамки. */
+  function layoutTable(rows, pages, W, wrap, put) {
+    const FS = 8.6, LD = FS * 1.24, PAD = 4.5, C0 = FR.x0, C1 = 244.8, C2 = FR.x1, MINH = 18;
+    const lines = (str, w) => str ? wrap(str, 'L', FS, w - 2 * PAD) : [''];
+    const hOf = n => Math.max(MINH, (n - 1) * LD + FS * .72 + 2 * 6.2);
+    const meas = rows.map(([a, b]) => {
+      if (a === '§') return { sec: b, h: 21 };
+      const L = lines(a, C1 - C0), vals = (Array.isArray(b) ? b : [b]).map(v => lines(v, C2 - C1)), vh = vals.map(v => hOf(v.length));
+      return { L, vals, vh, h: Math.max(hOf(L.length), vh.reduce((x, y) => x + y, 0)) };
+    });
+    let page = 0, y = 128.7;
+    const P = () => pages && pages[page];
+    const hline = (x0, x1, yy) => P() && P().drawLine({ start: { x: x0, y: P().getHeight() - yy }, end: { x: x1, y: P().getHeight() - yy }, thickness: .7, color: LINE });
+    const vline = (x, y0, y1) => P() && P().drawLine({ start: { x, y: P().getHeight() - y0 }, end: { x, y: P().getHeight() - y1 }, thickness: .55, color: LINE });
+    const text = (ls, cx, top, h, f = 'L') => {
+      if (!P()) return;
+      const th = (ls.length - 1) * LD + FS * .72; let yy = top + h / 2 - th / 2 + FS * .72;
+      for (const l of ls) { put(P(), l, cx, yy, FS, { f, a: 'c' }); yy += LD; }
+    };
+    if (P()) hline(C0, C2, y);
+    for (const r of meas) {
+      if (y + r.h > FR.bot - 1) { page++; y = FR.top; }
+      if (r.sec) { text([r.sec], (C0 + C2) / 2, y, r.h, 'S'); y += r.h; if (y < FR.bot - 3) hline(C0, C2, y); continue; }
+      text(r.L, (C0 + C1) / 2, y, r.h);
+      let vy = y;
+      r.vals.forEach((v, k) => {
+        const h = k === r.vals.length - 1 ? y + r.h - vy : r.vh[k];
+        text(v, (C1 + C2) / 2, vy, h); vy += h;
+        if (k < r.vals.length - 1) hline(C1, C2, vy);
+      });
+      vline(C1, y, y + r.h);
+      y += r.h;
+      if (y < FR.bot - 3) hline(C0, C2, y);
+    }
+    return { pages: page + 1 };
+  }
+
+  return generate;
+  }
+})();

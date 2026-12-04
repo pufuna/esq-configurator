@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Конфигуратор низковольтного преобразователя частоты ESQ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="nv.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <img class="elkom" src="assets/ui/elkom.webp" alt="ЭЛКОМ — стандарт качества">
+      <div class="caption">Конфигуратор низковольтного преобразователя частоты</div>
+      <a href="index.html" class="home-button">На главную</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <img class="arcs" src="assets/ui/arcs.webp" alt="">
+    <div class="hero-in">
+      <div>
+        <img class="esq" src="assets/ui/esq.webp?v=2" alt="ESQ — Elcom Standard of Quality">
+        <h1>Конфигуратор<br>преобразователя частоты</h1>
+      </div>
+      <img class="photo nv" id="heroPhoto" src="assets/nv/photo/770.webp" alt="Преобразователь частоты ESQ">
+    </div>
+    <div class="band"><div class="band-in">
+      <b id="heroTitle">Преобразователь частоты</b><span id="heroSub">ESQ · 220 и 380 В · 0,4–710 кВт</span>
+      <span class="housing" id="heroHousing">Габариты</span>
+    </div></div>
+  </section>
+
+  <main class="wrap">
+  <div class="configurator">
+   <div class="top-grid">
+    <div class="form-col">
+
+    <section class="card">
+      <h2>1. Серия и основные параметры</h2>
+      <p class="lead">Серия определяется типом нагрузки, мощность — номинальным током двигателя и режимом работы механизма.</p>
+      <div class="series-tabs" id="seriesTabs"></div>
+      <div class="param">
+        <label for="series">1. Серия</label>
+        <select id="series">
+          <option value="f190s">ESQ F 190s — насосы и вентиляторы, 0,4–22 кВт</option>
+          <option value="230">ESQ-230 — общепромышленный, 0,4–200 кВт</option>
+          <option value="770">ESQ-770 / ESQ F 770 — общепромышленный и тяжёлый, 0,75–710 кВт</option>
+          <option value="790">ESQ F 790 — книжное исполнение, 0,4–450 кВт</option>
+        </select>
+        <div class="note" id="seriesNote"></div>
+      </div>
+      <div class="param" id="variantRow">
+        <label for="variant">2. Исполнение</label>
+        <select id="variant"></select>
+      </div>
+      <details class="motor-pick" id="motorPick">
+        <summary>Подобрать ПЧ по данным двигателя</summary>
+        <div class="mp-grid">
+          <div><small>Мощность двигателя, кВт</small><input type="number" id="mpKw" min="0" step="any" placeholder="15"></div>
+          <div><small>Номинальный ток, А</small><input type="number" id="mpA" min="0" step="any" placeholder="необязательно"></div>
+          <button type="button" class="btn btn-line" onclick="pickByMotor()">Подобрать</button>
+        </div>
+        <div class="note" id="mpNote">Серия, исполнение, сеть и режим нагрузки берутся из полей ниже. Ток ПЧ — не меньше тока двигателя.</div>
+      </details>
+      <div class="param">
+        <label for="net">3. Питающая сеть</label>
+        <select id="net">
+          <option value="4T">3 фазы 380 В</option>
+          <option value="2S">1 фаза 220 В</option>
+        </select>
+      </div>
+      <div class="param" id="modeRow">
+        <label for="mode">4. Режим нагрузки</label>
+        <select id="mode">
+          <option value="G">G — постоянный момент (конвейеры, подъёмники, общепром)</option>
+          <option value="P">P — переменный момент (насосы, вентиляторы)</option>
+        </select>
+        <div class="note">Модели G/P: в режиме P ПЧ работает с двигателем на ступень мощнее (перегрузка 110% 60 с вместо 150% 60 с).</div>
+      </div>
+      <div class="param">
+        <label for="power">5. Мощность двигателя, кВт</label>
+        <select id="power"></select>
+      </div>
+      <div class="param">
+        <label for="current">6. Номинальный выходной ток, А</label>
+        <input type="text" id="current" readonly>
+        <div class="note" id="sizeNote"></div>
+      </div>
+    </section>
+
+    <section class="card" id="cardsCard">
+      <h2>2. Платы расширения и пульт</h2>
+      <p class="lead" id="cardsLead">Встраиваемые опции. В ТКП — отдельными строками с артикулами.</p>
+      <div class="param" data-g="proto">
+        <label for="optProto">7. Протокол связи</label>
+        <select id="optProto"></select>
+      </div>
+      <div class="param" data-g="enc">
+        <label for="optEnc">8. Плата энкодера</label>
+        <select id="optEnc"></select>
+      </div>
+      <div class="param" data-g="io">
+        <label for="optIo">9. Расширение входов/выходов</label>
+        <select id="optIo"></select>
+      </div>
+      <div class="param" data-g="pult">
+        <label for="optPult">10. Пульт управления</label>
+        <select id="optPult"></select>
+      </div>
+      <div class="param" data-g="mount">
+        <label for="optMount">11. Выносной монтаж пульта</label>
+        <select id="optMount"></select>
+      </div>
+      <div class="param" data-g="plate">
+        <label for="optPlate">12. Подключение силового кабеля</label>
+        <select id="optPlate"></select>
+      </div>
+      <div class="slot-warn" id="slotWarn"></div>
+    </section>
+
+    <section class="card" id="extCard">
+      <h2>3. Дополнительное оборудование</h2>
+      <p class="lead" id="extLead">Подбирается по номинальному току ПЧ (каталог ESQ). Выбранное попадает в ТКП отдельными строками.</p>
+      <div id="extRows"></div>
+    </section>
+
+    <section class="card">
+      <h2>4. Данные для ТКП</h2>
+      <div class="param">
+        <label for="tkpAuthor">Составил (фамилия и инициалы)</label>
+        <input type="text" id="tkpAuthor" placeholder="Иванов И.И." autocomplete="name" required>
+        <div class="note" id="authorNote"></div>
+      </div>
+      <div class="param">
+        <label for="tkpQty">Количество, шт</label>
+        <input type="number" id="tkpQty" value="1" min="1">
+      </div>
+      <div class="param">
+        <label for="tkpPrice">Цена ПЧ за ед., руб. (с НДС 22%)</label>
+        <input type="text" id="tkpPrice" placeholder="Необязательно">
+      </div>
+      <div class="param">
+        <label for="tkpZip">ЗИП в составе ПЧ</label>
+        <textarea id="tkpZip" rows="2" placeholder="Например: 1 пульт управления, 1 вентилятор"></textarea>
+        <div class="note">Пишется в строке ПЧ в таблице ТКП («В комплекте ЗИП: …»).</div>
+      </div>
+      <div class="extras">
+        <div class="extras-head">
+          <label>Прочее оборудование к поставке</label>
+          <span class="note">Строки добавляются в таблицу ТКП после ПЧ и опций. Пустые строки не попадают.</span>
+        </div>
+        <div id="tkpExtras"></div>
+        <button type="button" class="btn btn-line add-row" onclick="addExtraRow()">+ Добавить строку</button>
+      </div>
+    </section>
+
+    </div>
+
+    <aside class="side-col">
+      <div class="result-card">
+        <div class="rc-head">Итог</div>
+        <div class="rc-body">
+          <div class="result-title">Маркировка</div>
+          <div id="result">ESQ</div>
+          <div class="result-art" id="resultArt"></div>
+          <div class="result-title">Комплектация</div>
+          <div id="old-result"></div>
+          <div class="btns">
+            <div class="tkp-row"><a href="#" class="btn btn-primary" onclick="downloadTKP(event)">Скачать ТКП (PDF)</a><a href="#" class="btn btn-word" onclick="downloadTKP(event, 'docx')" title="ТКП в Word: таблица предложения, описание и характеристики — редактируемым текстом">Word</a></div>
+            <a href="#" class="btn btn-teal techdesc-btn" onclick="toggleTechDesc(event)">Техническое описание</a>
+            <a href="#" class="btn btn-line copy-btn" onclick="copyTechDesc(event)">Копировать описание</a>
+          </div>
+        </div>
+      </div>
+      <div class="docs-card">
+        <div class="result-title">Документация</div>
+        <div class="btns" id="docsBtns"></div>
+      </div>
+    </aside>
+   </div>
+
+    <section class="card decode full">
+      <h2>Расшифровка маркировки</h2>
+      <div class="dc-code" id="dc-code"></div>
+      <table class="dc-table">
+        <thead><tr><th>Поз.</th><th>Код</th><th>Параметр</th><th>Выбрано</th></tr></thead>
+        <tbody id="dc-body"></tbody>
+      </table>
+    </section>
+
+    <section id="techdesc" class="techdesc card full"></section>
+  </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-in">
+      <img class="icons" src="assets/ui/icons.webp" alt="" loading="lazy" decoding="async">
+      <img class="esq-s" src="assets/ui/esq.webp?v=2" alt="ESQ" loading="lazy" decoding="async">
+      <p>© <span id="year">2026</span> ESQ · ООО «Элком»</p>
+    </div>
+  </footer>
+
+  <script src="nv_data.js"></script>
+  <script src="nv_common.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const { PCH, CARDS, EXT, FIG, SCH } = window.NV;
+    const { $, esc, num, fmt } = window.NVC;
+    const val = id => $(id).value;
+    const NET = { '2S': '1 фаза 220 В', '4T': '3 фазы 380 В' };
+    const NET_SHORT = { '2S': '1ф 220 В', '4T': '3ф 380 В' };
+    const GROUPS = { proto: 'optProto', enc: 'optEnc', io: 'optIo', pult: 'optPult', mount: 'optMount', plate: 'optPlate' };
+    const NONE = { proto: 'Modbus RTU (RS-485) — встроенный', enc: 'Нет', io: 'Нет', pult: 'Встроенный (штатный)', mount: 'Нет', plate: 'Стандартное' };
+
+    /* ---------- текущий выбор ---------- */
+    const ser = () => PCH[val('series')];
+    const variantKey = () => (ser().variants[val('variant')] ? val('variant') : Object.keys(ser().variants)[0]);
+    const models = () => ser().variants[variantKey()].models.filter(m => m.u === val('net'));
+    const model = () => models().find(m => m.name === val('power')) || models()[0];
+    const isGP = m => m.kw[0] !== m.kw[1];
+    const mi = () => (ser().gp && isGP(model()) && val('mode') === 'P' ? 1 : 0);   // индекс режима: 0 — G, 1 — P
+    const kw = () => model().kw[mi()], amps = () => model().a[mi()];
+    const kwText = (m, i) => fmt(m.kw[i]) + ' кВт';
+    const dimsText = m => m.dims ? m.dims.map(fmt).join('×') : '';
+    const proLike = () => variantKey() === 'pro';
+
+    /* ---------- списки ---------- */
+    function fillVariants() {
+      const sel = $('variant'), keep = sel.value, v = ser().variants;
+      sel.innerHTML = Object.entries(v).map(([k, o]) => `<option value="${k}">${esc(o.label)}</option>`).join('');
+      if (v[keep]) sel.value = keep;
+      $('variantRow').style.display = Object.keys(v).length > 1 ? '' : 'none';
+    }
+    function fillNet() {
+      const sel = $('net'), keep = sel.value, all = ser().variants[variantKey()].models;
+      [...sel.options].forEach(o => { o.disabled = !all.some(m => m.u === o.value); });
+      if (sel.selectedOptions[0].disabled) sel.value = [...sel.options].find(o => !o.disabled).value;
+      else sel.value = keep;
+    }
+    function fillPower() {
+      const sel = $('power'), keep = sel.value, list = models(), P = val('mode') === 'P' && ser().gp;
+      sel.innerHTML = list.map(m => {
+        const t = ser().gp && isGP(m) ? (P ? fmt(m.kw[1]) + ' кВт (P) · G: ' + fmt(m.kw[0]) : fmt(m.kw[0]) + ' кВт (G) · P: ' + fmt(m.kw[1])) : fmt(m.kw[0]) + ' кВт';
+        return `<option value="${esc(m.name)}">${esc(t)}</option>`;
+      }).join('');
+      if (list.some(m => m.name === keep)) sel.value = keep;
+      $('modeRow').style.display = ser().gp && list.some(isGP) ? '' : 'none';
+    }
+    // платы и пульты серии: недоступные по мощности — неактивны; выбранная недоступная сбрасывается
+    function cardOk(c) {
+      const k = model().kw[0];
+      const min = proLike() && c.minPro != null ? c.minPro : c.min;
+      return k >= min - 1e-9 && (c.max == null || k <= c.max + 1e-9);
+    }
+    function fillCards() {
+      const list = CARDS[ser().cards] || [];
+      let any = false;
+      Object.entries(GROUPS).forEach(([g, id]) => {
+        const sel = $(id), keep = sel.value, items = list.filter(c => c.group === g), row = sel.closest('.param');
+        row.style.display = items.length ? '' : 'none';
+        if (!items.length) { sel.innerHTML = '<option value="">—</option>'; return; }
+        any = true;
+        sel.innerHTML = `<option value="">${esc(NONE[g])}</option>` + items.map(c => {
+          const ok = cardOk(c), lim = c.max != null && c.min ? ' (' + fmt(c.min) + '–' + fmt(c.max) + ' кВт)' : c.max != null ? ' (до ' + fmt(c.max) + ' кВт)'
+            : (proLike() && c.minPro != null ? c.minPro : c.min) > 0 ? ' (от ' + fmt(proLike() && c.minPro != null ? c.minPro : c.min) + ' кВт)' : '';
+          return `<option value="${c.id}"${ok ? '' : ' disabled'}>${esc(c.proto ? c.proto + ' — ' + c.name : c.name)}${lim}</option>`;
+        }).join('');
+        const o = [...sel.options].find(x => x.value === keep);
+        sel.value = o && !o.disabled ? keep : '';
+      });
+      $('cardsCard').style.display = any ? '' : 'none';
+      const slots = ser().cards === '770' || ser().cards === '790';
+      $('cardsLead').textContent = slots ? 'Встраиваемые платы: 2 слота расширения, две платы одного типа установить нельзя. В ТКП — отдельными строками с артикулами.'
+        : 'Опции к ПЧ. В ТКП — отдельными строками с артикулами.';
+    }
+    function chosenCards() {
+      const list = CARDS[ser().cards] || [];
+      return Object.values(GROUPS).map(id => list.find(c => c.id === val(id) && c.group === Object.keys(GROUPS).find(g => GROUPS[g] === id))).filter(Boolean);
+    }
+    function slotCheck() {
+      const used = chosenCards().reduce((a, c) => a + (c.slot || 0), 0), w = $('slotWarn');
+      if (used > 2) { w.style.display = 'block'; w.textContent = '⚠ Выбрано плат: ' + used + ', а слотов расширения — 2. Уберите одну из плат.'; }
+      else w.style.display = 'none';
+      return used <= 2;
+    }
+
+    /* ---------- внешнее оборудование ---------- */
+    function extPick(e) {
+      const m = model(), A = amps(), P = kw();
+      if (e.needNoBrake && ser().brake(m)) return null;
+      return e.by === 'kW' ? e.list.find(x => x[2] >= P - 1e-9) : e.list.find(x => x[3] >= A - 1e-9);
+    }
+    function buildExtRows() {
+      $('extRows').innerHTML = EXT.map((e, i) => `
+        <div class="param" id="extRow_${e.id}">
+          <label for="ext_${e.id}">${i + 13}. ${esc(e.name)}</label>
+          <select id="ext_${e.id}"><option value="">Нет</option><option value="1">Добавить в поставку</option></select>
+          <div class="ext-pick" id="extPick_${e.id}"></div>
+        </div>`).join('');
+    }
+    function fillExt() {
+      const one = val('net') === '2S';
+      $('extLead').textContent = one ? 'Каталожные дроссели и фильтры рассчитаны на сеть 380 В; для однофазных моделей подбираются по запросу.'
+        : 'Подбирается по номинальному току ПЧ (каталог ESQ). Выбранное попадает в ТКП отдельными строками.';
+      EXT.forEach(e => {
+        const sel = $('ext_' + e.id), row = $('extRow_' + e.id), pick = extPick(e), info = $('extPick_' + e.id);
+        const hide = (e.needNoBrake && ser().brake(model()));
+        row.style.display = hide ? 'none' : '';
+        sel.disabled = one || !pick;
+        if (sel.disabled) sel.value = '';
+        info.textContent = one ? 'Для сети 380 В.' : pick ? (sel.value ? '✓ ' : '') + pick[0] + (pick[1] ? ' (арт. ' + pick[1] + ')' : '') + ' — ' + e.hint
+          : e.id === 'dbm' ? 'Для мощности свыше 300 кВт — несколько прерывателей, по запросу.' : 'Нет подходящего номинала в каталоге — по запросу.';
+      });
+    }
+    function chosenExt() {
+      if (val('net') === '2S') return [];
+      return EXT.filter(e => val('ext_' + e.id) === '1').map(e => ({ e, p: extPick(e) })).filter(x => x.p);
+    }
+
+    /* ---------- маркировка и расшифровка ---------- */
+    function decodeSeg() {
+      const s = val('series'), m = model(), v = variantKey(), n = m.name, seg = [], sep = {};
+      const U = [m.u, 'Питающая сеть', NET[m.u], '2S — 1 фаза 220 В; 4T — 3 фазы 380 В'];
+      if (s === 'f190s') {
+        seg.push(['ESQ F 190s', 'Серия', 'ESQ F 190s — насосы и вентиляторы', ''], U, [n.split('-').pop(), 'Мощность двигателя',
+          isGP(m) ? fmt(m.kw[0]) + ' кВт (G) / ' + fmt(m.kw[1]) + ' кВт (P)' : fmt(m.kw[0]) + ' кВт', 'G — постоянный момент, P — переменный; K — однофазные модели']);
+        sep[1] = '-';
+      } else if (s === '230') {
+        seg.push(['ESQ-230', 'Серия', 'ESQ-230 — общепромышленный', ''], U, [n.split('-').pop(), 'Мощность двигателя', fmt(m.kw[0]) + ' кВт', '']);
+        sep[0] = '-'; sep[1] = '-';
+      } else if (s === '790') {
+        seg.push(['ESQ F 790', 'Серия', 'ESQ F 790 — книжное исполнение', ''], U, [n.match(/-(\d{4})/)[1], 'Код мощности', fmt(m.kw[0]) + ' кВт', '0004 — 0,4 кВт; 0007 — 0,75 кВт; … 4500 — 450 кВт']);
+        sep[1] = '-';
+        if (/-BU$/.test(n)) { seg.push(['BU', 'Исполнение', 'со встроенным тормозным модулем', '']); sep[2] = '-'; }
+      } else {
+        seg.push([v === 'ip54' ? 'ESQ F 770' : 'ESQ-770', 'Серия', v === 'ip54' ? 'ESQ F 770 — степень защиты IP54' : 'ESQ-770 — степень защиты IP20', 'ESQ-770 — IP20; ESQ F 770 — IP54']);
+        if (v === 'pro') seg.push(['PRO', 'Корпус', 'увеличенный, для установки плат расширения', '']);
+        seg.push(U);
+        const g = n.match(/(\d{4})G/), p = n.match(/(\d{4})P/), only = n.match(/(?:-|2S|4T)(\d{4})(?:-IP54)?$/);
+        if (g) seg.push([g[1] + 'G', 'Мощность, постоянный момент (G)', fmt(m.kw[0]) + ' кВт', '0055G — 5,5 кВт; 0220G — 22 кВт; … 7100G — 710 кВт']);
+        if (p) seg.push([p[1] + 'P', 'Мощность, переменный момент (P)', fmt(m.kw[1]) + ' кВт', '0075P — 7,5 кВт; 0300P — 30 кВт; …']);
+        if (!g && only) seg.push([only[1], 'Код мощности', fmt(m.kw[0]) + ' кВт (G) / ' + fmt(m.kw[1]) + ' кВт (P)', '']);
+        if (v === 'ip54') seg.push(['IP54', 'Степень защиты', 'IP54', '']);
+        if (v === 'mkp') seg.push(['МКР', 'Конденсаторы звена постоянного тока', 'плёночные', '']);
+        seg.forEach((x, i) => { if (i < seg.length - 1) sep[i] = (x[0] === 'ESQ-770' && seg[i + 1][0] !== 'PRO') || x[0] === 'ESQ F 770' ? '-' : /G$/.test(x[0]) && /P$/.test(seg[i + 1][0]) ? '/' : (seg[i + 1][0] === 'IP54') ? '-' : ''; });
+      }
+      return { seg, sep };
+    }
+
+    function summaryText() {
+      const m = model(), list = [NET_SHORT[m.u], fmt(kw()) + ' кВт' + (ser().gp && isGP(m) ? ' (режим ' + val('mode') + ')' : ''), fmt(amps()) + ' А', ser().ip(m, variantKey())];
+      const cards = chosenCards(); if (cards.length) list.push(cards.map(c => c.proto || c.name.replace(/ для ESQ[^,(]*/, '')).join(', '));
+      const ext = chosenExt(); if (ext.length) list.push('доп. оборудование: ' + ext.map(x => x.p[0]).join(', '));
+      return list.join(', ');
+    }
+
+    function update() {
+      const m = model(), s = ser();
+      $('current').value = ser().gp && isGP(m) ? fmt(m.a[mi()]) + ' (G: ' + fmt(m.a[0]) + ' / P: ' + fmt(m.a[1]) + ')' : fmt(m.a[0]);
+      $('result').textContent = m.name;
+      $('resultArt').textContent = m.art ? 'Артикул ' + m.art : 'Артикул — по запросу';
+      $('sizeNote').className = 'note' + (m.dims ? '' : ' warn');
+      $('sizeNote').textContent = m.dims ? 'Габариты ' + dimsText(m) + ' мм (Ш×В×Г), степень защиты ' + s.ip(m, variantKey()) + '.'
+        : '⚠ Габариты этого исполнения в каталоге не указаны — по запросу.';
+      $('seriesNote').textContent = s.load + '. ' + s.range + '.';
+      $('heroTitle').textContent = 'Преобразователь частоты ' + (variantKey() === 'ip54' ? 'ESQ F 770' : s.title);
+      $('heroSub').textContent = s.load + ' · ' + s.range;
+      $('heroHousing').textContent = m.dims ? 'Габариты ' + dimsText(m) + ' мм' : 'Габариты по запросу';
+      const ph = 'assets/nv/photo/' + s.photo + '.webp'; if (!$('heroPhoto').src.endsWith(ph)) $('heroPhoto').src = ph;
+      fillExt(); slotCheck();
+      $('old-result').textContent = summaryText();
+      const d = decodeSeg(); window.nvRenderDecode(d.seg, d.sep);
+      $('docsBtns').innerHTML = s.docs.map(([f, t]) => window.nvDocLink(f, t)).join('') + window.nvDocLink('Catalog_ESQ_2026.pdf', 'Каталог ПЧ и УПП ESQ');
+      window.nvBindDocs();
+      document.querySelectorAll('#seriesTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === val('series')));
+      window.nvRefreshTechDesc();
+    }
+
+    /* ---------- цепочка пересчёта ---------- */
+    function onSeries() { fillVariants(); onVariant(); }
+    function onVariant() { fillNet(); onNet(); }
+    function onNet() { fillPower(); onPower(); }
+    function onPower() { fillCards(); update(); }
+
+    /* ---------- характеристики (техописание и ТКП) ---------- */
+    function specRows() {
+      const m = model(), s = ser(), v = variantKey(), gp = s.gp && isGP(m);
+      const top = [
+        ['Наименование', m.name], ['Артикул', m.art || 'по запросу'],
+        ['Напряжение питания', (m.u === '2S' ? '1 фаза 220 В' : '3 фазы 380 В') + ' −15…+20%, 50/60 Гц'],
+        ['Мощность двигателя', gp ? fmt(m.kw[0]) + ' кВт (G) / ' + fmt(m.kw[1]) + ' кВт (P)' : fmt(m.kw[0]) + ' кВт'],
+        ['Номинальный выходной ток', gp ? fmt(m.a[0]) + ' А (G) / ' + fmt(m.a[1]) + ' А (P)' : fmt(m.a[0]) + ' А'],
+        ...(gp ? [['Режим работы в данном предложении', val('mode') === 'P' ? 'P — переменный момент (насосы, вентиляторы)' : 'G — постоянный момент']] : []),
+        ['Габариты (Ш×В×Г)', m.dims ? dimsText(m) + ' мм' : 'по запросу']
+      ];
+      const opt = chosenCards();
+      return top.concat(s.spec(m, v)).concat(opt.length ? [['§', 'Опции в данном предложении'], ...opt.map(c => [c.proto ? 'Протокол связи' : c.group === 'enc' ? 'Энкодер' : c.group === 'io' ? 'Расширение входов/выходов' : c.group === 'pult' ? 'Пульт' : 'Опция', c.name + (c.art ? ' (арт. ' + c.art + ')' : '')])] : []);
+    }
+
+    /* ---------- техописание на странице ---------- */
+    window.nvTechHtml = function () {
+      const m = model(), s = ser();
+      const rows = specRows().map(([k, v]) => k === '§' ? `<tr><td colspan="2" class="sec">${esc(v)}</td></tr>` : `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+      const ext = chosenExt();
+      return `
+        <h2>Техническое описание конфигурации</h2>
+        <div class="meta">Дата формирования: ${esc(new Date().toLocaleString())}</div>
+        <div class="sku">${esc(m.name)}${m.art ? ' · арт. ' + esc(m.art) : ''}</div>
+        <p class="muted">${esc(s.lead)}</p>
+        <h3>Преимущества серии</h3><ul>${s.advantages.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+        <h3>Характеристики</h3>
+        <table><tr><th>Параметр</th><th>Значение</th></tr>${rows}</table>
+        ${ext.length ? `<h3>Дополнительное оборудование</h3><table><tr><th>Наименование</th><th>Артикул</th></tr>${ext.map(x => `<tr><td>${esc(x.e.name + ' ' + x.p[0])}</td><td>${esc(x.p[1] || '—')}</td></tr>`).join('')}</table>` : ''}
+        <h3>Габаритный чертёж</h3>
+        ${m.dims ? `<p>Габариты (Ш×В×Г): <b>${esc(dimsText(m))} мм</b></p><img class="fig-img" src="assets/nv/fig/${esc(m.fig)}.webp" alt="Габаритный чертёж ${esc(m.name)}">`
+          : '<div class="drawing-empty">Габариты этого исполнения в каталоге не указаны — по запросу.</div>'}
+        <h3>Схема подключения</h3>
+        <img class="sch-img" src="assets/nv/sch/${esc(s.sch(m))}.webp" alt="Схема подключения ${esc(s.title)}">`;
+    };
+
+    /* ---------- подбор по двигателю ---------- */
+    window.pickByMotor = function () {
+      const k = Number(val('mpKw')) || 0, a = Number(val('mpA')) || 0;
+      const note = $('mpNote'), say = (t, c) => { note.textContent = t; note.className = 'note ' + (c || ''); };
+      if (!k && !a) return say('Укажите мощность и/или ток двигателя.', 'warn');
+      const i = ser().gp && val('mode') === 'P' ? 1 : 0;
+      const fit = models().find(m => m.kw[i] >= k - 1e-9 && m.a[i] >= a - 1e-9);
+      if (!fit) return say('В ряду ' + ser().title + ' (' + NET[val('net')] + ') нет модели под ' + (k ? fmt(k) + ' кВт' : '') + (k && a ? ' / ' : '') + (a ? fmt(a) + ' А' : '') + ' — выберите другую серию.', 'warn');
+      $('power').value = fit.name; $('power').dispatchEvent(new Event('change', { bubbles: true }));
+      say('Подобран ' + fit.name + ': ' + fmt(fit.kw[i]) + ' кВт, ' + fmt(fit.a[i]) + ' А.', 'ok');
+    };
+
+    /* ---------- состояние для ТКП (tkp_nv.js) ---------- */
+    window.nvState = function () {
+      const m = model(), s = ser(), v = variantKey(), gp = s.gp && isGP(m), qty = Math.max(1, parseInt(val('tkpQty'), 10) || 1);
+      const zip = val('tkpZip').replace(/\s+/g, ' ').trim().replace(/[.;,]+$/, '');
+      const name = 'Преобразователь частоты ' + m.name + ', ' + NET_SHORT[m.u] + ', ' + fmt(kw()) + ' кВт' + (gp ? ' (режим ' + val('mode') + ')' : '') + ', ' + fmt(amps()) + ' А, ' +
+        s.ip(m, v).replace(/ .*/, '') + (m.art ? '. Арт. ' + m.art : '') + (zip ? '. В комплекте ЗИП: ' + zip + '.' : '');
+      const rows = chosenCards().map(c => ({ name: c.name + (c.art ? '. Арт. ' + c.art : ''), qty, unit: 'шт', price: 0 }))
+        .concat(chosenExt().map(x => ({ name: x.e.name + ' ' + x.p[0] + (x.p[1] ? '. Арт. ' + x.p[1] : ''), qty, unit: 'шт', price: 0 })));
+      const d = decodeSeg();
+      return {
+        kind: 'pch', mark: m.name, art: m.art, series: val('series'), title: v === 'ip54' ? 'ESQ F 770' : s.title, product: 'Преобразователь частоты',
+        lead: s.lead, advantages: s.advantages, load: s.load, range: s.range, spec: specRows(), decode: d.seg, decodeSep: d.sep,
+        dims: m.dims ? dimsText(m) : '', fig: m.dims ? FIG[m.fig] : null, figId: m.fig, sch: SCH[s.sch(m)], photo: 'assets/nv/photo/' + s.photo + '.png',
+        models: models().map(x => [x.name, gp || (s.gp && isGP(x)) ? fmt(x.kw[0]) + ' / ' + fmt(x.kw[1]) : fmt(x.kw[0]), s.gp && isGP(x) ? fmt(x.a[0]) + ' / ' + fmt(x.a[1]) : fmt(x.a[0]), x.art]),
+        modelsHead: ['Обозначение', s.gp ? 'Мощность G / P, кВт' : 'Мощность, кВт', s.gp ? 'Ток G / P, А' : 'Ток, А', 'Артикул'],
+        kv: m.u === '2S' ? 0.22 : 0.38, P: kw(), I: amps(), who: val('tkpAuthor').trim(), qty, price: num(val('tkpPrice')) || 0, name, optRows: rows,
+        warrantyMonths: 24, slotsOk: slotCheck()
+      };
+    };
+
+    /* ---------- запуск ---------- */
+    document.addEventListener('DOMContentLoaded', () => {
+      $('seriesTabs').innerHTML = ['f190s', '230', '770', '790'].map(k => [k, PCH[k]]).map(([k, s]) => `<button type="button" data-s="${k}">${esc(s.title)}<small>${esc(s.range)}</small></button>`).join('');
+      $('seriesTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('series').value = b.dataset.s; $('series').dispatchEvent(new Event('change', { bubbles: true })); });
+      buildExtRows();
+      $('series').value = '770';
+      onSeries();
+      $('power').value = 'ESQ-770-4T0185G/0220P'; onPower();      // по умолчанию — ходовая модель 18,5 кВт
+      $('series').addEventListener('change', onSeries);
+      $('variant').addEventListener('change', onVariant);
+      $('net').addEventListener('change', onNet);
+      $('mode').addEventListener('change', () => { fillPower(); onPower(); });
+      $('power').addEventListener('change', onPower);
+      Object.values(GROUPS).forEach(id => $(id).addEventListener('change', update));
+      EXT.forEach(e => $('ext_' + e.id).addEventListener('change', update));
+    });
+  })();
+  </script>
+  <script src="formstate.js"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => FormState('esq.nvpch'));   // сохранение формы и ссылка на конфигурацию</script>
+</body>
+</html>

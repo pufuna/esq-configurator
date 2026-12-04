@@ -62,6 +62,8 @@
     .tool-txt{flex:1;font-size:14.5px}.tool-txt b{display:block;color:var(--orange);font-weight:600;font-size:19px;margin-bottom:2px}
     .tool-go{flex:0 0 auto;color:var(--teal);font-weight:600;white-space:nowrap}
     @media (max-width:720px){.tool{flex-wrap:wrap}.tool-go{width:100%}}
+    .group{margin:34px 0 16px;color:var(--teal);font-weight:600;font-size:20px;letter-spacing:.02em}
+    .group:first-child{margin-top:0}
     .products{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
     .prod{display:flex;flex-direction:column;background:#fff;border:1.5px solid var(--teal);border-radius:var(--r);overflow:hidden;transition:box-shadow .2s,transform .2s}
     .prod:hover{box-shadow:0 14px 34px rgba(10,105,114,.14);transform:translateY(-2px)}
@@ -113,7 +115,7 @@
   <header class="topbar">
     <div class="topbar-in">
       <img class="elkom" src="assets/ui/elkom.webp" alt="ЭЛКОМ — стандарт качества">
-      <div class="caption">Высоковольтное оборудование ESQ</div>
+      <div class="caption">Оборудование ESQ</div>
     </div>
   </header>
 
@@ -127,11 +129,12 @@
       </div>
     </div>
     <div class="band"><div class="band-in">
-      <b>Выберите конфигуратор</b><span>Оборудование 3, 6 и 10 кВ · ООО «Элком»</span>
+      <b>Выберите конфигуратор</b><span>Высоковольтное 3, 6 и 10 кВ и низковольтное 220, 380 и 690 В · ООО «Элком»</span>
     </div></div>
   </section>
 
   <main class="wrap">
+    <h2 class="group">Высоковольтное оборудование</h2>
     <div class="products">
       <article class="prod">
         <a class="pic" href="configurator_vv_pch.html"><span class="tag">ВВ ПЧ</span><img src="assets/ui/pch_g1g3.webp" alt="Преобразователь частоты ESQ F ME800"></a>
@@ -166,6 +169,40 @@
       </article>
     </div>
 
+    <h2 class="group">Низковольтное оборудование</h2>
+    <div class="products">
+      <article class="prod">
+        <a class="pic" href="nv_pch.html"><span class="tag">НВ ПЧ</span><img src="assets/nv/photo/770.webp" alt="Преобразователь частоты ESQ-770"></a>
+        <div class="body">
+          <h2>Низковольтный преобразователь частоты</h2>
+          <div class="model">ESQ F 190s · ESQ-230 · ESQ-770 / F 770 · ESQ F 790</div>
+          <p>Регулирование скорости двигателей от сети 220 и 380 В: насосы, вентиляторы, конвейеры, подъёмные механизмы.</p>
+          <ul class="specs">
+            <li><b>0,4–710 кВт</b>мощность</li>
+            <li><b>1ф 220 · 3ф 380 В</b>питающая сеть</li>
+            <li><b>Платы расширения</b>протоколы, энкодер, входы/выходы</li>
+            <li><b>Внешние опции</b>дроссели, фильтры, тормозные модули</li>
+          </ul>
+          <div class="go"><a class="btn btn-primary" href="nv_pch.html">Открыть конфигуратор НВ ПЧ →</a></div>
+        </div>
+      </article>
+
+      <article class="prod">
+        <a class="pic" href="nv_upp.html"><span class="tag">НВ УПП</span><img src="assets/nv/photo/gs9.webp" alt="Устройство плавного пуска ESQ-GS9"></a>
+        <div class="body">
+          <h2>Низковольтное устройство плавного пуска</h2>
+          <div class="model">ESQ-GS9mini · ESQ-GS9 · ESQ-GS7</div>
+          <p>Плавный пуск и останов асинхронных двигателей 380 и 690 В с ограничением пускового тока.</p>
+          <ul class="specs">
+            <li><b>2,2–630 кВт</b>мощность двигателя</li>
+            <li><b>380 и 690 В</b>питающая сеть (690 В — GS7)</li>
+            <li><b>Встроенный байпас</b>GS9mini, GS9; GS7 — до 320 кВт</li>
+            <li><b>«Внутри треугольника»</b>схема подключения GS9</li>
+          </ul>
+          <div class="go"><a class="btn btn-primary" href="nv_upp.html">Открыть конфигуратор НВ УПП →</a></div>
+        </div>
+      </article>
+    </div>
 
     <section class="about">
       <div><b>1. Параметры</b>Выберите напряжение, мощность и опции — маркировка собирается автоматически.</div>

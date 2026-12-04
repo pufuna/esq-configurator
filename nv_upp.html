@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Конфигуратор низковольтного устройства плавного пуска ESQ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="nv.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <img class="elkom" src="assets/ui/elkom.webp" alt="ЭЛКОМ — стандарт качества">
+      <div class="caption">Конфигуратор низковольтного устройства плавного пуска</div>
+      <a href="index.html" class="home-button">На главную</a>
+    </div>
+  </header>
+
+  <section class="hero">
+    <img class="arcs" src="assets/ui/arcs.webp" alt="">
+    <div class="hero-in">
+      <div>
+        <img class="esq" src="assets/ui/esq.webp?v=2" alt="ESQ — Elcom Standard of Quality">
+        <h1>Конфигуратор<br>устройства плавного пуска</h1>
+      </div>
+      <img class="photo nv" id="heroPhoto" src="assets/nv/photo/gs9.webp" alt="Устройство плавного пуска ESQ">
+    </div>
+    <div class="band"><div class="band-in">
+      <b id="heroTitle">Устройство плавного пуска</b><span id="heroSub">ESQ · 380 и 690 В · 2,2–630 кВт</span>
+      <span class="housing" id="heroHousing">Габариты</span>
+    </div></div>
+  </section>
+
+  <main class="wrap">
+  <div class="configurator">
+   <div class="top-grid">
+    <div class="form-col">
+
+    <section class="card">
+      <h2>1. Серия и основные параметры</h2>
+      <p class="lead">Плавный пуск и останов асинхронных двигателей. Номинальный ток УПП — не меньше номинального тока двигателя.</p>
+      <div class="series-tabs" id="seriesTabs"></div>
+      <div class="param">
+        <label for="series">1. Серия</label>
+        <select id="series">
+          <option value="gs9mini">ESQ-GS9mini — компактное, 2,2–110 кВт</option>
+          <option value="gs9">ESQ-GS9 — со встроенными контакторами, 5,5–630 кВт</option>
+          <option value="gs7">ESQ-GS7 — 380 и 690 В, 5,5–630 кВт</option>
+        </select>
+        <div class="note" id="seriesNote"></div>
+      </div>
+      <details class="motor-pick" id="motorPick">
+        <summary>Подобрать УПП по данным двигателя</summary>
+        <div class="mp-grid">
+          <div><small>Мощность двигателя, кВт</small><input type="number" id="mpKw" min="0" step="any" placeholder="55"></div>
+          <div><small>Номинальный ток, А</small><input type="number" id="mpA" min="0" step="any" placeholder="необязательно"></div>
+          <button type="button" class="btn btn-line" onclick="pickByMotor()">Подобрать</button>
+        </div>
+        <div class="note" id="mpNote">Серия, сеть и схема подключения берутся из полей ниже.</div>
+      </details>
+      <div class="param">
+        <label for="net">2. Питающая сеть</label>
+        <select id="net">
+          <option value="4T">3 фазы 380 В</option>
+          <option value="7T">3 фазы 690 В</option>
+        </select>
+      </div>
+      <div class="param" id="wiringRow">
+        <label for="wiring">3. Схема подключения</label>
+        <select id="wiring">
+          <option value="line">Линейная (в рассечку питания двигателя)</option>
+          <option value="delta">Внутри треугольника обмоток двигателя</option>
+        </select>
+        <div class="note" id="wiringNote"></div>
+      </div>
+      <div class="param">
+        <label for="power">4. Мощность УПП, кВт</label>
+        <select id="power"></select>
+      </div>
+      <div class="param">
+        <label for="current">5. Номинальный ток УПП, А</label>
+        <input type="text" id="current" readonly>
+        <div class="note" id="sizeNote"></div>
+      </div>
+      <div class="param" id="ctlRow">
+        <label for="ctl">6. Питание цепей управления</label>
+        <select id="ctl">
+          <option value="int">От силовой сети (штатно)</option>
+          <option value="ext">Внешнее питание цепей управления (опция)</option>
+        </select>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2. Данные для ТКП</h2>
+      <div class="param">
+        <label for="tkpAuthor">Составил (фамилия и инициалы)</label>
+        <input type="text" id="tkpAuthor" placeholder="Иванов И.И." autocomplete="name" required>
+        <div class="note" id="authorNote"></div>
+      </div>
+      <div class="param">
+        <label for="tkpQty">Количество, шт</label>
+        <input type="number" id="tkpQty" value="1" min="1">
+      </div>
+      <div class="param">
+        <label for="tkpPrice">Цена УПП за ед., руб. (с НДС 22%)</label>
+        <input type="text" id="tkpPrice" placeholder="Необязательно">
+      </div>
+      <div class="param">
+        <label for="tkpZip">ЗИП в составе УПП</label>
+        <textarea id="tkpZip" rows="2" placeholder="Например: выносной пульт с кабелем"></textarea>
+        <div class="note">Пишется в строке УПП в таблице ТКП («В комплекте ЗИП: …»).</div>
+      </div>
+      <div class="extras">
+        <div class="extras-head">
+          <label>Дополнительное оборудование к поставке</label>
+          <span class="note">Строки добавляются в таблицу ТКП после УПП. Пустые строки не попадают.</span>
+        </div>
+        <div id="tkpExtras"></div>
+        <button type="button" class="btn btn-line add-row" onclick="addExtraRow()">+ Добавить строку</button>
+      </div>
+    </section>
+
+    </div>
+
+    <aside class="side-col">
+      <div class="result-card">
+        <div class="rc-head">Итог</div>
+        <div class="rc-body">
+          <div class="result-title">Маркировка</div>
+          <div id="result">ESQ</div>
+          <div class="result-art" id="resultArt"></div>
+          <div class="result-title">Комплектация</div>
+          <div id="old-result"></div>
+          <div class="btns">
+            <div class="tkp-row"><a href="#" class="btn btn-primary" onclick="downloadTKP(event)">Скачать ТКП (PDF)</a><a href="#" class="btn btn-word" onclick="downloadTKP(event, 'docx')" title="ТКП в Word: таблица предложения, описание и характеристики — редактируемым текстом">Word</a></div>
+            <a href="#" class="btn btn-teal techdesc-btn" onclick="toggleTechDesc(event)">Техническое описание</a>
+            <a href="#" class="btn btn-line copy-btn" onclick="copyTechDesc(event)">Копировать описание</a>
+          </div>
+        </div>
+      </div>
+      <div class="docs-card">
+        <div class="result-title">Документация</div>
+        <div class="btns" id="docsBtns"></div>
+      </div>
+    </aside>
+   </div>
+
+    <section class="card decode full">
+      <h2>Расшифровка маркировки</h2>
+      <div class="dc-code" id="dc-code"></div>
+      <table class="dc-table">
+        <thead><tr><th>Поз.</th><th>Код</th><th>Параметр</th><th>Выбрано</th></tr></thead>
+        <tbody id="dc-body"></tbody>
+      </table>
+    </section>
+
+    <section id="techdesc" class="techdesc card full"></section>
+  </div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-in">
+      <img class="icons" src="assets/ui/icons.webp" alt="" loading="lazy" decoding="async">
+      <img class="esq-s" src="assets/ui/esq.webp?v=2" alt="ESQ" loading="lazy" decoding="async">
+      <p>© <span id="year">2026</span> ESQ · ООО «Элком»</p>
+    </div>
+  </footer>
+
+  <script src="nv_data.js"></script>
+  <script src="nv_common.js"></script>
+  <script>
+  (function () {
+    'use strict';
+    const { UPP, FIG, SCH } = window.NV;
+    const { $, esc, num, fmt } = window.NVC;
+    const val = id => $(id).value;
+    const NET = { '4T': '3 фазы 380 В', '7T': '3 фазы 690 В' };
+    const K3 = Math.sqrt(3);
+
+    const ser = () => UPP[val('series')];
+    const delta = () => ser().delta && val('wiring') === 'delta';
+    const models = () => ser().models.filter(m => m.u === val('net'));
+    const model = () => models().find(m => m.name === val('power')) || models()[0];
+    const dimsText = m => m.dims ? m.dims.map(fmt).join('×') : '';
+    // при подключении внутри треугольника ток в ветви УПП в √3 раз меньше тока двигателя
+    const motorA = m => delta() ? Math.floor(m.a[0] * K3) : m.a[0];
+    const motorKw = m => delta() ? Math.floor(m.kw[0] * K3 * 10) / 10 : m.kw[0];
+
+    function fillNet() {
+      const sel = $('net');
+      [...sel.options].forEach(o => { o.disabled = !ser().models.some(m => m.u === o.value); });
+      if (sel.selectedOptions[0].disabled) sel.value = '4T';
+      $('wiringRow').style.display = ser().delta ? '' : 'none';
+      if (!ser().delta) $('wiring').value = 'line';
+      $('ctlRow').style.display = val('series') === 'gs9' ? '' : 'none';
+      if (val('series') !== 'gs9') $('ctl').value = 'int';
+    }
+    function fillPower() {
+      const sel = $('power'), keep = sel.value;
+      sel.innerHTML = models().map(m => `<option value="${esc(m.name)}">${fmt(m.kw[0])} кВт · ${fmt(m.a[0])} А</option>`).join('');
+      if (models().some(m => m.name === keep)) sel.value = keep;
+    }
+
+    function decodeSeg() {
+      const m = model(), n = m.name, s = val('series'), seg = [], sep = {};
+      const t = s === 'gs9mini' ? 'ESQ-GS9mini' : s === 'gs9' ? 'ESQ-GS9' : 'ESQ-GS7';
+      seg.push([t, 'Серия', ser().title + ' — устройство плавного пуска', '']);
+      if (m.u === '7T') seg.push(['7T', 'Питающая сеть', '3 фазы 690 В', 'без кода — 3 ф. 380 В; 7T — 3 ф. 690 В']);
+      seg.push([n.split('-').pop(), 'Мощность двигателя', fmt(m.kw[0]) + ' кВт, ' + fmt(m.a[0]) + ' А', s === 'gs7' ? '011 — 11 кВт; 5.5 — 5,5 кВт; …' : '5d5 — 5,5 кВт; 011 — 11 кВт; d — десятичная запятая']);
+      seg.forEach((x, i) => { if (i < seg.length - 1) sep[i] = '-'; });
+      return { seg, sep };
+    }
+    function summaryText() {
+      const m = model();
+      return [NET[m.u].replace('фазы', 'ф'), fmt(m.kw[0]) + ' кВт', fmt(m.a[0]) + ' А', delta() ? 'подключение внутри треугольника (двигатель до ' + fmt(motorKw(m)) + ' кВт, ' + motorA(m) + ' А)' : 'линейное подключение',
+        'байпас: ' + ser().bypass(m).toLowerCase(), ...(val('ctl') === 'ext' ? ['внешнее питание цепей управления'] : [])].join(', ');
+    }
+
+    function update() {
+      const m = model(), s = ser();
+      $('current').value = fmt(m.a[0]);
+      $('result').textContent = m.name;
+      $('resultArt').textContent = m.art ? 'Артикул ' + m.art : 'Артикул — по запросу';
+      const ip = s.spec(m).find(r => r[0] === 'Степень защиты');
+      $('sizeNote').className = 'note' + (m.dims ? '' : ' warn');
+      $('sizeNote').textContent = m.dims ? 'Габариты ' + dimsText(m) + ' мм (Ш×В×Г), степень защиты ' + (ip ? ip[1] : '') + '.' : '⚠ Габариты моделей 690 В в каталоге не указаны — по запросу.';
+      $('wiringNote').textContent = delta() ? 'Ток УПП может быть в √3 раз меньше тока двигателя: эта модель — для двигателя до ' + fmt(motorKw(m)) + ' кВт / ' + motorA(m) + ' А. Нужны 6 выводов обмоток.'
+        : 'Схема «внутри треугольника» позволяет взять УПП меньшего номинала (ток в √3 раз меньше тока двигателя).';
+      $('seriesNote').textContent = s.lead;
+      $('heroTitle').textContent = 'Устройство плавного пуска ' + s.title;
+      $('heroSub').textContent = s.range;
+      $('heroHousing').textContent = m.dims ? 'Габариты ' + dimsText(m) + ' мм' : 'Габариты по запросу';
+      const ph = 'assets/nv/photo/' + s.photo + '.webp'; if (!$('heroPhoto').src.endsWith(ph)) $('heroPhoto').src = ph;
+      $('old-result').textContent = summaryText();
+      const d = decodeSeg(); window.nvRenderDecode(d.seg, d.sep);
+      $('docsBtns').innerHTML = s.docs.map(([f, t]) => window.nvDocLink(f, t)).join('') + window.nvDocLink('Catalog_ESQ_2026.pdf', 'Каталог ПЧ и УПП ESQ');
+      window.nvBindDocs();
+      document.querySelectorAll('#seriesTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === val('series')));
+      window.nvRefreshTechDesc();
+    }
+    function onSeries() { fillNet(); onNet(); }
+    function onNet() { fillPower(); update(); }
+
+    function specRows() {
+      const m = model(), s = ser();
+      return [
+        ['Наименование', m.name], ['Артикул', m.art || 'по запросу'],
+        ['Мощность двигателя', fmt(m.kw[0]) + ' кВт' + (delta() ? ' (линейное подключение); до ' + fmt(motorKw(m)) + ' кВт — внутри треугольника' : '')],
+        ['Номинальный ток УПП', fmt(m.a[0]) + ' А' + (delta() ? ' (ток двигателя до ' + motorA(m) + ' А внутри треугольника)' : '')],
+        ['Схема подключения в данном предложении', delta() ? 'Внутри треугольника обмоток двигателя' : 'Линейная'],
+        ...(val('ctl') === 'ext' ? [['Питание цепей управления', 'Внешнее (опция)']] : []),
+        ['Габариты (Ш×В×Г)', m.dims ? dimsText(m) + ' мм' : 'по запросу']
+      ].concat(s.spec(m));
+    }
+
+    window.nvTechHtml = function () {
+      const m = model(), s = ser();
+      const rows = specRows().map(([k, v]) => k === '§' ? `<tr><td colspan="2" class="sec">${esc(v)}</td></tr>` : `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+      return `
+        <h2>Техническое описание конфигурации</h2>
+        <div class="meta">Дата формирования: ${esc(new Date().toLocaleString())}</div>
+        <div class="sku">${esc(m.name)}${m.art ? ' · арт. ' + esc(m.art) : ''}</div>
+        <p class="muted">${esc(s.lead)}</p>
+        <h3>Преимущества серии</h3><ul>${s.advantages.map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+        <h3>Характеристики</h3>
+        <table><tr><th>Параметр</th><th>Значение</th></tr>${rows}</table>
+        <h3>Габаритный чертёж</h3>
+        ${m.dims ? `<p>Габариты (Ш×В×Г): <b>${esc(dimsText(m))} мм</b></p><img class="fig-img" src="assets/nv/fig/${esc(m.fig)}.webp" alt="Габаритный чертёж ${esc(m.name)}">`
+          : '<div class="drawing-empty">Габариты моделей 690 В в каталоге не указаны — по запросу.</div>'}
+        <h3>Схема подключения</h3>
+        <img class="sch-img" src="assets/nv/sch/${esc(s.sch(m))}.webp" alt="Схема подключения ${esc(s.title)}">`;
+    };
+
+    window.pickByMotor = function () {
+      const k = Number(val('mpKw')) || 0, a = Number(val('mpA')) || 0;
+      const note = $('mpNote'), say = (t, c) => { note.textContent = t; note.className = 'note ' + (c || ''); };
+      if (!k && !a) return say('Укажите мощность и/или ток двигателя.', 'warn');
+      const fit = models().find(m => motorKw(m) >= k - 1e-9 && motorA(m) >= a - 1e-9);
+      if (!fit) return say('В ряду ' + ser().title + ' (' + NET[val('net')] + ') нет модели под ' + (k ? fmt(k) + ' кВт' : '') + (k && a ? ' / ' : '') + (a ? fmt(a) + ' А' : '') + ' — выберите другую серию.', 'warn');
+      $('power').value = fit.name; $('power').dispatchEvent(new Event('change', { bubbles: true }));
+      say('Подобрано ' + fit.name + ': ' + fmt(fit.kw[0]) + ' кВт, ' + fmt(fit.a[0]) + ' А' + (delta() ? ' (внутри треугольника — двигатель до ' + fmt(motorKw(fit)) + ' кВт).' : '.'), 'ok');
+    };
+
+    window.nvState = function () {
+      const m = model(), s = ser(), qty = Math.max(1, parseInt(val('tkpQty'), 10) || 1);
+      const zip = val('tkpZip').replace(/\s+/g, ' ').trim().replace(/[.;,]+$/, '');
+      const name = 'Устройство плавного пуска ' + m.name + ', ' + NET[m.u].replace('фазы', 'ф') + ', ' + fmt(m.kw[0]) + ' кВт, ' + fmt(m.a[0]) + ' А' +
+        (delta() ? ', подключение внутри треугольника' : '') + (val('ctl') === 'ext' ? ', внешнее питание цепей управления' : '') + (m.art ? '. Арт. ' + m.art : '') + (zip ? '. В комплекте ЗИП: ' + zip + '.' : '');
+      const d = decodeSeg();
+      return {
+        kind: 'upp', mark: m.name, art: m.art, series: val('series'), title: s.title, product: 'Устройство плавного пуска',
+        lead: s.lead, advantages: s.advantages, range: s.range, spec: specRows(), decode: d.seg, decodeSep: d.sep,
+        dims: m.dims ? dimsText(m) : '', fig: m.dims ? FIG[m.fig] : null, figId: m.fig, sch: SCH[s.sch(m)], photo: 'assets/nv/photo/' + s.photo + '.png',
+        models: models().map(x => [x.name, fmt(x.kw[0]), fmt(x.a[0]), x.art]), modelsHead: ['Обозначение', 'Мощность, кВт', 'Ток, А', 'Артикул'],
+        kv: m.u === '7T' ? 0.69 : 0.38, P: m.kw[0], I: m.a[0], who: val('tkpAuthor').trim(), qty, price: num(val('tkpPrice')) || 0, name, optRows: [], warrantyMonths: 36
+      };
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      $('seriesTabs').innerHTML = ['gs9mini', 'gs9', 'gs7'].map(k => `<button type="button" data-s="${k}">${esc(UPP[k].title)}<small>${esc(UPP[k].range.replace(/ \(.*$/, ''))}</small></button>`).join('');
+      $('seriesTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('series').value = b.dataset.s; $('series').dispatchEvent(new Event('change', { bubbles: true })); });
+      $('series').value = 'gs9';
+      onSeries();
+      $('power').value = 'ESQ-GS9-055'; update();                      // по умолчанию — 55 кВт
+      $('series').addEventListener('change', onSeries);
+      $('net').addEventListener('change', onNet);
+      ['wiring', 'power', 'ctl'].forEach(id => $(id).addEventListener('change', update));
+    });
+  })();
+  </script>
+  <script src="formstate.js"></script>
+  <script>document.addEventListener('DOMContentLoaded', () => FormState('esq.nvupp'));   // сохранение формы и ссылка на конфигурацию</script>
+</body>
+</html>
