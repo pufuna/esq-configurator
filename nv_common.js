@@ -207,7 +207,7 @@
         const g = await new Promise((ok, fail) => new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder).load(d.view, ok, undefined, fail));
         if (ctx !== my) return;
         const o = g.scene, edge = new T.LineBasicMaterial({ color: 0x3d4a50, transparent: true, opacity: 0.55 });
-        o.traverse(m => { if (m.isMesh) { m.material = new T.MeshStandardMaterial({ color: m.material.color, metalness: 0.15, roughness: 0.6, side: 2 });
+        o.traverse(m => { if (m.isMesh) { if (!m.geometry.attributes.normal) m.geometry.computeVertexNormals(); m.material = new T.MeshStandardMaterial({ color: m.material.color, metalness: 0.15, roughness: 0.6, side: 2 });
           m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry, 35), edge)); } });
         sc.add(o);
         const bb = new T.Box3().setFromObject(o), c = bb.getCenter(new T.Vector3()), sz = bb.getSize(new T.Vector3()), r = sz.length() / 2;

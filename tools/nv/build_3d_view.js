@@ -2,6 +2,7 @@
    Запуск из корня репозитория (зависимости ставятся во временную папку, в репозиторий не входят):
      npm i --prefix /tmp/occ occt-import-js gltfpack
      NODE_PATH=/tmp/occ/node_modules node tools/nv/build_3d_view.js [папка_кэша_STEP] [имя_файла_предпросмотра …]
+   Для файлов, где корпус сохранён поверхностями, нужен ещё OCP: pip install cadquery-ocp (python — в переменной OCP_PYTHON).
    Источники: ZIP из assets/nv/3d (tools/nv/build_3d.py) и файлы облака ESQ (ESQ-770, F 790) — скачиваются в кэш.
    Ориентация: ось, длина которой ближе всего к высоте корпуса по каталогу, становится вертикальной, ближайшая к ширине — шириной;
    Где у корпуса верх, по габаритам не понять: FLIP — перевернуть (верх ↔ низ), ROT — доворот вокруг вертикали (градусы),
@@ -9,8 +10,57 @@
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
 global.window = {}; require(path.join(ROOT, 'nv_data.js')); const NV = window.NV;
-const FLIP = new Set([]);
-const ROT = {};
+const FLIP = new Set([
+  'ESQ_F190s_2S_0.4-0.75kW_4T_0.4-2.2kW',
+  'ESQ_F190s_2S_1.5-4kW_4T_4-7.5kW',
+  'ESQ_F770_IP54_4T_0.75-5.5kW',
+  'ESQ_F770_IP54_4T_11-22kW',
+  'ESQ_F770_IP54_4T_132-185kW',
+  'ESQ_F770_IP54_4T_200-250kW',
+  'ESQ_F770_IP54_4T_280-400kW',
+  'ESQ_F770_IP54_4T_30-37kW',
+  'ESQ_F770_IP54_4T_45-55kW',
+  'ESQ_F770_IP54_4T_7.5kW',
+  'ESQ_F770_IP54_4T_75-110kW',
+]);
+const ROT = {
+  'ESQ-770-2S-0.7-2.2kW': 180,
+  'ESQ-770-4t-0.7-4kw': 180,
+  'ESQ-GS9_132-185kW': 180,
+  'ESQ-GS9_75kW': 180,
+  'ESQ-GS9_90-115kW': 180,
+  'ESQ-GS9mini_45-75kW': 180,
+  'ESQ_F790_2S-0_4-1_5_kW_4T-0_7-2_2_kW': 180,
+  'ESQ_F790_2S-2_2_kW_4T-3_7_kW': 180,
+  'ESQ_F790_4T_11-15_kW': 180,
+  'ESQ_F790_4T_110_kW': 180,
+  'ESQ_F790_4T_132_kW': 180,
+  'ESQ_F790_4T_160_kW': 180,
+  'ESQ_F790_4T_18_5-22_kW': 180,
+  'ESQ_F790_4T_200-220_kW': 180,
+  'ESQ_F790_4T_250-315_kW': 180,
+  'ESQ_F790_4T_30-37_kW': 180,
+  'ESQ_F790_4T_45-55_kW': 180,
+  'ESQ_F790_4T_5_5-7_5_kW': 180,
+  'ESQ_F790_4T_75-90_kW': 180,
+  'ESQ_F770_IP54_4T_0.75-5.5kW': 180,
+  'ESQ_F770_IP54_4T_11-22kW': 180,
+  'ESQ_F770_IP54_4T_132-185kW': 180,
+  'ESQ_F770_IP54_4T_200-250kW': 180,
+  'ESQ_F770_IP54_4T_280-400kW': 180,
+  'ESQ_F770_IP54_4T_30-37kW': 180,
+  'ESQ_F770_IP54_4T_45-55kW': 180,
+  'ESQ_F770_IP54_4T_7.5kW': 180,
+  'ESQ_F770_IP54_4T_75-110kW': 180,
+};
+// TURN — дополнительные повороты уже в осях сцены (X вправо, Y вверх, Z к зрителю), по порядку: [['x', 90], ...]
+const TURN = {
+  'ESQ-230_2S_0.4-2.2kW_4T_0.75-4kW': [['x', 90]],
+  'ESQ-230_2S_4kW_4T_5.5-7.5kW': [['x', 90]],
+  'ESQ-230_2S_5.5kW_4T_11-15kW': [['x', 90]],
+  'ESQ-GS9_200-400kW': [['y', -90], ['z', 90], ['y', 180]],
+  'ESQ-GS9_450-630kW': [['y', -90], ['z', 90], ['y', 180]],
+};
 const cache = process.argv[2] || path.join(os.tmpdir(), 'step_cache'), only = process.argv.slice(3);
 const OUT = path.join(ROOT, 'assets', 'nv', '3d', 'view');
 fs.mkdirSync(cache, { recursive: true }); fs.mkdirSync(OUT, { recursive: true });
@@ -82,6 +132,12 @@ function orient(ext, dims, name) {
   // строки матрицы R (новая = R · старая): X, Y, Z; доворот вокруг Y
   const t = (ROT[name] || 0) * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
   const R = [X.map((v, i) => c * v + s * Z[i]), Y, Z.map((v, i) => -s * X[i] + c * v)];
+  for (const [ax, deg] of TURN[name] || []) {                  // R ← M · R
+    const a = deg * Math.PI / 180, c2 = Math.round(Math.cos(a)), s2 = Math.round(Math.sin(a));
+    const M = ax === 'x' ? [[1, 0, 0], [0, c2, -s2], [0, s2, c2]] : ax === 'y' ? [[c2, 0, s2], [0, 1, 0], [-s2, 0, c2]] : [[c2, -s2, 0], [s2, c2, 0], [0, 0, 1]];
+    const R2 = M.map(row => [0, 1, 2].map(j => row[0] * R[0][j] + row[1] * R[1][j] + row[2] * R[2][j]));
+    R.splice(0, 3, ...R2);
+  }
   const k = 0.001;   // glTF — столбцы
   return [R[0][0] * k, R[1][0] * k, R[2][0] * k, 0, R[0][1] * k, R[1][1] * k, R[2][1] * k, 0, R[0][2] * k, R[1][2] * k, R[2][2] * k, 0, 0, 0, 0, 1];
 }
@@ -93,7 +149,12 @@ function orient(ext, dims, name) {
     if (only.length && !only.includes(name)) continue;
     const out = path.join(OUT, name + '.glb');
     const t0 = Date.now(), { file, tmp } = stepFile(job.src);
-    const r = occt.ReadStepFile(new Uint8Array(fs.readFileSync(file)), { linearUnit: 'millimeter', linearDeflectionType: 'bounding_box_ratio', linearDeflection: 0.003, angularDeflection: 0.5 });
+    let r = occt.ReadStepFile(new Uint8Array(fs.readFileSync(file)), { linearUnit: 'millimeter', linearDeflectionType: 'bounding_box_ratio', linearDeflection: 0.003, angularDeflection: 0.5 });
+    if (r.success && !r.meshes.some(m => m.index.array.length)) {   // корпус сохранён поверхностями — запасное чтение через OCP (tools/nv/step_mesh.py)
+      const js = path.join(os.tmpdir(), name + '.mesh.json');
+      execFileSync(process.env.OCP_PYTHON || 'python3', [path.join(__dirname, 'step_mesh.py'), file, js], { stdio: 'inherit' });
+      r = JSON.parse(fs.readFileSync(js)); r.success = true; fs.unlinkSync(js);
+    }
     if (tmp) fs.rmSync(tmp, { recursive: true });
     if (!r.success) { console.log('НЕ ПРОЧИТАН', name); continue; }
     const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; let tri = 0;
