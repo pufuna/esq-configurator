@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="out" content="assets/docs_nv/CARDS_COMBO_ESQ-770.pdf">
+<meta name="title" content="Платы расширения ESQ-770 — совместная установка">
+<link rel="stylesheet" href="card.css">
+<!-- Источник: облако ESQ, «Преобразователь частоты 770 / Сводная таблица по платам расширения (модели_совместная установка).pdf»
+     («ESQ-770 series expansion card» / «Dual expansion cards table»). Перевод; фото — tools/nv/cards770.
+     В таблицах совместной установки столбцы плат группы A сведены в один: в таблице производителя условия для них одинаковые. -->
+<style>
+td.ph img { max-height: 40pt; max-width: 100%; display: block; margin: 0 auto; }
+.art { color: #125e73; white-space: nowrap; }
+.nw { white-space: nowrap; }
+.figs.ex .fig img { max-height: 100pt; }
+.figs.ex .cap { font-size: 7.6pt; }
+</style>
+</head>
+<body>
+<section class="cover">
+  <div class="pic"><img src="../cards770/std_pn_2.jpg"></div>
+  <div class="ttl">Платы расширения<br>ESQ-770</div>
+  <div class="sub">Совместная<br>установка плат</div>
+</section>
+<nav class="toc"></nav>
+
+<h1>1. Платы расширения ESQ-770</h1>
+<p>К преобразователям частоты серии ESQ-770 (ESQ-770, ESQ-770 PRO, ESQ F 770 в исполнении IP54) подключаются платы расширения — для работы с энкодером двигателя, дополнительных входов и выходов и промышленных протоколов связи. Протокол Modbus RTU (RS-485) встроен в ПЧ и платы не требует.</p>
+<p>В ПЧ можно установить до двух плат одновременно: одну плату группы A (энкодер или входы/выходы) и одну плату группы B (протокол связи). Допустимые сочетания и мощности ПЧ — в разделах 2 и 3. В ESQ F 770 (IP54) платы устанавливаются в ПЧ любой мощности.</p>
+<h2>1.1 Группа A: энкодер, входы/выходы</h2>
+<table><thead><tr><th style="width:6%">№</th><th style="width:27%">Назначение</th><th style="width:24%">Модель для заказа и артикул</th><th style="width:14%">Внешний вид</th><th>Установка одной платы (модели ПЧ)</th></tr></thead>
+<tr><td class="c">1</td><td>Плата энкодера (TTL/HTL) + интерфейс CAN</td><td class="c"><b>SD6-PGCAN01C</b><br><span class="art">арт.&nbsp;08.06.05.001199</span></td><td class="c ph"><img src="../cards770/card1.jpg"></td><td class="c"><span class="nw">ESQ-770 PRO 0,75–4 кВт;</span><br><span class="nw">ESQ-770 от 5,5 кВт</span></td></tr>
+<tr><td class="c">2</td><td>Плата энкодера (TTL/HTL) + вход датчика PTC</td><td class="c"><b>SD6-PG02B</b><br><span class="art">арт.&nbsp;08.06.05.001200</span></td><td class="c ph"><img src="../cards770/card2.jpg"></td><td class="c"><span class="nw">ESQ-770 PRO 0,75–4 кВт;</span><br><span class="nw">ESQ-770 от 5,5 кВт</span></td></tr>
+<tr><td class="c">3</td><td>Плата энкодера (TTL/HTL) + выход деления частоты 1:1</td><td class="c"><b>SD6-PG03A</b><br><span class="art">арт.&nbsp;по запросу</span></td><td class="c ph"><img src="../cards770/card3.jpg"></td><td class="c"><span class="nw">ESQ-770 PRO 0,75–4 кВт;</span><br><span class="nw">ESQ-770 от 5,5 кВт</span></td></tr>
+<tr><td class="c">4</td><td>Плата входов/выходов: 3 дискретных входа, 1 аналоговый вход, 2 релейных выхода</td><td class="c"><b>SD6-IO-01B</b><br><span class="art">арт.&nbsp;08.06.05.001202</span></td><td class="c ph"><img src="../cards770/card4.jpg"></td><td class="c"><span class="nw">ESQ-770 PRO 0,75–4 кВт;</span><br><span class="nw">ESQ-770 от 5,5 кВт</span></td></tr>
+</table>
+<h2>1.2 Группа B: протоколы связи</h2>
+<table><thead><tr><th style="width:6%">№</th><th style="width:27%">Назначение</th><th style="width:24%">Модель для заказа и артикул</th><th style="width:14%">Внешний вид</th><th>Установка одной платы (модели ПЧ)</th></tr></thead>
+<tr><td class="c">5</td><td>Плата протокола Profinet</td><td class="c"><b>SD6-PN-01A</b><br><span class="art">арт.&nbsp;08.06.05.001180</span></td><td class="c ph"><img src="../cards770/card5.jpg"></td><td class="c"><span class="nw">ESQ-770 PRO 0,75–4 кВт;</span><br><span class="nw">ESQ-770 от 5,5 кВт</span></td></tr>
+<tr><td class="c">6</td><td>Плата протокола Modbus TCP (с питанием +24 В)</td><td class="c"><b>SD6-TCP-01A</b><br><span class="art">арт.&nbsp;08.06.05.001144</span></td><td class="c ph"><img src="../cards770/card6.jpg"></td><td class="c"><span class="nw">ESQ-770 PRO 0,75–4 кВт;</span><br><span class="nw">ESQ-770 от 5,5 кВт</span></td></tr>
+<tr><td class="c">7</td><td>Плата протокола Profibus DP, исполнение 1</td><td class="c"><b>SD6-DP-01C</b><br><span class="art">арт.&nbsp;по запросу</span></td><td class="c ph"><img src="../cards770/card7.jpg"></td><td class="c">ESQ-770 от 7,5 кВт</td></tr>
+<tr><td class="c">8</td><td>Плата протокола Profibus DP, исполнение 2</td><td class="c"><b>SD6-DP-02A</b><br><span class="art">арт.&nbsp;08.06.05.001193</span></td><td class="c ph"><img src="../cards770/card8.jpg"></td><td class="c"><span class="nw">ESQ-770 PRO 0,75–4 кВт;</span><br><span class="nw">ESQ-770 от 5,5 кВт</span></td></tr>
+</table>
+
+<h1 class="np">2. Две платы: ESQ-770 и ESQ-770 PRO</h1>
+<p>Таблица показывает, на какие ПЧ ESQ-770 и ESQ-770 PRO можно установить одновременно плату группы B и плату группы A. Для любой из плат группы A условия одинаковые.</p>
+<div class="tcap">Таблица а Совместная установка двух плат: ESQ-770 и ESQ-770 PRO</div>
+<table><thead><tr><th style="width:6%">№</th><th style="width:38%">Плата группы B</th><th>Вместе с любой платой группы A<br><span style="font-weight:400">SD6-PGCAN01C, SD6-PG02B, SD6-PG03A, SD6-IO-01B</span></th></tr></thead><tr><td class="c">1</td><td><b>Profinet</b><br><span class="art">SD6-PN-01A</span></td><td class="c"><span class="nw">ESQ-770 PRO 0,75–4 кВт;</span><br><span class="nw">ESQ-770 от 5,5 кВт</span></td></tr>
+<tr><td class="c">2</td><td><b>Modbus TCP</b><br><span class="art">SD6-TCP-01A</span></td><td class="c"><span class="nw">ESQ-770 PRO 0,75–4 кВт;</span><br><span class="nw">ESQ-770 от 5,5 кВт</span></td></tr>
+<tr><td class="c">3</td><td><b>Profibus DP, исполнение 1</b><br><span class="art">SD6-DP-01C</span></td><td class="c"><span class="nw">ESQ-770 PRO 5,5–11 кВт;</span><br><span class="nw">ESQ-770 от 15 кВт</span></td></tr>
+<tr><td class="c">4</td><td><b>Profibus DP, исполнение 2</b><br><span class="art">SD6-DP-02A</span></td><td class="c">в таблице производителя не указано — уточняйте</td></tr>
+</table>
+<div class="note"><b>Примечание.</b> Для платы Profibus DP исполнения 2 (SD6-DP-02A) совместная установка с платой группы A в таблице производителя для ESQ-770 / ESQ-770 PRO не приводится; одна плата устанавливается на ESQ-770 PRO 0,75–4 кВт и ESQ-770 от 5,5 кВт.</div>
+<h2>2.1 Примеры установки двух плат</h2>
+<div class="figs ex"><div class="fig"><img src="../cards770/std_pn_1.jpg"><div class="cap">Рис. 1 Profinet + плата группы A</div></div><div class="fig"><img src="../cards770/std_pn_2.jpg"><div class="cap">Рис. 2 Profinet + плата группы A</div></div><div class="fig"><img src="../cards770/std_tcp_1.jpg"><div class="cap">Рис. 3 Modbus TCP + плата группы A</div></div></div>
+<div class="figs ex"><div class="fig"><img src="../cards770/std_tcp_2.jpg"><div class="cap">Рис. 4 Modbus TCP + плата группы A</div></div><div class="fig"><img src="../cards770/std_dp1_1.jpg"><div class="cap">Рис. 5 Profibus DP, исп. 1 + плата группы A</div></div></div>
+
+<h1>3. Две платы: ESQ F 770 (IP54)</h1>
+<p>Для исполнения ESQ F 770 (IP54) в таблице указана мощность ПЧ, начиная с которой плата группы B устанавливается вместе с платой группы A.</p>
+<div class="tcap">Таблица б Совместная установка двух плат: ESQ F 770 (IP54)</div>
+<table><thead><tr><th style="width:6%">№</th><th style="width:38%">Плата группы B</th><th>Вместе с любой платой группы A<br><span style="font-weight:400">SD6-PGCAN01C, SD6-PG02B, SD6-PG03A, SD6-IO-01B</span></th></tr></thead><tr><td class="c">1</td><td><b>Profinet</b><br><span class="art">SD6-PN-01A</span></td><td class="c">все мощности</td></tr>
+<tr><td class="c">2</td><td><b>Modbus TCP</b><br><span class="art">SD6-TCP-01A</span></td><td class="c">все мощности</td></tr>
+<tr><td class="c">3</td><td><b>Profibus DP, исполнение 1</b><br><span class="art">SD6-DP-01C</span></td><td class="c">от 11 кВт</td></tr>
+<tr><td class="c">4</td><td><b>Profibus DP, исполнение 2</b><br><span class="art">SD6-DP-02A</span></td><td class="c">от 7,5 кВт</td></tr>
+</table>
+<h2>3.1 Примеры установки двух плат</h2>
+<div class="figs ex"><div class="fig"><img src="../cards770/ip54_pn_1.jpg"><div class="cap">Рис. 6 Profinet + плата группы A</div></div><div class="fig"><img src="../cards770/ip54_pn_2.jpg"><div class="cap">Рис. 7 Profinet + плата группы A</div></div><div class="fig"><img src="../cards770/ip54_tcp_1.jpg"><div class="cap">Рис. 8 Modbus TCP + плата группы A</div></div></div>
+<div class="figs ex"><div class="fig"><img src="../cards770/ip54_dp1_1.jpg"><div class="cap">Рис. 9 Profibus DP, исп. 1 + плата группы A</div></div><div class="fig"><img src="../cards770/ip54_dp2_1.jpg"><div class="cap">Рис. 10 Profibus DP, исп. 2 + плата группы A</div></div></div>
+</body>
+</html>
