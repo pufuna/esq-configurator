@@ -135,8 +135,17 @@
     });
   };
   window.nvDocLink = (file, label) => `<a class="btn btn-line doc-btn" href="assets/docs_nv/${esc(file)}" download><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${esc(label)}</a>`;
+  /* дополнительные документы (платы, опции, файлы для ПЛК) — компактный список ссылок, подпись переносится */
+  window.nvDocItem = (file, label) => `<a class="doc-link" href="assets/docs_nv/${esc(file)}" download><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${esc(label)}</span></a>`;
 
   document.addEventListener('DOMContentLoaded', () => {
+    /* боковая колонка «Итог + Документация» прилипает к верху экрана; если она выше экрана — к низу, чтобы её конец был виден */
+    const side = document.querySelector('.side-col');
+    if (side) {
+      const fit = () => { side.style.top = Math.min(16, innerHeight - side.offsetHeight - 16) + 'px'; };
+      if (window.ResizeObserver) new ResizeObserver(fit).observe(side);
+      addEventListener('resize', fit); fit();
+    }
     authorCheck();
     ['dc-code', 'dc-body'].forEach(id => {
       const box = $(id); if (!box) return;

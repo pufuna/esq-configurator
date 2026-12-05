@@ -1,0 +1,148 @@
+;===============================================================
+; 产品型号:  SD-600
+; 版本    :  2022年3月8日 V1.0
+; 文件名  :  SINOVO.GSD
+;===========================================================
+#Profibus_DP
+; <Prm-Text-Def-List>
+; <Ext-User-Prm-Data-Def-List>
+; <Unit-Definition-List>
+GSD_Revision=2
+Vendor_Name="ESQ.Co."
+Model_Name="ESQ770-DP-N"
+Revision="V1.0"
+Ident_Number=0x0008
+Protocol_Ident=0
+Station_Type=0
+Hardware_Release="A1.0"
+Software_Release="Z1.0"
+9.6_supp=1
+19.2_supp=1
+93.75_supp=1
+187.5_supp=1
+500_supp=1
+45.45_supp=1
+1.5M_supp=1
+3M_supp=1
+6M_supp=1
+12M_supp=1
+MaxTsdr_9.6=60
+MaxTsdr_19.2=60
+MaxTsdr_45.45=60
+MaxTsdr_93.75=60
+MaxTsdr_187.5=100
+MaxTsdr_500=200
+MaxTsdr_1.5M=300
+MaxTsdr_3M=500
+MaxTsdr_6M=700
+MaxTsdr_12M=950
+Implementation_Type="spc3"
+Bitmap_Device="SE_B"
+; Slave-Specification:
+OrderNumber="600E-01-01B"          ;产品序列号
+Freeze_Mode_supp=1
+Sync_Mode_supp=1
+Auto_Baud_supp=1
+Fail_safe=0
+Min_Slave_Intervall=6
+Slave_Family=1@ESQ@ESQ770-DP      ;组态中的分类名
+Max_Diag_Data_Len=6
+Modul_Offset=0
+Modular_Station =1              ;紧凑型从站
+Max_Module = 1			;模块的最大数量
+Max_Input_Len=32
+Max_Output_Len=32
+Max_Data_Len=64
+User_Prm_Data_Len=0
+Max_User_Prm_Data_Len=0
+
+; <Module-Definition-List>
+Module=" PPO1"  0xF3,0xF1 ;
+EndModule
+Module=" PPO2"  0xF3,0xF5 ;
+EndModule
+Module=" PPO3"  0xF1;
+EndModule
+Module=" PPO4"  0xF5;
+EndModule
+Module=" PPO5"  0xF3,0xFB ;I/O配置数据，可添加或修改，但必须与初始化报文中的CFG一致
+EndModule
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
