@@ -671,13 +671,16 @@
       ['4T', 250, 320, ...loc('ESQ-GS7_250-320kW', 1.5)], ['4T', 400, 450, ...loc('ESQ-GS7_400-450kW', 1.4)],
       ['4T', 500, 630, ...loc('ESQ-GS7_500-630kW', 1.4)]]
   };
+  // имя файла предпросмотра (assets/nv/3d/view/*.glb, tools/nv/build_3d_view.js) по записи M3D
+  const view3d = p => p.replace(/^@/, '').replace(/\.(zip|stp)$/i, '').replace(/кВт/g, 'kW').replace(/[^A-Za-z0-9.\-]+/g, '_').replace(/_-_/g, '-').replace(/^_+|_+$/g, '');
   /* 3D-модель для модели: { url, mb, zip } | null (нет — по запросу). key: 'серия:исполнение' для ПЧ, 'gs9' и т. п. для УПП */
   const model3d = (key, m) => {
     const r = (M3D[key] || []).find(([u, a, b]) => u === m.u && m.kw[0] >= a && m.kw[0] <= b);
     if (!r) return null;
-    return r[3][0] === '@' ? { url: 'assets/nv/3d/' + encodeURIComponent(r[3].slice(1)), mb: r[4], zip: true }
-      : { url: CLOUD3D + r[3].split('/').map(encodeURIComponent).join('/'), mb: r[4], zip: false };
+    const view = 'assets/nv/3d/view/' + view3d(r[3].split('/').pop()) + '.glb';
+    return r[3][0] === '@' ? { url: 'assets/nv/3d/' + encodeURIComponent(r[3].slice(1)), mb: r[4], zip: true, view }
+      : { url: CLOUD3D + r[3].split('/').map(encodeURIComponent).join('/'), mb: r[4], zip: false, view };
   };
 
-  window.NV = { FIG, model3d, SCH, PWR, DIMF, dimOf, PCH, UPP, CARDS, EXT, SNP, BRES, BR_DUTY, fmt, code4 };
+  window.NV = { FIG, model3d, M3D, CLOUD3D, view3d, SCH, PWR, DIMF, dimOf, PCH, UPP, CARDS, EXT, SNP, BRES, BR_DUTY, fmt, code4 };
 })();

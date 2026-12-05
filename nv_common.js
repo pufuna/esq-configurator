@@ -138,14 +138,92 @@
   /* дополнительные документы (платы, опции, файлы для ПЛК) — компактный список ссылок, подпись переносится */
   window.nvDocItem = (file, label) => `<a class="doc-link" href="assets/docs_nv/${esc(file)}" download><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${esc(label)}</span></a>`;
 
-  /* 3D-модель корпуса (STEP) с облака ESQ — строкой в списке документов; r — NV.model3d(…) или null */
-  window.nv3dItem = r => {
+  /* 3D-модель корпуса: строка «скачать STEP» и кнопка «Посмотреть в 3D» в списке документов; r — NV.model3d(…) или null, title — подпись окна */
+  window.nv3dItem = (r, title) => {
     const ico = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
     if (!r) return `<span class="doc-link doc-off">${ico}<span>3D-модель корпуса — по запросу</span></span>`;
     const mb = String(r.mb).replace('.', ',');
-    return r.zip ? `<a class="doc-link" href="${esc(r.url)}" download>${ico}<span>3D-модель корпуса (STEP в ZIP, ${mb} МБ)</span></a>`
+    const dl = r.zip ? `<a class="doc-link" href="${esc(r.url)}" download>${ico}<span>3D-модель корпуса (STEP в ZIP, ${mb} МБ)</span></a>`
       : `<a class="doc-link" href="${esc(r.url)}" target="_blank" rel="noopener" title="Файл на облаке ESQ">${ico}<span>3D-модель корпуса (STEP, ${mb} МБ)</span></a>`;
+    return `<button type="button" class="btn btn-teal v3d-open" data-view="${esc(r.view)}" data-url="${esc(r.url)}" data-zip="${r.zip ? 1 : ''}" data-mb="${esc(mb)}" data-title="${esc(title || '')}">`
+      + `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Посмотреть в 3D</button>` + dl;
   };
+
+  /* ===== Окно 3D-просмотра — поверх страницы в этой же вкладке; three.js (assets/vendor/three3d.min.js) грузится при первом открытии ===== */
+  (function () {
+    let lib = null, box = null, ctx = null;
+    const loadLib = () => lib || (lib = new Promise((ok, fail) => {
+      const el = document.createElement('script'); el.src = 'assets/vendor/three3d.min.js';
+      el.onload = () => window.ESQ3D ? ok(window.ESQ3D) : fail(new Error('нет ESQ3D')); el.onerror = () => { lib = null; fail(new Error('не загрузилась библиотека 3D')); };
+      document.head.appendChild(el);
+    }));
+    function build() {
+      box = document.createElement('div'); box.className = 'v3d-back'; box.hidden = true;
+      box.innerHTML = `<div class="v3d card" role="dialog" aria-modal="true" aria-labelledby="v3dTitle">
+        <div class="v3d-head"><div><h2 id="v3dTitle">3D-модель корпуса</h2><div class="lead" id="v3dSub"></div></div>
+          <button type="button" class="v3d-x" aria-label="Закрыть" title="Закрыть (Esc)">×</button></div>
+        <div class="v3d-stage" id="v3dStage"><div class="v3d-msg" id="v3dMsg">Загрузка модели…</div></div>
+        <div class="v3d-foot"><span class="v3d-hint">Вращение — мышью или пальцем, масштаб — колесом мыши или двумя пальцами, сдвиг — правой кнопкой мыши.</span>
+          <div class="v3d-btns"><button type="button" class="btn btn-line" id="v3dReset">Исходный вид</button><a class="btn btn-primary" id="v3dDl">Скачать STEP</a></div></div>
+      </div>`;
+      document.body.appendChild(box);
+      box.addEventListener('mousedown', e => { if (e.target === box) close(); });
+      box.querySelector('.v3d-x').addEventListener('click', close);
+      box.querySelector('#v3dReset').addEventListener('click', () => ctx && ctx.reset());
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) close(); });
+    }
+    function close() {
+      box.hidden = true; document.documentElement.classList.remove('v3d-lock');
+      if (ctx) { ctx.stop(); ctx = null; }
+    }
+    async function open(b) {
+      if (!box) build();
+      const d = b.dataset, dl = box.querySelector('#v3dDl'), msg = box.querySelector('#v3dMsg'), stage = box.querySelector('#v3dStage');
+      box.querySelector('#v3dSub').textContent = d.title;
+      dl.href = d.url; dl.textContent = 'Скачать STEP' + (d.zip ? ' (ZIP, ' : ' (') + d.mb + ' МБ)';
+      if (d.zip) { dl.setAttribute('download', ''); dl.removeAttribute('target'); } else { dl.removeAttribute('download'); dl.target = '_blank'; dl.rel = 'noopener'; }
+      stage.querySelectorAll('canvas').forEach(c => c.remove()); msg.textContent = 'Загрузка модели…'; msg.hidden = false;
+      box.hidden = false; document.documentElement.classList.add('v3d-lock'); box.querySelector('.v3d-x').focus();
+      const my = {}; if (ctx) ctx.stop(); ctx = my;
+      try {
+        const T = await loadLib(); if (ctx !== my) return;
+        const W = () => stage.clientWidth, H = () => stage.clientHeight;
+        const ren = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+        ren.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); ren.setSize(W(), H()); ren.outputColorSpace = T.SRGBColorSpace;
+        stage.appendChild(ren.domElement);
+        const sc = new T.Scene(); sc.background = new T.Color(0xf3f8f8);
+        sc.add(new T.HemisphereLight(0xffffff, 0x9aa7ad, 2.2));
+        const l1 = new T.DirectionalLight(0xffffff, 2.2); l1.position.set(1.5, 2.5, 3); sc.add(l1);
+        const l2 = new T.DirectionalLight(0xffffff, 0.8); l2.position.set(-3, 1, -2); sc.add(l2);
+        const cam = new T.PerspectiveCamera(30, W() / H(), 0.001, 100);
+        const ctl = new T.OrbitControls(cam, ren.domElement); ctl.enableDamping = true; ctl.dampingFactor = 0.12;
+        let raf = 0, home = null;
+        const loop = () => { raf = requestAnimationFrame(loop); ctl.update(); ren.render(sc, cam); };
+        const fit = () => { ren.setSize(W(), H()); cam.aspect = W() / H(); cam.updateProjectionMatrix(); };
+        const ro = new ResizeObserver(fit); ro.observe(stage);
+        my.stop = () => { cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); ren.dispose(); ren.forceContextLoss && ren.forceContextLoss(); ren.domElement.remove(); };
+        my.reset = () => { if (!home) return; cam.position.copy(home[0]); ctl.target.copy(home[1]); ctl.update(); };
+        loop();
+        const g = await new Promise((ok, fail) => new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder).load(d.view, ok, undefined, fail));
+        if (ctx !== my) return;
+        const o = g.scene, edge = new T.LineBasicMaterial({ color: 0x3d4a50, transparent: true, opacity: 0.55 });
+        o.traverse(m => { if (m.isMesh) { m.material = new T.MeshStandardMaterial({ color: m.material.color, metalness: 0.15, roughness: 0.6, side: 2 });
+          m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry, 35), edge)); } });
+        sc.add(o);
+        const bb = new T.Box3().setFromObject(o), c = bb.getCenter(new T.Vector3()), sz = bb.getSize(new T.Vector3()), r = sz.length() / 2;
+        o.position.sub(c);
+        const dist = r / Math.sin(cam.fov * Math.PI / 360) * 1.05;
+        home = [new T.Vector3(0.55, 0.38, 1).normalize().multiplyScalar(dist), new T.Vector3(0, 0, 0)];
+        cam.near = dist / 100; cam.far = dist * 10; cam.updateProjectionMatrix();
+        ctl.minDistance = r * 0.3; ctl.maxDistance = dist * 4; my.reset();
+        msg.hidden = true; box.dataset.ready = '1';
+      } catch (err) {
+        if (ctx !== my) return;
+        msg.textContent = 'Не удалось открыть 3D-просмотр (' + err.message + '). Модель можно скачать кнопкой ниже.';
+      }
+    }
+    document.addEventListener('click', e => { const b = e.target.closest('.v3d-open'); if (b) { e.preventDefault(); open(b); } });
+  })();
 
   document.addEventListener('DOMContentLoaded', () => {
     /* боковая колонка «Итог + Документация» прилипает к верху экрана; если она выше экрана — к низу, чтобы её конец был виден */

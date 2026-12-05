@@ -423,7 +423,7 @@
       const d = decodeSeg(); window.nvRenderDecode(d.seg, d.sep);
       const isMain = f => /^(RE|QS)_/.test(f) && !/DBM/.test(f), main = s.docs.filter(([f]) => isMain(f)), extra = s.docs.filter(([f]) => !isMain(f));   // руководства — кнопками, остальное — списком
       $('docsBtns').innerHTML = main.map(([f, t]) => window.nvDocLink(f, t)).join('') + window.nvDocLink('Catalog_ESQ_2026.pdf', 'Каталог ПЧ и УПП ESQ')
-        + '<div class="doc-list">' + window.nv3dItem(NV.model3d(val('series') + ':' + variantKey(), m)) + extra.map(([f, t]) => window.nvDocItem(f, t)).join('') + '</div>';
+        + '<div class="doc-list">' + window.nv3dItem(NV.model3d(val('series') + ':' + variantKey(), m), m.name + (dimsText(m) ? ' · ' + dimsText(m) + ' мм (Ш×В×Г)' : '')) + extra.map(([f, t]) => window.nvDocItem(f, t)).join('') + '</div>';
       window.nvBindDocs();
       document.querySelectorAll('#seriesTabs button').forEach(b => b.classList.toggle('on', b.dataset.s === val('series')));
       window.nvRefreshTechDesc();

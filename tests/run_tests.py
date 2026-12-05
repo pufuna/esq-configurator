@@ -321,6 +321,20 @@ async def main():
             check(not sh, f'{label}: листы ТКП не накладываются' + (f': листы {sh}' if sh else ''))
             text, nsec = await word()
             check(mark in text and 'Шеф-монтаж' in text, f'{label}: ТКП в Word')
+            if pg_ == 'nv_pch.html':
+                # окно 3D-просмотра: всплывает в этой же вкладке, подпись — выбранная модель, скачивание — её STEP; закрывается по Esc
+                await page.click('.v3d-open')
+                await page.wait_for_function("(()=>{const b=document.querySelector('.v3d-back');return b&&!b.hidden&&(b.dataset.ready||!document.getElementById('v3dMsg').textContent.startsWith('Загрузка'))})()", timeout=90000)
+                v = await page.evaluate("({sub:document.getElementById('v3dSub').textContent,dl:document.getElementById('v3dDl').href,msg:document.getElementById('v3dMsg').hidden?'':document.getElementById('v3dMsg').textContent})")
+                check(mark in v['sub'] and '15-18_5kw.stp' in v['dl'], f"НВ ПЧ: окно 3D — {v['sub']}, STEP выбранного корпуса" + (f" (WebGL недоступен: {v['msg']})" if v['msg'] else ''))
+                await page.keyboard.press('Escape')
+                check(await page.evaluate("document.querySelector('.v3d-back').hidden"), 'НВ ПЧ: окно 3D закрывается по Esc')
+                # у каждого корпуса есть файл предпросмотра (GLB), у ZIP-моделей — сам ZIP на сайте
+                miss = await page.evaluate("""(async()=>{const N=window.NV,u=new Set(),bad=[];
+                  for(const s in N.PCH)for(const v in N.PCH[s].variants)for(const m of N.PCH[s].variants[v].models){const r=N.model3d(s+':'+v,m);if(r){u.add(r.view);if(r.zip)u.add(r.url)}}
+                  for(const k in N.UPP)for(const m of N.UPP[k].models){const r=N.model3d(k,m);if(r){u.add(r.view);if(r.zip)u.add(r.url)}}
+                  for(const x of u){const r=await fetch(x,{method:'HEAD'});if(!r.ok)bad.push(x)}return [u.size,bad]})()""")
+                check(miss[0] > 80 and not miss[1], f'НВ: 3D-модели и файлы предпросмотра на месте ({miss[0]} файлов)' + (f': нет {miss[1][:4]}' if miss[1] else ''))
 
         st = await page.evaluate('window.__scrubStat')
         check(bool(st) and st['removed'] > 0 and st['orphans'] > 0, f'скрытое содержимое шаблонов и чертежей удалено из ТКП (pdfscrub.js): {st}')
