@@ -1,5 +1,5 @@
 /* Сборка документа в оформлении ТКП ESQ из HTML-текста (tools/nv/docs/*.html).
-   Запуск из корня репозитория:  node tools/nv/build_doc.js tools/nv/docs/dbm.html   (нужен Playwright с Chromium)
+   Запуск из корня репозитория:  node tools/nv/build_doc.js tools/nv/docs/имя.html   (нужен Playwright с Chromium)
    В HTML: <meta name="out" content="assets/docs_nv/…pdf">, <meta name="header">, <meta name="cover" content="Строка 1|Строка 2">,
    <meta name="band" content="Крупная|Средняя|Мелкая">, <meta name="photo" content="assets/…png"> (необязательно).
    1) Chromium верстает текст в листы A4 с полями рамки листа ТКП (стили — tools/nv/docs/doc.css);
