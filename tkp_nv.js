@@ -488,9 +488,12 @@
     const XR = 428;                                          // правый край шин — последний элемент инвертора
     let x = xs[0];
     if (P.choke) {                                         // встроенный дроссель постоянного тока
-      g.line(x, TOP, 120, TOP, { w: 1.1 });
-      const pts = []; for (let b = 0; b < 4; b++) for (let t = 0; t <= 10; t++) { const a = Math.PI * t / 10; pts.push([122 + b * 7 + 3.5 - 3.5 * Math.cos(a), TOP - 3.5 * Math.sin(a)]); }
-      g.poly([[120, TOP]].concat(pts, [[152, TOP]]), { open: true, w: 1.1 }); lab('L', 136, TOP - 7, 'c'); x = 152;
+      g.line(x, TOP, 124, TOP, { w: 1.1 });
+      for (let b = 0; b < 4; b++) {                        // 4 витка — отдельными полуокружностями (без острых стыков ломаной)
+        const pts = []; for (let t = 0; t <= 16; t++) { const a = Math.PI * t / 16; pts.push([124 + b * 6 + 3 - 3 * Math.cos(a), TOP - 3 * Math.sin(a)]); }
+        g.poly(pts, { open: true, w: 1.1 });
+      }
+      g.line(148, TOP, 152, TOP, { w: 1.1 }); lab('L', 136, TOP - 7, 'c'); x = 152;
     }
     const A = 160, B = 204;
     g.line(x, TOP, A, TOP, { w: 1.1 }); dot(A, TOP); dot(B, TOP);
