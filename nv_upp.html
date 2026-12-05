@@ -39,16 +39,14 @@
     <section class="card">
       <h2>1. Серия и основные параметры</h2>
       <p class="lead">Плавный пуск и останов асинхронных двигателей. Номинальный ток УПП — не меньше номинального тока двигателя.</p>
+      <div class="series-label">1. Серия</div>
       <div class="series-tabs" id="seriesTabs"></div>
-      <div class="param">
-        <label for="series">1. Серия</label>
-        <select id="series">
+      <select id="series" hidden aria-label="Серия">
           <option value="gs9mini">ESQ-GS9mini — компактное, 2,2–110 кВт</option>
           <option value="gs9">ESQ-GS9 — со встроенными контакторами, 5,5–630 кВт</option>
           <option value="gs7">ESQ-GS7 — 380 и 690 В, 5,5–630 кВт</option>
-        </select>
-        <div class="note" id="seriesNote"></div>
-      </div>
+        </select>   <!-- выбор — кнопками выше; список скрыт (логика, сохранение формы, ссылки) -->
+      <div class="note series-note" id="seriesNote"></div>
       <details class="motor-pick" id="motorPick">
         <summary>Подобрать УПП по данным двигателя</summary>
         <div class="mp-grid">
