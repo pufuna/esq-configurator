@@ -143,8 +143,8 @@
     const ico = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
     if (!r) return `<span class="doc-link doc-off">${ico}<span>3D-модель корпуса — по запросу</span></span>`;
     const mb = String(r.mb).replace('.', ',');
-    const t = r.inner ? `3D-модели серии (архив STEP, ${mb} МБ) — для этой модели файл «${r.inner}»` : `3D-модель корпуса (STEP, ${mb} МБ)`;
-    return `<a class="doc-link" href="${esc(r.url)}" target="_blank" rel="noopener" title="Файл на облаке ESQ">${ico}<span>${esc(t)}</span></a>`;
+    return r.zip ? `<a class="doc-link" href="${esc(r.url)}" download>${ico}<span>3D-модель корпуса (STEP в ZIP, ${mb} МБ)</span></a>`
+      : `<a class="doc-link" href="${esc(r.url)}" target="_blank" rel="noopener" title="Файл на облаке ESQ">${ico}<span>3D-модель корпуса (STEP, ${mb} МБ)</span></a>`;
   };
 
   document.addEventListener('DOMContentLoaded', () => {

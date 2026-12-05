@@ -1,0 +1,48 @@
+"""3D-модели корпусов НВ ПЧ/УПП, которые на облаке ESQ лежат только архивом на всю серию, — по одной модели в ZIP (assets/nv/3d/).
+   python3 tools/nv/build_3d.py [папка_с_архивами]   (нужен 7z; без папки архивы скачиваются с облака)
+   Имя файла — по серии и мощностям, к которым относится корпус (как в NV.model3d, nv_data.js).
+   ESQ-770 (IP20) и ESQ F 790 сюда не входят: у них на облаке отдельный файл на корпус — ссылка прямо на него. """
+import os, sys, subprocess, zipfile, glob, tempfile, urllib.parse
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+OUT = os.path.join(ROOT, 'assets', 'nv', '3d')
+CLOUD = 'https://cloud.elcomspb.ru/public.php/dav/files/QLrkngemd48ToXR/ESQ/'
+ARCH = {   # архив на облаке: {файл в архиве: имя на сайте}
+    'Преобразователь частоты F 190s/3D модели.zip': {
+        'KD600MP-1R5.stp': 'ESQ_F190s_2S_0.4-0.75kW_4T_0.4-2.2kW', 'KD600MP-5R5A_3D.stp': 'ESQ_F190s_2S_1.5-4kW_4T_4-7.5kW',
+        'KD600MP-11A-3D.stp': 'ESQ_F190s_2S_5.5-7.5kW_4T_11-15kW', 'KD600MP-18A_3D.stp': 'ESQ_F190s_4T_18.5-22kW'},
+    'Преобразователь частоты 230/3D модели ESQ-230.rar': {
+        'ESQ230-4t05p6b-s0000.stp': 'ESQ-230_2S_0.4-2.2kW_4T_0.75-4kW', 'ESQ230-4t0017b-s0000.stp': 'ESQ-230_2S_4kW_4T_5.5-7.5kW',
+        'ESQ230-4t0032b-s0000.stp': 'ESQ-230_2S_5.5kW_4T_11-15kW'},
+    'Преобразователь частоты 770/3D Модели/3D модели ESQ F 770.rar': {
+        'sd600hp-4t0040-00000.stp': 'ESQ_F770_IP54_4T_0.75-5.5kW', 'sd600hp-4t0075-00000.stp': 'ESQ_F770_IP54_4T_7.5kW',
+        'sd600hp-4t0220-00000.stp': 'ESQ_F770_IP54_4T_11-22kW', 'sd600hp-4t0370-00000.stp': 'ESQ_F770_IP54_4T_30-37kW',
+        'sd600hp-4t0550-00000.stp': 'ESQ_F770_IP54_4T_45-55kW', 'sd600hp-4t1100-00000.stp': 'ESQ_F770_IP54_4T_75-110kW',
+        'sd600hp-4t1850-00000.stp': 'ESQ_F770_IP54_4T_132-185kW', 'sd600hp-4t2500-00000.stp': 'ESQ_F770_IP54_4T_200-250kW',
+        'sd600hp-4t4000-00000.stp': 'ESQ_F770_IP54_4T_280-400kW'},
+    'Устройство плавного пуска GS9mini/3D модели ESQ-GS9mini.zip': {
+        '360-15kW.stp': 'ESQ-GS9mini_2.2-15kW', '360-18-37kw.stp': 'ESQ-GS9mini_18.5-37kW', '360-45-75kw.stp': 'ESQ-GS9mini_45-75kW',
+        '360-90-115kW.stp': 'ESQ-GS9mini_90-110kW'},
+    'Устройство плавного пуска GS9/3d модели.rar': {
+        'ESQ GS9 5.5-55.stp': 'ESQ-GS9_5.5-55kW', 'ESQ GS9 75.stp': 'ESQ-GS9_75kW', 'ESQ GS9 90-115.stp': 'ESQ-GS9_90-115kW',
+        'ESQ GS9 132-185.stp': 'ESQ-GS9_132-185kW', 'ESQ GS9 200-400.stp': 'ESQ-GS9_200-400kW', 'ESQ GS9 450-630.stp': 'ESQ-GS9_450-630kW'},
+    'Устройство плавного пуска GS7/3D модели.rar': {
+        'ESQ-GS7 11-75кВт (встроенный байпас).stp': 'ESQ-GS7_5.5-75kW', 'ESQ-GS7 90-200кВт (встроенный байпас).stp': 'ESQ-GS7_90-200kW',
+        'ESQ-GS7 250-320кВт (встроенный байпас).stp': 'ESQ-GS7_250-320kW', 'ESQ-GS7 400-450кВт (без встроенного байпаса).stp': 'ESQ-GS7_400-450kW',
+        'ESQ-GS7 500-630кВт (без встроенного байпаса).stp': 'ESQ-GS7_500-630kW'},
+}
+src = sys.argv[1] if len(sys.argv) > 1 else None
+os.makedirs(OUT, exist_ok=True)
+with tempfile.TemporaryDirectory() as tmp:
+    for arch, files in ARCH.items():
+        local = os.path.join(src, os.path.basename(arch)) if src else None
+        if not local or not os.path.exists(local):
+            local = os.path.join(tmp, 'a' + os.path.splitext(arch)[1])
+            subprocess.run(['curl', '-sf', '--retry', '5', '-o', local, CLOUD + urllib.parse.quote(arch)], check=True)
+        x = os.path.join(tmp, 'x'); subprocess.run(['7z', 'x', '-y', '-o' + x, local], check=True, stdout=subprocess.DEVNULL)
+        for f in glob.glob(os.path.join(x, '**', '*.stp'), recursive=True):
+            name = files.get(os.path.basename(f))
+            if not name: print('лишний файл в архиве:', f); continue
+            out = os.path.join(OUT, name + '.zip')
+            with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z: z.write(f, name + '.stp')
+            os.chmod(out, 0o644); print(out, os.path.getsize(out) // 1024, 'КБ')
+        subprocess.run(['rm', '-rf', x])
