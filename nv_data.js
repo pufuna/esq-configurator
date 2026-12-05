@@ -152,7 +152,7 @@
       { id: 'dp', group: 'proto', proto: 'Profibus DP', art: '08.06.05.001193', name: 'Карта протокола Profibus SD6-DP02', min: 5.5, minPro: .75, slot: 1 },
       { id: 'pn', group: 'proto', proto: 'Profinet', art: '08.06.05.001180', name: 'Карта протокола Profinet PN01A', min: 5.5, minPro: .75, slot: 1 },
       { id: 'pgcan', group: 'enc', art: '08.06.05.001199', name: 'Плата энкодера + CAN SD6-PGCAN01C', min: 5.5, minPro: .75, slot: 1 },
-      { id: 'pg03', group: 'enc', art: '', name: 'Плата энкодера + выход деления частоты 1:1 SD6-PG03A', min: 5.5, minPro: .75, slot: 1 },
+      { id: 'pg03', group: 'enc', art: '', name: 'Плата энкодера + выход повторения импульсов 1:1 SD6-PG03A', min: 5.5, minPro: .75, slot: 1 },
       { id: 'pgptc', group: 'enc', art: '08.06.05.001200', name: 'Плата энкодера + PTC SD6-PG02B', min: 5.5, minPro: .75, slot: 1 },
       { id: 'io1', group: 'io', art: '08.06.05.001115', name: 'Плата расширения входов/выходов SD6-IO-01A (+3 DI, 2 реле, 1 AI)', min: 5.5, minPro: .75, slot: 1 },
       { id: 'io2', group: 'io', art: '08.06.05.001202', name: 'Плата расширения входов/выходов SD6-IO-01B', min: 5.5, minPro: .75, slot: 1 },
