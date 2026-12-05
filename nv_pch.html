@@ -308,27 +308,41 @@
       $('extRows').innerHTML = EXT.map((e, i) => `
         <div class="param" id="extRow_${e.id}">
           <label for="ext_${e.id}">${i + 13}. ${esc(e.name)}</label>
-          <select id="ext_${e.id}"><option value="">Нет</option><option value="1">Добавить в поставку</option></select>
+          <select id="ext_${e.id}"><option value="">Нет</option></select>
           <div class="ext-pick" id="extPick_${e.id}"></div>
         </div>`).join('');
+    }
+    /* номиналы на выбор: расчётный (по току / мощности ПЧ) и до двух ступеней выше — если нужного нет в наличии */
+    const STEP = ['по расчёту', 'на ступень выше', 'на две ступени выше'];
+    function extOpts(e) {
+      const p = extPick(e); if (!p) return [];
+      const i = e.list.indexOf(p); return e.list.slice(i, i + 3);
+    }
+    function extChosen(e) {
+      const v = val('ext_' + e.id), k = /^s[0-2]$/.test(v) ? +v[1] : -1;
+      return k < 0 ? null : extOpts(e)[k] || null;
     }
     function fillExt() {
       const one = val('net') === '2S';
       $('extLead').textContent = one ? 'Каталожные дроссели и фильтры рассчитаны на сеть 380 В; для однофазных моделей подбираются по запросу.'
-        : 'Подбирается по номинальному току ПЧ (каталог ESQ). Выбранное попадает в ТКП отдельными строками.';
+        : 'Подбирается по номинальному току ПЧ (каталог ESQ). Если расчётного номинала нет в наличии, можно взять на ступень-две выше. Выбранное попадает в ТКП отдельными строками.';
       EXT.forEach(e => {
-        const sel = $('ext_' + e.id), row = $('extRow_' + e.id), pick = extPick(e), info = $('extPick_' + e.id);
+        const sel = $('ext_' + e.id), row = $('extRow_' + e.id), info = $('extPick_' + e.id), keep = sel.value;
         const hide = (e.needNoBrake && ser().brake(model(), variantKey()));
         row.style.display = hide ? 'none' : '';
-        sel.disabled = one || !pick;
-        if (sel.disabled) sel.value = '';
-        info.textContent = one ? 'Для сети 380 В.' : pick ? (sel.value ? '✓ ' : '') + pick[0] + (pick[1] ? ' (арт. ' + pick[1] + ')' : '') + ' — ' + e.hint
+        const opts = one ? [] : extOpts(e);
+        sel.innerHTML = '<option value="">Нет</option>' + opts.map((x, k) => `<option value="s${k}">${esc(x[0])} — ${STEP[k]}</option>`).join('');
+        sel.value = opts[+String(keep).slice(1)] ? keep : '';
+        sel.disabled = !opts.length;
+        const c = extChosen(e), k = c ? opts.indexOf(c) : 0, x = c || opts[0];
+        info.textContent = one ? 'Для сети 380 В.' : x ? (c ? '✓ ' : '') + x[0] + (x[1] ? ' (арт. ' + x[1] + ')' : '') + ' — ' + e.hint
+            + (k > 0 ? '. Номинал выше расчётного (' + opts[0][0] + ') — допустимо, если расчётного нет в наличии' + (e.by === 'A' ? ': ток с запасом' + (/^(acl|ocl)$/.test(e.id) ? ', индуктивность немного ниже — эффект чуть слабее' : '') : ': резистор — не ниже Rмин выбранного прерывателя и ПЧ') + '.' : '')
           : e.id === 'dbm' ? 'Для мощности свыше 300 кВт — несколько прерывателей, по запросу.' : 'Нет подходящего номинала в каталоге — по запросу.';
       });
     }
     function chosenExt() {
       if (val('net') === '2S') return [];
-      return EXT.filter(e => val('ext_' + e.id) === '1').map(e => ({ e, p: extPick(e) })).filter(x => x.p);
+      return EXT.map(e => ({ e, p: extChosen(e) })).filter(x => x.p);
     }
 
     /* ---------- маркировка и расшифровка ---------- */
