@@ -55,7 +55,7 @@ const norm = s => s.replace(/[\s ]+/g, '').replace(/[«»"“”]/g, '').toLowe
   const p2 = await ctx.newPage(); log(p2);
   await p2.goto('http://local.build/');
   for (const s of ['assets/vendor/pdf-lib.min.js', 'assets/vendor/fontkit.umd.min.js', 'tkpfonts.js', 'pdfscrub.js', 'tools/nv/card_gen.js']) await p2.addScriptTag({ url: s });
-  const b64 = await p2.evaluate(([c, q]) => window.buildCard(c, q), [body.toString('base64'), { title: meta.title || '', ref: meta.ref || 'assets/docs_nv/TCP_ESQ_F790.pdf' }]);
+  const b64 = await p2.evaluate(([c, q]) => window.buildCard(c, q), [body.toString('base64'), { title: meta.title || '', ref: meta.ref || 'assets/docs_nv/TCP_ESQ_F790.pdf', cover: meta.cover || 'tools/nv/cards/cover.pdf' }]);
   const out = path.join(ROOT, meta.out);
   fs.writeFileSync(out, Buffer.from(b64, 'base64'));
   try { execFileSync('python3', [path.join(__dirname, 'pdf_palette.py'), out], { stdio: 'inherit' }); }   // снимки экрана — в палитру

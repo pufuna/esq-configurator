@@ -15,8 +15,8 @@ body { font-family: 'Inter', sans-serif; font-weight: 300; font-size: 8.8pt; lin
 
 /* обложка: поверх листа-образца (логотип, линия, дуга остаются от образца) */
 .cover { position: relative; width: 419.53pt; height: 595.28pt; break-after: page; }
-.cover .ttl { position: absolute; left: 42pt; right: 30pt; bottom: 128pt; font-weight: 800; font-size: 23pt; line-height: 27pt; color: #125e73; text-transform: uppercase; }
-.cover .sub { position: absolute; left: 42pt; top: 478pt; font-weight: 300; font-size: 25pt; line-height: 29pt; color: #125e73; }
+.cover .ttl { position: absolute; left: 42pt; right: 30pt; bottom: 136.3pt; letter-spacing: .4pt; font-weight: 800; font-size: 23pt; line-height: 27pt; color: #125e73; text-transform: uppercase; }
+.cover .sub { position: absolute; left: 42pt; top: 481.7pt; font-weight: 300; font-size: 25pt; line-height: 29pt; color: #125e73; }
 .cover .pic { position: absolute; left: 80pt; top: 222pt; width: 265pt; height: 142pt; display: flex; align-items: center; justify-content: center; }
 .cover .pic img { max-width: 100%; max-height: 100%; }
 
@@ -26,7 +26,8 @@ body { font-family: 'Inter', sans-serif; font-weight: 300; font-size: 8.8pt; lin
 .toc a { display: flex; align-items: baseline; color: inherit; text-decoration: none; font-size: 9.5pt; margin: 0 0 9.6pt; }
 .toc a.l1 { font-weight: 600; }
 .toc a.l2 { padding-left: 8pt; }
-.toc a .d { flex: 1; border-bottom: 1.3pt dotted #000; margin: 0 2pt 2.4pt 4pt; }
+.toc a .d { flex: 1; overflow: hidden; white-space: nowrap; direction: rtl; margin: 0 1.5pt 0 3pt; letter-spacing: 2.6pt; }   /* точки-отточие, как в образце */
+.toc a .d::after { content: ' . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .'; }
 .toc.compact a { font-size: 8.8pt; margin-bottom: 5.2pt; }
 .toc.compact h1 { margin-bottom: 12pt; }
 .toc a .n { min-width: 8pt; text-align: right; }

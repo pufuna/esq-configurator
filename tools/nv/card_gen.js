@@ -1,29 +1,23 @@
 /* Инструкция платы расширения в оформлении образца (лист 1 — обложка, листы 2/3 — подвал чётного/нечётного листа).
-   Выполняется в браузере (tools/nv/build_card.js): window.buildCard(contentB64, { title, ref }) → base64 готового PDF.
-   Обложка: с листа 1 образца убираются его рисунок, заголовок и подзаголовок, сверху — первый лист свёрстанного текста.
+   Выполняется в браузере (tools/nv/build_card.js): window.buildCard(contentB64, { title, ref, cover }) → base64 готового PDF.
+   Обложка: заготовка cover (лист 1 образца без рисунка, заголовка и подзаголовка), сверху — первый лист свёрстанного текста.
    Остальные листы: свёрстанная страница + подвал образца (линия, ELCOM STANDARD OF QUALITY, логотип), номер листа — Inter Light. */
 (function () {
   'use strict';
   window.buildCard = async function (contentB64, o) {
-    const { PDFDocument, PDFName, PDFArray, rgb } = PDFLib;
+    const { PDFDocument, rgb } = PDFLib;
     const get = u => fetch(u).then(r => { if (!r.ok) throw new Error('нет файла ' + u); return r.arrayBuffer(); });
-    const [refBuf, F] = await Promise.all([get(o.ref), window.TkpFonts.load()]);
-    const ref = await PDFDocument.load(refBuf);
+    const [refBuf, coverBuf, F] = await Promise.all([get(o.ref), get(o.cover), window.TkpFonts.load()]);
+    const ref = await PDFDocument.load(refBuf), cover = await PDFDocument.load(coverBuf);
     const content = await PDFDocument.load(Uint8Array.from(atob(contentB64), c => c.charCodeAt(0)));
     const doc = await PDFDocument.create();
     await window.TkpFonts.attach(F, doc);
     const W = ref.getPage(0).getWidth(), H = ref.getPage(0).getHeight();
     const INK = rgb(.137255, .121569, .12549);
 
-    /* обложка */
-    const [cv] = await doc.copyPages(ref, [0]);
-    const c0 = cv.node.get(PDFName.of('Contents'));
-    if (c0 instanceof PDFArray) cv.node.set(PDFName.of('Contents'), doc.context.obj(c0.asArray().slice()));
-    doc.addPage(cv); cv.node.normalize();
-    const arr = cv.node.Contents(), n = v => +v.toFixed(2);
-    const zones = [[70, 220, 352, 368], [30, 398, 404, 466], [30, 476, 282, 552]];    // рисунок, заголовок, подзаголовок образца (сверху листа)
-    let op = 'q\n'; for (const [x0, y0, x1, y1] of zones) op += `0 0 ${n(W)} ${n(H)} re ${n(x0)} ${n(H - y1)} ${n(x1 - x0)} ${n(y1 - y0)} re W* n\n`;
-    arr.insert(0, doc.context.register(doc.context.stream(op))); arr.push(doc.context.register(doc.context.stream('\nQ\n')));
+    /* обложка: заготовка tools/nv/cards/cover.pdf (лист 1 образца без рисунка и заголовков, make_cover.py) */
+    const [cv] = await doc.copyPages(cover, [0]);
+    doc.addPage(cv);
 
     const emb = await doc.embedPdf(content, content.getPageIndices());
     cv.drawPage(emb[0], { x: 0, y: 0, width: W, height: H });
