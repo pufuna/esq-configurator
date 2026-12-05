@@ -6,11 +6,20 @@
    Источники: ZIP из assets/nv/3d (tools/nv/build_3d.py) и файлы облака ESQ (ESQ-770, F 790) — скачиваются в кэш.
    Ориентация: ось, длина которой ближе всего к высоте корпуса по каталогу, становится вертикальной, ближайшая к ширине — шириной;
    Где у корпуса верх, по габаритам не понять: FLIP — перевернуть (верх ↔ низ), ROT — доворот вокруг вертикали (градусы),
-   если лицевая сторона смотрит не на зрителя. Заполнены по просмотру всех корпусов (контактный лист). */
+   если лицевая сторона смотрит не на зрителя, TURN — прочие повороты. Заполнены по просмотру всех корпусов (контактный лист)
+   и сверены с фото и габаритными рисунками каталога. Упаковка из STEP убирается (PACKING), окраска — по фото (PAINT).
+   DUMP=папка — вместо GLB выгрузить список деталей (имя, цвет, габарит) для разбора. */
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..', '..');
 global.window = {}; require(path.join(ROOT, 'nv_data.js')); const NV = window.NV;
 const FLIP = new Set([
+  'ESQ-230_2S_0.4-2.2kW_4T_0.75-4kW',
+  'ESQ-230_2S_4kW_4T_5.5-7.5kW',
+  'ESQ-230_2S_5.5kW_4T_11-15kW',
+  'ESQ-770-2S-0.7-2.2kW',
+  'ESQ-770-4t-0.7-4kw',
+  'ESQ-GS7_400-450kW',
+  'ESQ-GS7_500-630kW',
   'ESQ_F190s_2S_0.4-0.75kW_4T_0.4-2.2kW',
   'ESQ_F190s_2S_1.5-4kW_4T_4-7.5kW',
   'ESQ_F770_IP54_4T_0.75-5.5kW',
@@ -24,6 +33,9 @@ const FLIP = new Set([
   'ESQ_F770_IP54_4T_75-110kW',
 ]);
 const ROT = {
+  'ESQ-230_2S_0.4-2.2kW_4T_0.75-4kW': 180,
+  'ESQ-230_2S_4kW_4T_5.5-7.5kW': 180,
+  'ESQ-230_2S_5.5kW_4T_11-15kW': 180,
   'ESQ-770-2S-0.7-2.2kW': 180,
   'ESQ-770-4t-0.7-4kw': 180,
   'ESQ-GS9_132-185kW': 180,
@@ -55,12 +67,54 @@ const ROT = {
 };
 // TURN — дополнительные повороты уже в осях сцены (X вправо, Y вверх, Z к зрителю), по порядку: [['x', 90], ...]
 const TURN = {
-  'ESQ-230_2S_0.4-2.2kW_4T_0.75-4kW': [['x', 90]],
-  'ESQ-230_2S_4kW_4T_5.5-7.5kW': [['x', 90]],
-  'ESQ-230_2S_5.5kW_4T_11-15kW': [['x', 90]],
   'ESQ-GS9_200-400kW': [['y', -90], ['z', 90], ['y', 180]],
   'ESQ-GS9_450-630kW': [['y', -90], ['z', 90], ['y', 180]],
 };
+/* Окраска под реальный вид (по фото изделий в каталоге). В STEP у большинства деталей цвета нет или он условный серый.
+   base — корпус; keys — мелкие детали на лицевой стороне (пульт); panel — лицевая панель (GS9);
+   map — замена условных цветов САПР (ключ — цвет с точностью 0,01); all — перекрашивать и цветные детали корпуса. */
+const PAINT = [
+  [/^ESQ-230/, { base: '#c3c7ca', keys: '#2a2d30', map: { '0.44,0.51,0.59': '#c3c7ca' } }],
+  [/^ESQ-770-(2S|4t)-0\.7/, { base: '#2f3236' }],
+  [/^ESQ-770/, { base: '#43484d', keys: '#1d2023' }],
+  [/^ESQ_F790/, { base: '#6d757d', keys: '#1d2023' }],
+  [/^ESQ_F770_IP54/, { base: '#cfd2ce' }],
+  [/^ESQ-GS7/, { base: '#464b51', all: true, buttons: '#e8892b', lcd: '#2c5a9e', face: '#1e2226',
+    map: { '0.00,0.13,0.13': '#1e2226', '0.32,0.03,0.13': '#2c5a9e', '0.32,0.13,0.03': '#1e2226' } }],
+  [/^ESQ-GS9_/, { base: '#26292c', panel: '#d9cdae', keys: '#80868b' }],
+];
+const PACKING = /-HC-\d/;                                       // упаковка (пенопластовые вкладыши) — не показывать
+const lin = h => [1, 3, 5].map(i => { const v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+const isGray = c => !c || (Math.abs(c[0] - c[1]) < 0.03 && Math.abs(c[1] - c[2]) < 0.03 && c[0] > 0.5 && c[0] < 0.75);
+function paint(name, meshes, M) {
+  const rule = (PAINT.find(([re]) => re.test(name)) || [])[1]; if (!rule) return;
+  const o = v => [0, 1, 2].map(r => (M[r] * v[0] + M[4 + r] * v[1] + M[8 + r] * v[2]) * 1000);
+  const box = meshes.map(m => { const p = m.attributes.position.array, a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
+    for (let j = 0; j < p.length; j += 3) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p[j + k]); b[k] = Math.max(b[k], p[j + k]); }
+    const c1 = o(a), c2 = o(b); return { mn: c1.map((v, k) => Math.min(v, c2[k])), mx: c1.map((v, k) => Math.max(v, c2[k])) }; });
+  const lo = [0, 1, 2].map(k => Math.min(...box.map(b => b.mn[k]))), hi = [0, 1, 2].map(k => Math.max(...box.map(b => b.mx[k])));
+  const S = hi.map((v, k) => v - lo[k]), sz = b => b.mx.map((v, k) => v - b.mn[k]);
+  let panel = -1;
+  if (rule.panel) {                                             // лицевая панель: самая подробная деталь спереди, уже корпуса
+    let best = 0;
+    meshes.forEach((m, i) => { const b = box[i], d = sz(b);
+      if (b.mx[2] > hi[2] - 0.05 * S[2] && b.mn[2] > lo[2] + 0.4 * S[2] && d[0] < 0.95 * S[0] && d[1] < 0.9 * S[1] && d[0] > 0.3 * S[0] && m.index.array.length > best) { best = m.index.array.length; panel = i; } });
+  }
+  meshes.forEach((m, i) => {
+    const b = box[i], d = sz(b), key = m.color ? m.color.map(x => x.toFixed(2)).join(',') : '';
+    if (rule.map && rule.map[key]) { m.color = lin(rule.map[key]); return; }
+    const tri = m.index.array.length / 3;                        // пульт GS7: кнопки, дисплей, лицевая плата пульта
+    if (rule.buttons && tri >= 100 && tri <= 130 && d[0] < 20 && d[1] < 20) { m.color = lin(rule.buttons); return; }
+    if (rule.lcd && tri >= 600 && tri <= 700 && d[0] < 120 && d[1] < 120) { m.color = lin(rule.lcd); return; }
+    if (rule.face && tri >= 2300 && tri <= 3400 && d[0] < 130 && d[1] < 130) { m.color = lin(rule.face); return; }
+    if (i === panel) { m.color = lin(rule.panel); return; }
+    if (panel >= 0 && rule.keys) {                               // пульт на панели GS9
+      const P = box[panel];
+      if (b.mn[2] > P.mn[2] + 0.5 * (P.mx[2] - P.mn[2]) && b.mn[0] >= P.mn[0] - 1 && b.mx[0] <= P.mx[0] + 1 && b.mn[1] >= P.mn[1] - 1 && b.mx[1] <= P.mx[1] + 1) { m.color = lin(rule.keys); return; }
+    } else if (rule.keys && b.mn[2] > hi[2] - 0.12 * S[2] && d[0] < 0.45 * S[0] && d[1] < 0.4 * S[1] && isGray(m.color)) { m.color = lin(rule.keys); return; }
+    if (isGray(m.color) || rule.all && !(rule.map && rule.map[key]) && d[0] > 0.3 * S[0] && d[1] > 0.3 * S[1]) m.color = lin(rule.base);
+  });
+}
 const cache = process.argv[2] || path.join(os.tmpdir(), 'step_cache'), only = process.argv.slice(3);
 const OUT = path.join(ROOT, 'assets', 'nv', '3d', 'view');
 fs.mkdirSync(cache, { recursive: true }); fs.mkdirSync(OUT, { recursive: true });
@@ -157,11 +211,22 @@ function orient(ext, dims, name) {
     }
     if (tmp) fs.rmSync(tmp, { recursive: true });
     if (!r.success) { console.log('НЕ ПРОЧИТАН', name); continue; }
+    r.meshes = r.meshes.filter(m => !PACKING.test(m.name || ''));
     const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; let tri = 0;
     for (const m of r.meshes) { const p = m.attributes.position.array; tri += m.index.array.length / 3;
       for (let i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], p[i + k]); mx[k] = Math.max(mx[k], p[i + k]); } }
     const ext = mx.map((v, k) => v - mn[k]);
-    const raw = path.join(os.tmpdir(), name + '.raw.glb'); fs.writeFileSync(raw, glb(r.meshes, orient(ext, job.dims, name)));
+    if (process.env.DUMP) {                                      // разбор деталей: имя, цвет, габарит, треугольники
+      const parts = r.meshes.map((m, i) => { const p = m.attributes.position.array, a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
+        for (let j = 0; j < p.length; j += 3) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p[j + k]); b[k] = Math.max(b[k], p[j + k]); }
+        const M = orient(ext, job.dims, name), o = v => [0, 1, 2].map(r => (M[r] * v[0] + M[4 + r] * v[1] + M[8 + r] * v[2]) * 1000);
+        const c1 = o(a), c2 = o(b), omin = c1.map((v, k) => Math.round(Math.min(v, c2[k]))), omax = c1.map((v, k) => Math.round(Math.max(v, c2[k])));
+        return { i, name: m.name, color: m.color, tri: m.index.array.length / 3, min: a.map(Math.round), max: b.map(Math.round), omin, omax }; });
+      fs.mkdirSync(process.env.DUMP, { recursive: true });
+      fs.writeFileSync(path.join(process.env.DUMP, name + '.json'), JSON.stringify({ ext, min: mn, max: mx, parts }, null, 1));
+      console.log(name, r.meshes.length, 'деталей'); continue;
+    }
+    const raw = path.join(os.tmpdir(), name + '.raw.glb'); const M = orient(ext, job.dims, name); paint(name, r.meshes, M); fs.writeFileSync(raw, glb(r.meshes, M));
     execFileSync('node', [gltfpack, '-i', raw, '-o', out, '-cc', '-vp', '16', '-kn', '-si', '0.25'], { stdio: 'ignore' });
     fs.unlinkSync(raw); fs.chmodSync(out, 0o644);
     console.log(name, 'габариты STEP', ext.map(Math.round).join('×'), 'каталог', (job.dims || []).join('×'), tri, 'треуг.', Math.round(fs.statSync(out).size / 1024) + ' КБ', ((Date.now() - t0) / 1000).toFixed(0) + ' с');
