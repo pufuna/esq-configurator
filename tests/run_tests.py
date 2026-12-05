@@ -327,12 +327,22 @@ async def main():
                 await page.wait_for_function("(()=>{const b=document.querySelector('.v3d-back');return b&&!b.hidden&&(b.dataset.ready||!document.getElementById('v3dMsg').textContent.startsWith('Загрузка'))})()", timeout=90000)
                 v = await page.evaluate("({sub:document.getElementById('v3dSub').textContent,dl:document.getElementById('v3dDl').href,msg:document.getElementById('v3dMsg').hidden?'':document.getElementById('v3dMsg').textContent})")
                 check(mark in v['sub'] and '15-18_5kw.stp' in v['dl'], f"НВ ПЧ: окно 3D — {v['sub']}, STEP выбранного корпуса" + (f" (WebGL недоступен: {v['msg']})" if v['msg'] else ''))
+                if not v['msg']:
+                    # снятие детали щелчком (центр окна — лицевая крышка), возврат; размерные линии Ш, В, Г
+                    st = await page.query_selector('#v3dStage canvas'); bb = await st.bounding_box()
+                    await page.mouse.click(bb['x'] + bb['width'] * 0.5, bb['y'] + bb['height'] * 0.5); await page.wait_for_timeout(300)
+                    took = await page.evaluate("!document.getElementById('v3dUndo').disabled")
+                    await page.click('#v3dUndo'); back = await page.evaluate("document.getElementById('v3dUndo').disabled")
+                    check(took and back, 'НВ ПЧ: окно 3D — деталь снимается щелчком и возвращается')
+                    await page.click('#v3dDims'); await page.wait_for_timeout(200)
+                    dims = await page.evaluate("[...document.querySelectorAll('.v3d-dim')].filter(e=>e.style.display!=='none').map(e=>e.textContent)")
+                    check(len(dims) == 3 and 'Ш 176 мм' in dims and 'В 295 мм' in dims, 'НВ ПЧ: окно 3D — габариты по документации: ' + ', '.join(dims))
                 await page.keyboard.press('Escape')
                 check(await page.evaluate("document.querySelector('.v3d-back').hidden"), 'НВ ПЧ: окно 3D закрывается по Esc')
                 # у каждого корпуса есть файл предпросмотра (GLB), у ZIP-моделей — сам ZIP на сайте
                 miss = await page.evaluate("""(async()=>{const N=window.NV,u=new Set(),bad=[];
-                  for(const s in N.PCH)for(const v in N.PCH[s].variants)for(const m of N.PCH[s].variants[v].models){const r=N.model3d(s+':'+v,m);if(r){u.add(r.view);if(r.zip)u.add(r.url)}}
-                  for(const k in N.UPP)for(const m of N.UPP[k].models){const r=N.model3d(k,m);if(r){u.add(r.view);if(r.zip)u.add(r.url)}}
+                  for(const s in N.PCH)for(const v in N.PCH[s].variants)for(const m of N.PCH[s].variants[v].models){const r=N.model3d(s+':'+v,m);if(r){u.add(r.view);u.add(r.view.replace(".glb",".json"));if(r.zip)u.add(r.url)}}
+                  for(const k in N.UPP)for(const m of N.UPP[k].models){const r=N.model3d(k,m);if(r){u.add(r.view);u.add(r.view.replace(".glb",".json"));if(r.zip)u.add(r.url)}}
                   for(const x of u){const r=await fetch(x,{method:'HEAD'});if(!r.ok)bad.push(x)}return [u.size,bad]})()""")
                 check(miss[0] > 80 and not miss[1], f'НВ: 3D-модели и файлы предпросмотра на месте ({miss[0]} файлов)' + (f': нет {miss[1][:4]}' if miss[1] else ''))
 

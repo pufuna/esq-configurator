@@ -162,14 +162,22 @@
       box.innerHTML = `<div class="v3d card" role="dialog" aria-modal="true" aria-labelledby="v3dTitle">
         <div class="v3d-head"><div><h2 id="v3dTitle">3D-модель корпуса</h2><div class="lead" id="v3dSub"></div></div>
           <button type="button" class="v3d-x" aria-label="Закрыть" title="Закрыть (Esc)">×</button></div>
-        <div class="v3d-stage" id="v3dStage"><div class="v3d-msg" id="v3dMsg">Загрузка модели…</div></div>
-        <div class="v3d-foot"><span class="v3d-hint">Вращение — мышью или пальцем, масштаб — колесом мыши или двумя пальцами, сдвиг — правой кнопкой мыши.</span>
+        <div class="v3d-stage" id="v3dStage"><div class="v3d-msg" id="v3dMsg">Загрузка модели…</div>
+          <div class="v3d-tools" id="v3dTools" hidden>
+            <button type="button" class="v3d-tool" id="v3dDims" aria-pressed="false">Габариты</button>
+            <button type="button" class="v3d-tool" id="v3dUndo" disabled>Вернуть деталь</button>
+            <button type="button" class="v3d-tool" id="v3dAll" disabled>Вернуть все</button>
+          </div><div class="v3d-toast" id="v3dToast" hidden></div></div>
+        <div class="v3d-foot"><span class="v3d-hint">Вращение — мышью или пальцем, масштаб — колесом, сдвиг — правой кнопкой. Нажмите на крышку или другую деталь — она снимется, внутренности станут видны.</span>
           <div class="v3d-btns"><button type="button" class="btn btn-line" id="v3dReset">Исходный вид</button><a class="btn btn-primary" id="v3dDl">Скачать STEP</a></div></div>
       </div>`;
       document.body.appendChild(box);
       box.addEventListener('mousedown', e => { if (e.target === box) close(); });
       box.querySelector('.v3d-x').addEventListener('click', close);
       box.querySelector('#v3dReset').addEventListener('click', () => ctx && ctx.reset());
+      box.querySelector('#v3dDims').addEventListener('click', () => ctx && ctx.dims && ctx.dims());
+      box.querySelector('#v3dUndo').addEventListener('click', () => ctx && ctx.undo && ctx.undo());
+      box.querySelector('#v3dAll').addEventListener('click', () => ctx && ctx.all && ctx.all());
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) close(); });
     }
     function close() {
@@ -182,7 +190,9 @@
       box.querySelector('#v3dSub').textContent = d.title;
       dl.href = d.url; dl.textContent = 'Скачать STEP' + (d.zip ? ' (ZIP, ' : ' (') + d.mb + ' МБ)';
       if (d.zip) { dl.setAttribute('download', ''); dl.removeAttribute('target'); } else { dl.removeAttribute('download'); dl.target = '_blank'; dl.rel = 'noopener'; }
-      stage.querySelectorAll('canvas').forEach(c => c.remove()); msg.textContent = 'Загрузка модели…'; msg.hidden = false;
+      stage.querySelectorAll('canvas, .v3d-dim').forEach(c => c.remove()); msg.textContent = 'Загрузка модели…'; msg.hidden = false;
+      const tools = box.querySelector('#v3dTools'), bDims = box.querySelector('#v3dDims'), bUndo = box.querySelector('#v3dUndo'), bAll = box.querySelector('#v3dAll'), toast = box.querySelector('#v3dToast');
+      tools.hidden = true; toast.hidden = true; bDims.setAttribute('aria-pressed', 'false'); bUndo.disabled = bAll.disabled = true;
       box.hidden = false; document.documentElement.classList.add('v3d-lock'); box.querySelector('.v3d-x').focus();
       const my = {}; if (ctx) ctx.stop(); ctx = my;
       try {
@@ -197,11 +207,12 @@
         const l2 = new T.DirectionalLight(0xffffff, 0.8); l2.position.set(-3, 1, -2); sc.add(l2);
         const cam = new T.PerspectiveCamera(30, W() / H(), 0.001, 100);
         const ctl = new T.OrbitControls(cam, ren.domElement); ctl.enableDamping = true; ctl.dampingFactor = 0.12;
-        let raf = 0, home = null;
-        const loop = () => { raf = requestAnimationFrame(loop); ctl.update(); ren.render(sc, cam); };
+        let raf = 0, home = null, labels = [];
+        const loop = () => { raf = requestAnimationFrame(loop); ctl.update(); ren.render(sc, cam);
+          for (const [el, p] of labels) { const v = p.clone().project(cam); el.style.left = ((v.x + 1) / 2 * W()) + 'px'; el.style.top = ((1 - v.y) / 2 * H()) + 'px'; el.hidden = v.z > 1; } };
         const fit = () => { ren.setSize(W(), H()); cam.aspect = W() / H(); cam.updateProjectionMatrix(); };
         const ro = new ResizeObserver(fit); ro.observe(stage);
-        my.stop = () => { cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); ren.dispose(); ren.forceContextLoss && ren.forceContextLoss(); ren.domElement.remove(); };
+        my.stop = () => { clearTimeout(my.tt); cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); ren.dispose(); ren.forceContextLoss && ren.forceContextLoss(); ren.domElement.remove(); };
         my.reset = () => { if (!home) return; cam.position.copy(home[0]); ctl.target.copy(home[1]); ctl.update(); };
         loop();
         const g = await new Promise((ok, fail) => new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder).load(d.view, ok, undefined, fail));
@@ -212,10 +223,61 @@
         sc.add(o);
         const bb = new T.Box3().setFromObject(o), c = bb.getCenter(new T.Vector3()), sz = bb.getSize(new T.Vector3()), r = sz.length() / 2;
         o.position.sub(c);
-        const dist = r / Math.sin(cam.fov * Math.PI / 360) * 1.05;
+        const dist = r / Math.sin(cam.fov * Math.PI / 360) * 1.15;
         home = [new T.Vector3(0.55, 0.38, 1).normalize().multiplyScalar(dist), new T.Vector3(0, 0, 0)];
         cam.near = dist / 100; cam.far = dist * 10; cam.updateProjectionMatrix();
         ctl.minDistance = r * 0.3; ctl.maxDistance = dist * 4; my.reset();
+        /* снятие деталей: крупные детали в GLB — именованные узлы (tools/nv/build_3d_view.js); «Пульт…» — части одного пульта
+           (GLTFLoader убирает из имён «:» и пробелы: «Пульт:3» → «Пульт3») */
+        const groups = new Map(), meshes = [], removed = [];
+        o.traverse(n => { if (/^(Деталь|Пульт)/.test(n.name)) { const k = /^Пульт/.test(n.name) ? 'Пульт' : n.name; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(n); } if (n.isMesh) meshes.push(n); });
+        const vis = m => { for (let n = m; n; n = n.parent) if (!n.visible) return false; return true; };
+        const keyOf = m => { for (let n = m; n && n !== o; n = n.parent) if (n.name && groups.has(/^Пульт/.test(n.name) ? 'Пульт' : n.name)) return /^Пульт/.test(n.name) ? 'Пульт' : n.name; return null; };
+        const ray = new T.Raycaster(), pt = new T.Vector2();
+        const pick = e => { const r = ren.domElement.getBoundingClientRect(); pt.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
+          ray.setFromCamera(pt, cam); const h = ray.intersectObjects(meshes.filter(vis), false)[0]; return h ? h.object : null; };
+        const say = t => { toast.textContent = t; toast.hidden = false; clearTimeout(my.tt); my.tt = setTimeout(() => { toast.hidden = true; }, 2200); };
+        const sync = () => { bUndo.disabled = bAll.disabled = !removed.length; box.dataset.removed = removed.join('|'); };
+        let lit = null;
+        const light = k => { if (k === lit) return; const set = (key, v) => key && groups.get(key).forEach(n => n.traverse(m => { if (m.isMesh) m.material.emissive.setHex(v); }));
+          set(lit, 0x000000); set(k, 0x1f6b70); lit = k; ren.domElement.style.cursor = k ? 'pointer' : ''; };
+        let down = null;
+        ren.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY, e.button]; });
+        ren.domElement.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') return; const m = pick(e); light(m && keyOf(m)); });
+        ren.domElement.addEventListener('pointerleave', () => light(null));
+        ren.domElement.addEventListener('pointerup', e => {
+          if (!down || down[2] !== 0 || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+          const m = pick(e); if (!m) return; const k = keyOf(m);
+          if (!k) { say('Эта мелкая деталь не снимается'); return; }
+          light(null); groups.get(k).forEach(n => { n.visible = false; }); removed.push(k); sync();
+        });
+        my.undo = () => { const k = removed.pop(); if (k) groups.get(k).forEach(n => { n.visible = true; }); sync(); };
+        my.all = () => { while (removed.length) my.undo(); };
+        /* габариты: корпус модели и размеры по документации (JSON рядом с GLB) — размерные линии Ш, В, Г */
+        const meta = await fetch(d.view.replace(/\.glb$/, '.json')).then(r => r.ok ? r.json() : null).catch(() => null);
+        if (ctx !== my) return;
+        const dimGrp = new T.Group(); dimGrp.visible = false; sc.add(dimGrp);
+        if (meta && meta.body) {
+          const [a, b] = meta.body.map(v => new T.Vector3(...v).sub(c)), off = r * 0.08, tk = r * 0.03, mat = new T.LineBasicMaterial({ color: 0xe8711a, depthTest: false });
+          const val = k => Math.round((meta.doc || meta.model)[k] * 10) / 10;
+          const dim = (p, q, n, txt) => {          // линия p→q с выносными засечками по направлению n
+            const pts = [p.clone().addScaledVector(n, tk), p.clone().addScaledVector(n, -tk), p, q, q.clone().addScaledVector(n, tk), q.clone().addScaledVector(n, -tk)];
+            const gm = new T.BufferGeometry().setFromPoints(pts); gm.setIndex([0, 1, 2, 3, 4, 5]);
+            const ln = new T.LineSegments(gm, mat); ln.renderOrder = 10; dimGrp.add(ln);
+            const el = document.createElement('div'); el.className = 'v3d-dim'; el.textContent = txt; el.hidden = true; stage.appendChild(el);
+            labels.push([el, p.clone().add(q).multiplyScalar(0.5)]);
+          };
+          dim(new T.Vector3(a.x, a.y - off, b.z + off), new T.Vector3(b.x, a.y - off, b.z + off), new T.Vector3(0, 1, 0), 'Ш ' + String(val(0)).replace('.', ',') + ' мм');
+          dim(new T.Vector3(a.x - off, a.y, b.z), new T.Vector3(a.x - off, b.y, b.z), new T.Vector3(1, 0, 0), 'В ' + String(val(1)).replace('.', ',') + ' мм');
+          dim(new T.Vector3(b.x + off, a.y - off, a.z), new T.Vector3(b.x + off, a.y - off, b.z), new T.Vector3(0, 1, 0), 'Г ' + String(val(2)).replace('.', ',') + ' мм');
+          const lab = labels.slice();
+          my.dims = () => { dimGrp.visible = !dimGrp.visible; bDims.setAttribute('aria-pressed', String(dimGrp.visible));
+            if (dimGrp.visible && !meta.doc) say('Размеры по 3D-модели: в каталоге для этой мощности указан другой корпус');
+            lab.forEach(x => { x[0].style.display = dimGrp.visible ? '' : 'none'; }); };
+          lab.forEach(x => { x[0].style.display = 'none'; });
+          bDims.hidden = false;
+        } else bDims.hidden = true;
+        tools.hidden = false;
         msg.hidden = true; box.dataset.ready = '1';
       } catch (err) {
         if (ctx !== my) return;
