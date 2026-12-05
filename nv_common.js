@@ -138,6 +138,15 @@
   /* дополнительные документы (платы, опции, файлы для ПЛК) — компактный список ссылок, подпись переносится */
   window.nvDocItem = (file, label) => `<a class="doc-link" href="assets/docs_nv/${esc(file)}" download><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${esc(label)}</span></a>`;
 
+  /* 3D-модель корпуса (STEP) с облака ESQ — строкой в списке документов; r — NV.model3d(…) или null */
+  window.nv3dItem = r => {
+    const ico = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+    if (!r) return `<span class="doc-link doc-off">${ico}<span>3D-модель корпуса — по запросу</span></span>`;
+    const mb = String(r.mb).replace('.', ',');
+    const t = r.inner ? `3D-модели серии (архив STEP, ${mb} МБ) — для этой модели файл «${r.inner}»` : `3D-модель корпуса (STEP, ${mb} МБ)`;
+    return `<a class="doc-link" href="${esc(r.url)}" target="_blank" rel="noopener" title="Файл на облаке ESQ">${ico}<span>${esc(t)}</span></a>`;
+  };
+
   document.addEventListener('DOMContentLoaded', () => {
     /* боковая колонка «Итог + Документация» прилипает к верху экрана; если она выше экрана — к низу, чтобы её конец был виден */
     const side = document.querySelector('.side-col');

@@ -199,6 +199,8 @@ select:disabled,input[readonly]{background-color:var(--teal-ll);color:#3c4a4d;cu
 .doc-link{display:flex;align-items:flex-start;gap:8px;color:var(--teal);font-size:13.5px;line-height:1.3;text-decoration:none;padding:5px 4px;border-radius:8px}
 .doc-link:hover{background:var(--teal-l)}
 .doc-link svg{flex:0 0 auto;margin-top:1px}
+.doc-link.doc-off{color:var(--muted);cursor:default}
+.doc-link.doc-off:hover{background:none}
 
 /* ---------- НВ: фото изделия, рисунки, опции ---------- */
 .hero .photo.nv{height:270px;margin-bottom:14px;object-fit:contain}
