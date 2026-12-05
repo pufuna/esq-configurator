@@ -148,9 +148,9 @@
      (энкодер или входы/выходы) + одна плата группы B (протокол связи); в ESQ F 770 (IP54) платы ставятся на любую мощность. */
   const CARDS = {
     '770': [
-      { id: 'tcp', group: 'proto', proto: 'Modbus TCP/IP', art: '08.06.05.001144', name: 'Карта протокола Modbus TCP/IP и +24 В SD6-TCP01A', min: 5.5, minPro: .75, slot: 1 },
-      { id: 'dp', group: 'proto', proto: 'Profibus DP', art: '08.06.05.001193', name: 'Карта протокола Profibus SD6-DP02', min: 5.5, minPro: .75, slot: 1 },
-      { id: 'pn', group: 'proto', proto: 'Profinet', art: '08.06.05.001180', name: 'Карта протокола Profinet PN01A', min: 5.5, minPro: .75, slot: 1 },
+      { id: 'tcp', group: 'proto', proto: 'Modbus TCP/IP', art: '08.06.05.001144', name: 'Плата протокола Modbus TCP/IP и +24 В SD6-TCP01A', min: 5.5, minPro: .75, slot: 1 },
+      { id: 'dp', group: 'proto', proto: 'Profibus DP', art: '08.06.05.001193', name: 'Плата протокола Profibus SD6-DP02', min: 5.5, minPro: .75, slot: 1 },
+      { id: 'pn', group: 'proto', proto: 'Profinet', art: '08.06.05.001180', name: 'Плата протокола Profinet PN01A', min: 5.5, minPro: .75, slot: 1 },
       { id: 'pgcan', group: 'enc', art: '08.06.05.001199', name: 'Плата энкодера + CAN SD6-PGCAN01C', min: 5.5, minPro: .75, slot: 1 },
       { id: 'pg03', group: 'enc', art: '', name: 'Плата энкодера + выход повторения импульсов 1:1 SD6-PG03A', min: 5.5, minPro: .75, slot: 1 },
       { id: 'pgptc', group: 'enc', art: '08.06.05.001200', name: 'Плата энкодера + PTC SD6-PG02B', min: 5.5, minPro: .75, slot: 1 },
@@ -162,12 +162,12 @@
       { id: 'plate', group: 'plate', art: '08.06.05.001225', name: 'Переходная пластина для подключения силового кабеля к ESQ-770 200–250 кВт', min: 200, max: 250, slot: 0 }
     ],
     '790': [
-      { id: 'tcp', group: 'proto', proto: 'Modbus TCP/IP', art: '08.06.05.001185', name: 'Карта протокола Modbus TCP TCP02 для ESQ F 790', min: 0, slot: 1 },
-      { id: 'dp', group: 'proto', proto: 'Profibus DP', art: '08.06.05.001191', name: 'Карта протокола Profibus DP-PR05 для ESQ F 790', min: 0, slot: 1 },
-      { id: 'pn', group: 'proto', proto: 'Profinet', art: '08.06.05.001190', name: 'Карта протокола ProfiNet EN-PN03 для ESQ F 790', min: 3.7, slot: 1 },
-      { id: 'cat', group: 'proto', proto: 'EtherCAT', art: '08.06.05.001189', name: 'Карта протокола EtherCAT CAT3 для ESQ F 790', min: 3.7, slot: 1 },
-      { id: 'htl', group: 'enc', art: '08.06.05.001186', name: 'Карта энкодера HTL PG09 для ESQ F 790', min: 0, slot: 1 },
-      { id: 'ttl', group: 'enc', art: '08.06.05.001187', name: 'Карта энкодера TTL PG10 для ESQ F 790 (выход с открытым коллектором)', min: 0, slot: 1 },
+      { id: 'tcp', group: 'proto', proto: 'Modbus TCP/IP', art: '08.06.05.001185', name: 'Плата протокола Modbus TCP TCP02 для ESQ F 790', min: 0, slot: 1 },
+      { id: 'dp', group: 'proto', proto: 'Profibus DP', art: '08.06.05.001191', name: 'Плата протокола Profibus DP-PR05 для ESQ F 790', min: 0, slot: 1 },
+      { id: 'pn', group: 'proto', proto: 'Profinet', art: '08.06.05.001190', name: 'Плата протокола ProfiNet EN-PN03 для ESQ F 790', min: 3.7, slot: 1 },
+      { id: 'cat', group: 'proto', proto: 'EtherCAT', art: '08.06.05.001189', name: 'Плата протокола EtherCAT CAT3 для ESQ F 790', min: 3.7, slot: 1 },
+      { id: 'htl', group: 'enc', art: '08.06.05.001186', name: 'Плата энкодера HTL PG09 для ESQ F 790', min: 0, slot: 1 },
+      { id: 'ttl', group: 'enc', art: '08.06.05.001187', name: 'Плата энкодера TTL PG10 для ESQ F 790 (выход с открытым коллектором)', min: 0, slot: 1 },
       { id: 'ws8', group: 'io', art: '08.06.05.001218', name: 'Плата расширения релейных выходов EN-WS8 для ESQ F 790 (+2 реле)', min: 0, slot: 1 },
       { id: 'led16', group: 'pult', art: '08.06.05.001192', name: 'Пульт управления LED16-D для ESQ F 790 (с потенциометром)', min: 0, slot: 0 },
       { id: 'cable', group: 'mount', art: '08.06.05.001206', name: 'Кабель выносного пульта для ESQ F 790', min: 0, max: 45, maxEx: true, slot: 0 },   // «до 45 кВт» — 45 кВт уже с основанием (от 45),
