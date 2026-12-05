@@ -29,15 +29,15 @@
 <h1>3. Установка</h1>
 <h2>3.1 Установка одной платы TCP</h2>
 <ol>
-<li>Снимите пульт управления и крышку, как показано на рисунке 3 (рис. 1-1).</li>
-<li>Установите адаптерную плату в плату управления (кабель интерфейса направлен влево), закрепите стойки M3×8×11,5 на плате управления и зафиксируйте плату TCP на стойках винтами M3×8 (рис. 1-2).</li>
+<li>Снимите пульт управления и крышку, как показано на рисунке 3 слева.</li>
+<li>Установите адаптерную плату в плату управления (кабель интерфейса направлен влево), закрепите стойки M3×8×11,5 на плате управления и зафиксируйте плату TCP на стойках винтами M3×8 (рис. 3 справа).</li>
 <li>Соедините плату TCP и адаптерную плату гибким кабелем.</li>
 </ol>
 <div class="fig"><img src="img/tcp_inst1.png"><div class="cap">Рис. 3 Установка одной платы TCP</div></div>
 <h2>3.2 Установка двух плат: TCP + PG или IO</h2>
 <ol>
-<li>Снимите пульт управления и крышку (рис. 1-3).</li>
-<li>Закрепите стойки M3×8×11,5 на плате управления, затем установите плату расширения PG или IO в плату управления. Под верхний правый винт платы TCP установите пластиковую прокладку. Зафиксируйте плату TCP на стойках винтами M3×8 (рис. 1-4).</li>
+<li>Снимите пульт управления и крышку (рис. 4 слева).</li>
+<li>Закрепите стойки M3×8×11,5 на плате управления, затем установите плату расширения PG или IO в плату управления. Под верхний правый винт платы TCP установите пластиковую прокладку. Зафиксируйте плату TCP на стойках винтами M3×8 (рис. 4 справа).</li>
 <li>Соедините плату TCP и плату PG/IO гибким кабелем.</li>
 </ol>
 <div class="fig"><img src="img/tcp_inst2.png"><div class="cap">Рис. 4 Установка платы TCP вместе с платой PG или IO</div></div>
@@ -122,18 +122,18 @@
 <div class="tcap">Таблица д Адреса параметров, настроенные на плате TCP</div>
 <table>
 <thead><tr><th style="width:13%">Параметр</th><th>Наименование</th><th style="width:14%">Адрес EEPROM</th><th style="width:13%">Адрес ОЗУ</th><th style="width:8%">R/W</th></tr></thead>
-<tr><td class="c">F00.11</td><td>Установка предустановленной частоты</td><td class="c">0xF00B</td><td class="c">0x000B</td><td class="c">R/W</td></tr>
+<tr><td class="c">F00.11</td><td>Цифровое задание частоты</td><td class="c">0xF00B</td><td class="c">0x000B</td><td class="c">R/W</td></tr>
 <tr><td class="c">F00.12</td><td>Время разгона 1</td><td class="c">0xF00C</td><td class="c">0x000C</td><td class="c">R/W</td></tr>
-<tr><td class="c">F00.13</td><td>Время торможения 1</td><td class="c">0xF00D</td><td class="c">0x000D</td><td class="c">R/W</td></tr>
+<tr><td class="c">F00.13</td><td>Время замедления 1</td><td class="c">0xF00D</td><td class="c">0x000D</td><td class="c">R/W</td></tr>
 <tr><td class="c">F04.03</td><td>Частота V/F 1</td><td class="c">0xF403</td><td class="c">0x0403</td><td class="c">R/W</td></tr>
 <tr><td class="c">F04.04</td><td>Напряжение V/F 1</td><td class="c">0xF404</td><td class="c">0x0404</td><td class="c">R/W</td></tr>
 <tr><td class="c">F04.05</td><td>Частота V/F 2</td><td class="c">0xF405</td><td class="c">0x0405</td><td class="c">R/W</td></tr>
 <tr><td class="c">F04.06</td><td>Напряжение V/F 2</td><td class="c">0xF406</td><td class="c">0x0406</td><td class="c">R/W</td></tr>
 <tr><td class="c">F04.07</td><td>Частота V/F 3</td><td class="c">0xF407</td><td class="c">0x0407</td><td class="c">R/W</td></tr>
 <tr><td class="c">F04.08</td><td>Напряжение V/F 3</td><td class="c">0xF408</td><td class="c">0x0408</td><td class="c">R/W</td></tr>
-<tr><td class="c">F04.28</td><td>Настройка напряжения при разделенном V/F</td><td class="c">0xF41C</td><td class="c">0x041C</td><td class="c">R/W</td></tr>
-<tr><td class="c">F07.08</td><td>Температура IGBT</td><td class="c">0xF708</td><td class="c">0x0708</td><td class="c">R</td></tr>
-<tr><td class="c">F07.09</td><td>Температура вентилятора ПЧ</td><td class="c">0xF709</td><td class="c">0x0709</td><td class="c">R</td></tr>
+<tr><td class="c">F04.28</td><td>Задание напряжения при раздельном V/F</td><td class="c">0xF41C</td><td class="c">0x041C</td><td class="c">R/W</td></tr>
+<tr><td class="c">F07.08</td><td>Температура выпрямителя</td><td class="c">0xF708</td><td class="c">0x0708</td><td class="c">R</td></tr>
+<tr><td class="c">F07.09</td><td>Температура инвертора</td><td class="c">0xF709</td><td class="c">0x0709</td><td class="c">R</td></tr>
 <tr><td class="c">F07.11</td><td>Суммарное время работы</td><td class="c">0xF70B</td><td class="c">0x070B</td><td class="c">R</td></tr>
 <tr><td class="c">F07.15</td><td>Номинальная мощность ПЧ</td><td class="c">0xF70F</td><td class="c">0x070F</td><td class="c">R</td></tr>
 <tr><td class="c">F07.16</td><td>Номинальное напряжение ПЧ</td><td class="c">0xF710</td><td class="c">0x0710</td><td class="c">R</td></tr>
@@ -149,7 +149,7 @@
 <tr><td class="c">F07.26</td><td>Выходное напряжение при текущей ошибке</td><td class="c">0xF71A</td><td class="c">0x071A</td><td class="c">R</td></tr>
 <tr><td class="c">F07.27</td><td>Выходной ток при текущей ошибке</td><td class="c">0xF71B</td><td class="c">0x071B</td><td class="c">R</td></tr>
 <tr><td class="c">F07.28</td><td>Напряжение шины при текущей ошибке</td><td class="c">0xF71C</td><td class="c">0x071C</td><td class="c">R</td></tr>
-<tr><td class="c">F07.29</td><td>Температура вентилятора ПЧ при текущей ошибке</td><td class="c">0xF71D</td><td class="c">0x071D</td><td class="c">R</td></tr>
+<tr><td class="c">F07.29</td><td>Температура инвертора при текущей ошибке</td><td class="c">0xF71D</td><td class="c">0x071D</td><td class="c">R</td></tr>
 <tr><td class="c">F07.30</td><td>Состояние входных клемм при текущей ошибке</td><td class="c">0xF71E</td><td class="c">0x071E</td><td class="c">R</td></tr>
 <tr><td class="c">F07.31</td><td>Состояние выходных клемм при текущей ошибке</td><td class="c">0xF71F</td><td class="c">0x071F</td><td class="c">R</td></tr>
 <tr><td class="c">F07.32</td><td>Рабочая частота при предыдущей ошибке</td><td class="c">0xF720</td><td class="c">0x0720</td><td class="c">R</td></tr>
@@ -157,7 +157,7 @@
 <tr><td class="c">F07.34</td><td>Выходное напряжение при предыдущей ошибке</td><td class="c">0xF722</td><td class="c">0x0722</td><td class="c">R</td></tr>
 <tr><td class="c">F07.35</td><td>Выходной ток при предыдущей ошибке</td><td class="c">0xF723</td><td class="c">0x0723</td><td class="c">R</td></tr>
 <tr><td class="c">F07.36</td><td>Напряжение шины при предыдущей ошибке</td><td class="c">0xF724</td><td class="c">0x0724</td><td class="c">R</td></tr>
-<tr><td class="c">F07.37</td><td>Температура вентилятора ПЧ при предыдущей ошибке</td><td class="c">0xF725</td><td class="c">0x0725</td><td class="c">R</td></tr>
+<tr><td class="c">F07.37</td><td>Температура инвертора при предыдущей ошибке</td><td class="c">0xF725</td><td class="c">0x0725</td><td class="c">R</td></tr>
 <tr><td class="c">F07.38</td><td>Состояние входных клемм при предыдущей ошибке</td><td class="c">0xF726</td><td class="c">0x0726</td><td class="c">R</td></tr>
 <tr><td class="c">F07.39</td><td>Состояние выходных клемм при предыдущей ошибке</td><td class="c">0xF727</td><td class="c">0x0727</td><td class="c">R</td></tr>
 <tr><td class="c">F07.40</td><td>Рабочая частота при предпредыдущей ошибке</td><td class="c">0xF728</td><td class="c">0x0728</td><td class="c">R</td></tr>
@@ -165,7 +165,7 @@
 <tr><td class="c">F07.42</td><td>Выходное напряжение при предпредыдущей ошибке</td><td class="c">0xF72A</td><td class="c">0x072A</td><td class="c">R</td></tr>
 <tr><td class="c">F07.43</td><td>Выходной ток при предпредыдущей ошибке</td><td class="c">0xF72B</td><td class="c">0x072B</td><td class="c">R</td></tr>
 <tr><td class="c">F07.44</td><td>Напряжение шины при предпредыдущей ошибке</td><td class="c">0xF72C</td><td class="c">0x072C</td><td class="c">R</td></tr>
-<tr><td class="c">F07.45</td><td>Температура вентилятора ПЧ при предпредыдущей ошибке</td><td class="c">0xF72D</td><td class="c">0x072D</td><td class="c">R</td></tr>
+<tr><td class="c">F07.45</td><td>Температура инвертора при предпредыдущей ошибке</td><td class="c">0xF72D</td><td class="c">0x072D</td><td class="c">R</td></tr>
 <tr><td class="c">F07.46</td><td>Состояние входных клемм при предпредыдущей ошибке</td><td class="c">0xF72E</td><td class="c">0x072E</td><td class="c">R</td></tr>
 <tr><td class="c">F07.47</td><td>Состояние выходных клемм при предпредыдущей ошибке</td><td class="c">0xF72F</td><td class="c">0x072F</td><td class="c">R</td></tr>
 <tr><td class="c">F08.00</td><td>Время разгона 2</td><td class="c">0xF800</td><td class="c">0x0800</td><td class="c">R/W</td></tr>
@@ -174,26 +174,26 @@
 <tr><td class="c">F08.03</td><td>Время замедления 3</td><td class="c">0xF803</td><td class="c">0x0803</td><td class="c">R/W</td></tr>
 <tr><td class="c">F08.04</td><td>Время разгона 4</td><td class="c">0xF804</td><td class="c">0x0804</td><td class="c">R/W</td></tr>
 <tr><td class="c">F08.05</td><td>Время замедления 4</td><td class="c">0xF805</td><td class="c">0x0805</td><td class="c">R/W</td></tr>
-<tr><td class="c">F08.06</td><td>Частота толчка</td><td class="c">0xF806</td><td class="c">0x0806</td><td class="c">R/W</td></tr>
-<tr><td class="c">F08.07</td><td>Время разгона толчка</td><td class="c">0xF807</td><td class="c">0x0807</td><td class="c">R/W</td></tr>
-<tr><td class="c">F08.08</td><td>Время замедления толчка</td><td class="c">0xF808</td><td class="c">0x0808</td><td class="c">R/W</td></tr>
+<tr><td class="c">F08.06</td><td>Частота толчкового режима</td><td class="c">0xF806</td><td class="c">0x0806</td><td class="c">R/W</td></tr>
+<tr><td class="c">F08.07</td><td>Время разгона в толчковом режиме</td><td class="c">0xF807</td><td class="c">0x0807</td><td class="c">R/W</td></tr>
+<tr><td class="c">F08.08</td><td>Время замедления в толчковом режиме</td><td class="c">0xF808</td><td class="c">0x0808</td><td class="c">R/W</td></tr>
 <tr><td class="c">F09.01</td><td>Задание ПИД</td><td class="c">0xF901</td><td class="c">0x0901</td><td class="c">R/W</td></tr>
-<tr><td class="c">F09.04</td><td>Пропорциональный коэффициент</td><td class="c">0xF904</td><td class="c">0x0904</td><td class="c">R/W</td></tr>
-<tr><td class="c">F09.05</td><td>Интегральное время (I1)</td><td class="c">0xF905</td><td class="c">0x0905</td><td class="c">R/W</td></tr>
-<tr><td class="c">F09.06</td><td>Дифференциальное время (DI)</td><td class="c">0xF906</td><td class="c">0x0906</td><td class="c">R/W</td></tr>
-<tr><td class="c">F09.19</td><td>Частота засыпания PID</td><td class="c">0xF913</td><td class="c">0x0913</td><td class="c">R/W</td></tr>
-<tr><td class="c">F09.20</td><td>Время задержки засыпания PID</td><td class="c">0xF914</td><td class="c">0x0914</td><td class="c">R/W</td></tr>
-<tr><td class="c">F09.21</td><td>Порог пробуждения PID</td><td class="c">0xF915</td><td class="c">0x0915</td><td class="c">R/W</td></tr>
-<tr><td class="c">F09.22</td><td>Время задержки пробуждения PID</td><td class="c">0xF916</td><td class="c">0x0916</td><td class="c">R/W</td></tr>
-<tr><td class="c">F0A.04</td><td>Установочная длина</td><td class="c">0xFA04</td><td class="c">0x0A04</td><td class="c">R/W</td></tr>
+<tr><td class="c">F09.04</td><td>Пропорциональный коэффициент ПИД</td><td class="c">0xF904</td><td class="c">0x0904</td><td class="c">R/W</td></tr>
+<tr><td class="c">F09.05</td><td>Время интегрирования ПИД</td><td class="c">0xF905</td><td class="c">0x0905</td><td class="c">R/W</td></tr>
+<tr><td class="c">F09.06</td><td>Время дифференцирования ПИД</td><td class="c">0xF906</td><td class="c">0x0906</td><td class="c">R/W</td></tr>
+<tr><td class="c">F09.19</td><td>Частота перехода в спящий режим (ПИД)</td><td class="c">0xF913</td><td class="c">0x0913</td><td class="c">R/W</td></tr>
+<tr><td class="c">F09.20</td><td>Задержка перехода в спящий режим (ПИД)</td><td class="c">0xF914</td><td class="c">0x0914</td><td class="c">R/W</td></tr>
+<tr><td class="c">F09.21</td><td>Порог выхода из спящего режима (ПИД)</td><td class="c">0xF915</td><td class="c">0x0915</td><td class="c">R/W</td></tr>
+<tr><td class="c">F09.22</td><td>Задержка выхода из спящего режима (ПИД)</td><td class="c">0xF916</td><td class="c">0x0916</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0A.04</td><td>Заданная длина</td><td class="c">0xFA04</td><td class="c">0x0A04</td><td class="c">R/W</td></tr>
 <tr><td class="c">F0A.05</td><td>Фактическая длина</td><td class="c">0xFA05</td><td class="c">0x0A05</td><td class="c">R</td></tr>
 <tr><td class="c">F0A.06</td><td>Число импульсов на оборот вала</td><td class="c">0xFA06</td><td class="c">0x0A06</td><td class="c">R/W</td></tr>
 <tr><td class="c">F0A.07</td><td>Окружность вала</td><td class="c">0xFA07</td><td class="c">0x0A07</td><td class="c">R/W</td></tr>
 <tr><td class="c">F0A.08</td><td>Множитель длины</td><td class="c">0xFA08</td><td class="c">0x0A08</td><td class="c">R/W</td></tr>
 <tr><td class="c">F0A.09</td><td>Корректирующий коэффициент длины</td><td class="c">0xFA09</td><td class="c">0x0A09</td><td class="c">R/W</td></tr>
-<tr><td class="c">F0A.10</td><td>Установочное значение счетчика</td><td class="c">0xFA0A</td><td class="c">0x0A0A</td><td class="c">R/W</td></tr>
-<tr><td class="c">F0A.11</td><td>Заданное значение счетчика</td><td class="c">0xFA0B</td><td class="c">0x0A0B</td><td class="c">R/W</td></tr>
-<tr><td class="c">F0A.12</td><td>Установка времени работы</td><td class="c">0xFA0C</td><td class="c">0x0A0C</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0A.10</td><td>Установленное значение счётчика</td><td class="c">0xFA0A</td><td class="c">0x0A0A</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0A.11</td><td>Определяемое значение счётчика</td><td class="c">0xFA0B</td><td class="c">0x0A0B</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0A.12</td><td>Заданное время работы</td><td class="c">0xFA0C</td><td class="c">0x0A0C</td><td class="c">R/W</td></tr>
 <tr><td class="c">F0B.02</td><td>Многоступенчатая частота 0</td><td class="c">0xFB02</td><td class="c">0x0B02</td><td class="c">R/W</td></tr>
 <tr><td class="c">F0B.03</td><td>Время работы ступени 0</td><td class="c">0xFB03</td><td class="c">0x0B03</td><td class="c">R/W</td></tr>
 <tr><td class="c">F0B.04</td><td>Многоступенчатая частота 1</td><td class="c">0xFB04</td><td class="c">0x0B04</td><td class="c">R/W</td></tr>
@@ -267,7 +267,7 @@
 <table>
 <thead><tr><th style="width:24%">Параметр</th><th>Назначение</th></tr></thead>
 <tr><td class="c">F00.06 = 9</td><td>Источник задания частоты — интерфейс связи</td></tr>
-<tr><td class="c">F00.01 = 4</td><td>Канал управления — интерфейс связи; кнопка STOP на пульте сохраняет функцию (индикатор мигает)</td></tr>
+<tr><td class="c">F00.01 = 4</td><td>Источник команд пуска и останова — интерфейс связи; кнопка STOP на пульте при этом тоже работает</td></tr>
 </table>
 <p>Параметры связи (заводские значения):</p>
 <table>

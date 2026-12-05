@@ -28,7 +28,7 @@
 <table>
 <thead><tr><th style="width:15%">Тип</th><th style="width:13%">Маркировка</th><th style="width:16%">Наименование</th><th>Описание</th></tr></thead>
 <tr><td rowspan="2" class="c">Вспомогательный источник питания</td><td class="c">24V – COM</td><td class="c">Питание +24 В</td><td>Источник питания дискретных входов и датчиков. Максимальный ток 200 мА</td></tr>
-<tr><td class="c">OPEN</td><td class="c">Общий цифровой вход</td><td>В заводском исполнении соединена перемычкой с +24 В. Может соединяться с +24 В или COM. При использовании внешнего источника питания удалите перемычку</td></tr>
+<tr><td class="c">OPEN</td><td class="c">Общая точка дискретных входов</td><td>В заводском исполнении соединена перемычкой с +24 В. Может соединяться с +24 В или COM. При использовании внешнего источника питания удалите перемычку</td></tr>
 <tr><td rowspan="3" class="c">Дискретный вход</td><td class="c">DI7 – COM</td><td class="c">Дискретный вход DI7</td><td rowspan="3">Гальваническая развязка оптопарой, поддерживает работу по логике NPN и PNP.<br>Входное сопротивление: 2 кОм.<br>Диапазон входного напряжения: 9–30 В DC</td></tr>
 <tr><td class="c">DI8 – COM</td><td class="c">Дискретный вход DI8</td></tr>
 <tr><td class="c">DI9 – COM</td><td class="c">Дискретный вход DI9</td></tr>
@@ -51,15 +51,15 @@
 <tr><td class="c">F05.36</td><td>Выбор функции DI9</td><td class="c">0–43</td><td class="c">0</td><td class="c">0xF524</td></tr>
 <tr><td class="c">F05.38</td><td>Задержка замыкания DI9</td><td class="c">0,000–50,000 с</td><td class="c">0,000 с</td><td class="c">0xF526</td></tr>
 <tr><td class="c">F05.39</td><td>Задержка размыкания DI9</td><td class="c">0,000–50,000 с</td><td class="c">0,000 с</td><td class="c">0xF527</td></tr>
-<tr><td class="c">F06.48</td><td>Выбор выхода реле T3</td><td class="c">0–40*</td><td class="c">0</td><td class="c">0xF630</td></tr>
-<tr><td class="c">F06.49</td><td>Выбор выхода реле T4</td><td class="c">0–40*</td><td class="c">0</td><td class="c">0xF631</td></tr>
+<tr><td class="c">F06.48</td><td>Функция реле T3</td><td class="c">0–40*</td><td class="c">0</td><td class="c">0xF630</td></tr>
+<tr><td class="c">F06.49</td><td>Функция реле T4</td><td class="c">0–40*</td><td class="c">0</td><td class="c">0xF631</td></tr>
 <tr><td class="c">F06.50</td><td>Задержка замыкания реле T3</td><td class="c">0,000–50,000 с</td><td class="c">0,000 с</td><td class="c">0xF632</td></tr>
 <tr><td class="c">F06.51</td><td>Задержка размыкания реле T3</td><td class="c">0,000–50,000 с</td><td class="c">0,000 с</td><td class="c">0xF633</td></tr>
 <tr><td class="c">F06.52</td><td>Задержка замыкания реле T4</td><td class="c">0,000–50,000 с</td><td class="c">0,000 с</td><td class="c">0xF634</td></tr>
 <tr><td class="c">F06.53</td><td>Задержка размыкания реле T4</td><td class="c">0,000–50,000 с</td><td class="c">0,000 с</td><td class="c">0xF635</td></tr>
 <tr><td class="c">F0C.19</td><td>Тип датчика температуры двигателя</td><td class="c">0 — нет; 1 — PT100;<br>2 — PT1000; 3 — KTY84</td><td class="c">0</td><td class="c">0xFC13</td></tr>
 <tr><td class="c">F0C.20</td><td>Порог защиты от перегрева двигателя</td><td class="c">0–200 °C</td><td class="c">110 °C</td><td class="c">0xFC14</td></tr>
-<tr><td class="c">F0C.21</td><td>Порог предварительной сигнализации перегрева двигателя</td><td class="c">0–200 °C</td><td class="c">90 °C</td><td class="c">0xFC15</td></tr>
+<tr><td class="c">F0C.21</td><td>Порог предупреждения о перегреве двигателя</td><td class="c">0–200 °C</td><td class="c">90 °C</td><td class="c">0xFC15</td></tr>
 <tr><td class="c">A02.38</td><td>Температура двигателя</td><td class="c">0–200 °C</td><td class="c">0 °C</td><td class="c">0x1126</td></tr>
 </table>
 
