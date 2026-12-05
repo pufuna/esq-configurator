@@ -1,0 +1,69 @@
+/* Инструкции плат расширения ESQ — оформление как у «Плата связи Modbus TCP EN-TCP02» (assets/docs_nv/TCP_ESQ_F790.pdf):
+   A5, Inter, заголовки разделов по центру, таблицы в тонкую чёрную рамку. Сборка — tools/nv/build_card.js */
+@font-face { font-family: 'Inter'; font-weight: 300; src: url('/assets/fonts/Inter-Light.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 400; src: url('/assets/fonts/Inter-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 500; src: url('/assets/fonts/Inter-Medium.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 600; src: url('/assets/fonts/Inter-SemiBold.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 700; src: url('/assets/fonts/Inter-Bold.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-weight: 800; src: url('fonts/inter-cyrillic-800-normal.woff2') format('woff2'); unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Inter'; font-weight: 800; src: url('fonts/inter-latin-800-normal.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+@page { size: 419.53pt 595.28pt; margin: 46pt 42pt 68pt 42pt; }
+@page :first { margin: 0; }
+html, body { background: transparent; margin: 0; }
+body { font-family: 'Inter', sans-serif; font-weight: 300; font-size: 8.8pt; line-height: 1.36; color: #000; }
+
+/* обложка: поверх листа-образца (логотип, линия, дуга остаются от образца) */
+.cover { position: relative; width: 419.53pt; height: 595.28pt; break-after: page; }
+.cover .ttl { position: absolute; left: 42pt; right: 30pt; bottom: 128pt; font-weight: 800; font-size: 23pt; line-height: 27pt; color: #125e73; text-transform: uppercase; }
+.cover .sub { position: absolute; left: 42pt; top: 478pt; font-weight: 300; font-size: 25pt; line-height: 29pt; color: #125e73; }
+.cover .pic { position: absolute; left: 80pt; top: 222pt; width: 265pt; height: 142pt; display: flex; align-items: center; justify-content: center; }
+.cover .pic img { max-width: 100%; max-height: 100%; }
+
+/* содержание */
+.toc { break-after: page; }
+.toc h1 { margin-bottom: 18pt; }
+.toc a { display: flex; align-items: baseline; color: inherit; text-decoration: none; font-size: 9.5pt; margin: 0 0 9.6pt; }
+.toc a.l1 { font-weight: 600; }
+.toc a.l2 { padding-left: 8pt; }
+.toc a .d { flex: 1; border-bottom: 1.3pt dotted #000; margin: 0 2pt 2.4pt 4pt; }
+.toc.compact a { font-size: 8.8pt; margin-bottom: 5.2pt; }
+.toc.compact h1 { margin-bottom: 12pt; }
+.toc a .n { min-width: 8pt; text-align: right; }
+
+h1 { font-weight: 600; font-size: 15pt; line-height: 1.2; text-align: center; margin: 0 0 9pt; break-after: avoid; }
+h1.np { break-before: page; }
+h1 + * { margin-top: 0; }
+h2 { font-weight: 600; font-size: 9pt; margin: 10pt 0 5pt 10pt; break-after: avoid; }
+h3 { font-weight: 600; font-size: 8.4pt; margin: 8pt 0 4pt 10pt; break-after: avoid; }
+p { margin: 0 0 4pt; text-align: justify; text-indent: 12pt; }
+p.ni, li p { text-indent: 0; }
+ul, ol { margin: 0 0 5pt; padding-left: 22pt; }
+li { margin: 0 0 2pt; text-align: justify; }
+b, strong { font-weight: 600; }
+* + h1 { margin-top: 16pt; }
+
+table { width: 100%; border-collapse: collapse; margin: 3pt 0 8pt; font-size: 7.8pt; line-height: 1.28; }
+th, td { border: .5pt solid #000; padding: 2.2pt 3pt; vertical-align: middle; }
+th { font-weight: 600; text-align: center; }
+td.c, th.c, table.c td { text-align: center; }
+td.l { text-align: left !important; }
+td.m { white-space: nowrap; }
+table.tight td { padding-top: 1.2pt; padding-bottom: 1.2pt; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+.tcap { font-size: 8.2pt; text-align: center; margin: 6pt 0 2pt; break-after: avoid; }
+.tsub { font-weight: 600; font-size: 8.4pt; margin: 6pt 0 2pt 10pt; break-after: avoid; }
+
+.fig { text-align: center; margin: 6pt 0 8pt; break-inside: avoid; }
+.fig img { max-width: 100%; max-height: 205pt; }
+.fig .cap, .cap { font-size: 8.2pt; text-align: center; margin-top: 3pt; }
+.figs { display: flex; gap: 10pt; justify-content: center; align-items: flex-end; break-inside: avoid; margin: 6pt 0 8pt; }
+.figs .fig { margin: 0; flex: 1; }
+
+.note { margin: 5pt 0 7pt; padding: 4pt 6pt; border: .5pt solid #000; text-align: justify; break-inside: avoid; }
+.note b:first-child { font-weight: 600; }
+.mono { font-variant-numeric: tabular-nums; }
+.step { margin: 0 0 4pt; text-align: justify; }
+.step b { font-weight: 600; }
+.small { font-size: 7.6pt; }

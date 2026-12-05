@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="out" content="assets/docs_nv/PN_ESQ-770.pdf">
+<meta name="title" content="Плата связи Profinet SD6-PN-01A для ESQ-770 — установка и настройка">
+<link rel="stylesheet" href="card.css">
+<!-- Источник: облако ESQ, «ESQ 770. Плата расширения для работы с протоколом Profinet SD6-PN-01A. Руководство по установке и настройке», версия 2025.03.07.
+     Подписи на монтажных чертежах переведены (tools/nv/cards/relabel.py); снимок экрана TIA Portal с китайским интерфейсом не включён. -->
+</head>
+<body>
+<section class="cover">
+  <div class="pic"><img src="img/pn_cover.png"></div>
+  <div class="ttl">Плата связи<br>Profinet SD6-PN-01A</div>
+  <div class="sub">Установка<br>и настройка</div>
+</section>
+<nav class="toc"></nav>
+
+<h1>1. Модель платы расширения</h1>
+<table>
+<thead><tr><th style="width:8%">№</th><th style="width:26%">Модель</th><th>Описание</th></tr></thead>
+<tr><td class="c">1</td><td class="c">SD6-PN-01A</td><td>Плата связи Profinet для ESQ-770: два порта Ethernet RJ45. Файл описания устройства — GSDML-V2.31-xl-ESQ770PN-20250306.xml</td></tr>
+</table>
+
+<h1>2. Внешний вид и размеры</h1>
+<div class="figs"><div class="fig"><img src="img/pn_top.png"><div class="cap">Рис. 1 Вид сверху</div></div><div class="fig"><img src="img/pn_bot.png"><div class="cap">Рис. 2 Вид снизу</div></div></div>
+<div class="fig"><img src="img/pn_dim.png"><div class="cap">Рис. 3 Габаритные размеры платы, мм</div></div>
+<div class="fig"><img src="img/pn_dim2.png" style="max-height:150pt"><div class="cap">Рис. 4 Адаптерная плата, мм</div></div>
+
+<h1>3. Установка</h1>
+<p>Для преобразователей мощностью до 11 кВт включительно применяется способ установки 1, от 15 кВт — способ установки 2.</p>
+<h2>3.1 Способ 1: одна плата PN</h2>
+<ol>
+<li>Снимите пульт управления и крышку (рис. 5, слева).</li>
+<li>Установите адаптерную плату в плату управления (разъём шлейфа слева). Закрепите стойки M3×8×11,5 на плате управления, плату PN закрепите на стойках винтами M3×8 (рис. 5, справа).</li>
+<li>Соедините плату PN и адаптерную плату гибким шлейфом.</li>
+</ol>
+<div class="fig"><img src="img/pn_inst1.png"><div class="cap">Рис. 5 Способ 1: установка одной платы PN</div></div>
+<h2>3.2 Способ 1: плата PN + плата PG или IO</h2>
+<ol>
+<li>Снимите пульт управления и крышку.</li>
+<li>Закрепите стойки M3×8×11,5 на плате управления и установите плату PG/IO в плату управления. В верхнее правое отверстие платы PN установите пластиковую прокладку (вид A). Закрепите плату PN винтами M3×8.</li>
+<li>Соедините плату PN и плату PG/IO гибким шлейфом.</li>
+</ol>
+<div class="fig"><img src="img/pn_inst2.png"><div class="cap">Рис. 6 Способ 1: установка платы PN вместе с платой PG/IO</div></div>
+<h2>3.3 Способ 2: одна плата PN</h2>
+<ol>
+<li>Снимите пульт управления и крышку (рис. 7, слева).</li>
+<li>Установите адаптерную плату в плату управления (разъём шлейфа слева). Закрепите плату PN на пластиковых стойках винтами M3×8 (рис. 7, справа).</li>
+<li>Соедините плату PN и адаптерную плату гибким шлейфом.</li>
+</ol>
+<div class="fig"><img src="img/pn_inst3.png"><div class="cap">Рис. 7 Способ 2: установка одной платы PN</div></div>
+<h2>3.4 Способ 2: плата PN + плата PG или IO</h2>
+<ol>
+<li>Снимите пульт управления и крышку.</li>
+<li>Установите плату PG/IO в плату управления, плату PN закрепите на пластиковых стойках винтами M3×8.</li>
+<li>Соедините плату PN и плату PG/IO гибким шлейфом.</li>
+</ol>
+<div class="fig"><img src="img/pn_inst4.png"><div class="cap">Рис. 8 Способ 2: установка платы PN вместе с платой PG/IO</div></div>
+
+<h1>4. Адреса параметров</h1>
+<h2>4.1 Адреса параметров преобразователя</h2>
+<p>Группа параметров соответствует старшему байту адреса регистра, номер параметра в группе — младшему байту. Например, F04.13 → 0xF40D.</p>
+<p>Прибавление 0x40 к старшему байту адреса EEPROM даёт адрес в ОЗУ (запись не сохраняется после отключения питания). Чтение допускается по обоим адресам. Примеры: F04.13 в EEPROM — 0xF40D, в ОЗУ — 0x040D; A01.12 в EEPROM — 0xA10C, в ОЗУ — 0x100C.</p>
+<div class="tcap">Таблица а Старший байт адреса группы параметров</div>
+<table class="c">
+<thead><tr><th>Группа</th><th>EEPROM</th><th>ОЗУ</th><th>Группа</th><th>EEPROM</th><th>ОЗУ</th></tr></thead>
+<tr><td>F00</td><td>0xF0</td><td>0x00</td><td>F0A</td><td>0xFA</td><td>0x0A</td></tr>
+<tr><td>F01</td><td>0xF1</td><td>0x01</td><td>F0B</td><td>0xFB</td><td>0x0B</td></tr>
+<tr><td>F02</td><td>0xF2</td><td>0x02</td><td>F0C</td><td>0xFC</td><td>0x0C</td></tr>
+<tr><td>F03</td><td>0xF3</td><td>0x03</td><td>F0D</td><td>0xFD</td><td>0x0D</td></tr>
+<tr><td>F04</td><td>0xF4</td><td>0x04</td><td>F0E</td><td>0xFE</td><td>0x0E</td></tr>
+<tr><td>F05</td><td>0xF5</td><td>0x05</td><td>A00</td><td>—</td><td>0x0F</td></tr>
+<tr><td>F06</td><td>0xF6</td><td>0x06</td><td>A01</td><td>0xA1</td><td>0x10</td></tr>
+<tr><td>F07</td><td>0xF7</td><td>0x07</td><td>A02</td><td>0xA2</td><td>0x11</td></tr>
+<tr><td>F08</td><td>0xF8</td><td>0x08</td><td></td><td></td><td></td></tr>
+<tr><td>F09</td><td>0xF9</td><td>0x09</td><td></td><td></td><td></td></tr>
+</table>
+<h2>4.2 Специальные регистры</h2>
+<table>
+<thead><tr><th style="width:13%">Регистр</th><th style="width:25%">Функция</th><th>Значения</th><th style="width:9%">R/W</th></tr></thead>
+<tr><td class="c">2000H</td><td>Регистр управления</td><td>0x0001 — пуск вперёд; 0x0002 — пуск назад; 0x0003 — толчок вперёд; 0x0004 — толчок назад; 0x0005 — останов с замедлением; 0x0006 — останов выбегом (аварийный); 0x0007 — сброс ошибки</td><td class="c">W</td></tr>
+<tr><td class="c">3000H</td><td>Задание частоты</td><td>0 … Fmax (единица 0,01 Гц)</td><td class="c">W</td></tr>
+<tr><td class="c">3001H</td><td>Уставка ПИД</td><td>−1000 … 1000 (−100,0 … +100,0 %)</td><td class="c">W</td></tr>
+<tr><td class="c">3002H</td><td>Обратная связь ПИД</td><td>−1000 … 1000 (−100,0 … +100,0 %)</td><td class="c">W</td></tr>
+<tr><td class="c">3003H</td><td>Задание момента</td><td>−3000 … 3000 (1000 = 100,0 % номинального тока двигателя)</td><td class="c">W</td></tr>
+<tr><td class="c">3008H</td><td>Специальные команды</td><td>BIT0–1: 00 — двигатель 1; 01 — двигатель 2; 02 — двигатель 3.<br>BIT2: 0 — управление скоростью; 1 — управление моментом</td><td class="c">W</td></tr>
+<tr><td class="c">3009H</td><td>Виртуальные входные клеммы</td><td>0 … 0x00FF</td><td class="c">W</td></tr>
+<tr><td class="c">300AH</td><td>Виртуальные выходные клеммы</td><td>0 … 0x000F</td><td class="c">W</td></tr>
+<tr><td class="c">300BH</td><td>Задание напряжения</td><td>0 … 1000 (1000 = 100,0 % номинального напряжения)</td><td class="c">W</td></tr>
+<tr><td class="c">300CH</td><td>Аналоговый выход 1</td><td>0 … 1000 (1000 = 100,0 %)</td><td class="c">W</td></tr>
+<tr><td class="c">300DH</td><td>Аналоговый выход 2</td><td>0 … 1000 (1000 = 100,0 %)</td><td class="c">W</td></tr>
+<tr><td class="c">6000H</td><td>Регистр состояния</td><td>Состояние преобразователя (коды — как у регистра управления 2000H)</td><td class="c">R</td></tr>
+</table>
+<p class="ni small">R — только чтение (запись недействительна); W — только запись (чтение недействительно).</p>
+<h2>4.3 Форматы телеграмм</h2>
+<table>
+<thead><tr><th style="width:22%">Телеграмма</th><th style="width:20%">PZD (запись / чтение)</th><th>Функции</th></tr></thead>
+<tr><td class="c">Стандартная 1</td><td class="c">PZD-2/2</td><td>Команды управления, задание частоты, состояние, выходная частота</td></tr>
+<tr><td class="c">Стандартная 2</td><td class="c">PZD-4/4</td><td>Как стандартная 1 + 2 циклических записи и 2 циклических чтения</td></tr>
+<tr><td class="c">Стандартная 3</td><td class="c">PZD-6/6</td><td>Как стандартная 1 + по 4 циклических записи и чтения</td></tr>
+<tr><td class="c">Стандартная 4</td><td class="c">PZD-8/8</td><td>Как стандартная 1 + по 6 циклических записей и чтений</td></tr>
+<tr><td class="c">Стандартная 5</td><td class="c">PZD-10/10</td><td>Как стандартная 1 + по 8 циклических записей и чтений</td></tr>
+<tr><td class="c">Стандартная 6</td><td class="c">PZD-12/12</td><td>Как стандартная 1 + по 10 циклических записей и чтений</td></tr>
+<tr><td class="c">Дополнительная</td><td class="c">PZD-2/6</td><td>Команды управления, задание частоты, состояние, выходная частота + 4 циклических чтения</td></tr>
+</table>
+
+<h1>5. Настройка связи</h1>
+<h2>5.1 Параметры преобразователя</h2>
+<table>
+<thead><tr><th style="width:24%">Параметр</th><th>Назначение</th></tr></thead>
+<tr><td class="c">F00.06 = 9</td><td>Источник задания частоты — интерфейс связи</td></tr>
+<tr><td class="c">F00.01 = 4</td><td>Канал управления — интерфейс связи, кнопка STOP на пульте активна</td></tr>
+<tr><td class="c">F0E.00 = 1</td><td>Адрес устройства</td></tr>
+<tr><td class="c">F0E.01 = 3</td><td>Скорость обмена 9600 бит/с</td></tr>
+<tr><td class="c">F0E.02 = 0</td><td>Формат данных 8-N-1</td></tr>
+</table>
+<h2>5.2 Проект в TIA Portal</h2>
+<p>Откройте Siemens SIMATIC TIA Portal (в примере — V16) и создайте новый проект, добавьте контроллер.</p>
+<div class="figs"><div class="fig"><img src="img/pn_t01.png"><div class="cap">Рис. 9 Новый проект</div></div><div class="fig"><img src="img/pn_t02.png"><div class="cap">Рис. 10 Configure a device</div></div></div>
+<div class="fig"><img src="img/pn_t03.png"><div class="cap">Рис. 11 Добавление контроллера</div></div>
+<h2>5.3 Установка файла GSDML</h2>
+<p>Меню Options → Manage general station description files (GSD): укажите папку с файлом GSDML-V2.31-xl-ESQ770PN-20250306.xml, отметьте его и нажмите Install.</p>
+<div class="figs"><div class="fig"><img src="img/pn_t04.png"><div class="cap">Рис. 12 Меню Options</div></div><div class="fig"><img src="img/pn_t05.png"><div class="cap">Рис. 13 Установка GSDML</div></div></div>
+<h2>5.4 Сеть Profinet</h2>
+<p>В Device configuration перейдите в Network view и задайте параметры сети Profinet: добавьте подсеть контроллера и IP-адреса. Адреса контроллера и ведомого устройства должны быть в одной подсети.</p>
+<div class="fig"><img src="img/pn_t06.png"><div class="cap">Рис. 14 Подсеть и IP-адрес контроллера</div></div>
+<p>В каталоге (Other field devices → PROFINET IO → Drives → ESQ) дважды щёлкните ESQ770PN, перенесите устройство рядом с контроллером и щёлкните «Not assigned» → PLC_1.PROFINET interface_1 — устройство будет добавлено в сеть Profinet контроллера.</p>
+<div class="fig"><img src="img/pn_t07.png"><div class="cap">Рис. 15 Добавление ESQ770PN и назначение контроллера</div></div>
+<p>Задайте IP-адрес и имя устройства ESQ770PN. Они должны совпадать с параметрами, назначенными плате.</p>
+<div class="fig"><img src="img/pn_t08.png"><div class="cap">Рис. 16 IP-адрес и имя устройства в проекте</div></div>
+<h2>5.5 Назначение IP-адреса и имени плате</h2>
+<p>Online access → сетевой адаптер компьютера → Update accessible devices. В найденном устройстве откройте Online &amp; diagnostics → Functions: Assign IP address — введите IP-адрес и маску (как в проекте) и нажмите «Assign IP address»; Assign PROFINET device name — введите имя (как в проекте) и нажмите «Assign name».</p>
+<div class="figs"><div class="fig"><img src="img/pn_t09.png"><div class="cap">Рис. 17 Поиск доступных устройств</div></div><div class="fig"><img src="img/pn_t10.png"><div class="cap">Рис. 18 Assign IP address</div></div></div>
+<div class="figs"><div class="fig"><img src="img/pn_t11.png"><div class="cap">Рис. 19 Assign PROFINET device name</div></div><div class="fig"><img src="img/pn_t12.png"><div class="cap">Рис. 20 Проверка адреса и имени в проекте</div></div></div>
+<h2>5.6 Телеграмма и адреса PZD</h2>
+<p>Дважды щёлкните модуль PN в Device view и добавьте телеграмму из каталога справа. В параметрах модуля задайте адреса параметров для записи и чтения; назначенные переменные ввода-вывода показаны на вкладке IO tags.</p>
+<p>Пример: стандартная телеграмма 1, PZD-2/2 — запись двух и чтение двух адресов:</p>
+<table>
+<thead><tr><th style="width:30%">Слово</th><th>Назначение</th><th style="width:26%">Адрес</th></tr></thead>
+<tr><td class="c">PZD1 (контроллер → ПЧ)</td><td>Команда управления</td><td class="c">2000H = 8192</td></tr>
+<tr><td class="c">PZD2 (контроллер → ПЧ)</td><td>Задание частоты</td><td class="c">3000H = 12288</td></tr>
+<tr><td class="c">PZD1 (ПЧ → контроллер)</td><td>Состояние преобразователя</td><td class="c">6000H = 24576</td></tr>
+<tr><td class="c">PZD2 (ПЧ → контроллер)</td><td>Выходная частота</td><td class="c">1101H = 4353</td></tr>
+</table>
+<div class="fig"><img src="img/pn_t13.png"><div class="cap">Рис. 21 Выбор телеграммы и адреса PZD</div></div>
+<div class="fig"><img src="img/pn_t22.png" style="max-height:120pt"><div class="cap">Рис. 22 Переменные ввода-вывода (IO tags)</div></div>
+<h2>5.7 Загрузка конфигурации в контроллер</h2>
+<p>Загрузите аппаратную конфигурацию и проект в контроллер (Download to device): найдите контроллер (Start search), нажмите Load, при необходимости — Continue without synchronization, затем Load в окне Load preview.</p>
+<div class="figs"><div class="fig"><img src="img/pn_t14.png"><div class="cap">Рис. 23 Download to device</div></div><div class="fig"><img src="img/pn_t15.png"><div class="cap">Рис. 24 Поиск контроллера</div></div></div>
+<div class="figs"><div class="fig"><img src="img/pn_t16.png"><div class="cap">Рис. 25 Контроллер найден</div></div><div class="fig"><img src="img/pn_t17.png"><div class="cap">Рис. 26 Continue without synchronization</div></div></div>
+<div class="fig"><img src="img/pn_t18.png" style="max-height:170pt"><div class="cap">Рис. 27 Load preview</div></div>
+<h2>5.8 Проверка в таблице наблюдения</h2>
+<p>Добавьте таблицу наблюдения (Watch and force tables → Add new watch table). QW — адреса, по которым контроллер записывает данные в преобразователь; IW — адреса, по которым контроллер читает данные из преобразователя (см. IO tags).</p>
+<div class="figs"><div class="fig" style="flex:.6"><img src="img/pn_t19.png"><div class="cap">Рис. 28 Новая таблица наблюдения</div></div><div class="fig"><img src="img/pn_t21.png"><div class="cap">Рис. 29 Адреса QW и IW</div></div></div>
+<p>Проверка: контроллер в режиме RUN; запишите команду пуска и задание 10,00 Гц — преобразователь запустится. Измените значение в таблице, чтобы остановить преобразователь.</p>
+<div class="figs"><div class="fig"><img src="img/pn_t23.png"><div class="cap">Рис. 30 Пуск: команда и задание частоты</div></div><div class="fig"><img src="img/pn_t24.png"><div class="cap">Рис. 31 Изменение значений</div></div></div>
+
+<h1>6. Индикаторы платы</h1>
+<div class="fig"><img src="img/pn_led.jpg" style="max-height:110pt"><div class="cap">Рис. 32 Расположение индикаторов</div></div>
+<p>При проверке записанных адресов LED4 и LED5 мигают попеременно: если все адреса корректны — с периодом 1 с; если в записанных адресах есть ошибка, LED4 горит постоянно 3 с, а LED5 мигает с периодом 1 с.</p>
+<table>
+<thead><tr><th style="width:16%">Индикатор</th><th style="width:20%">Состояние</th><th>Описание</th></tr></thead>
+<tr><td class="c">LED1</td><td class="c">Горит</td><td>Питание в норме</td></tr>
+<tr><td class="c">LED2</td><td class="c">Горит</td><td>Плата работает</td></tr>
+<tr><td class="c" rowspan="2">LED3</td><td class="c">Горит</td><td>Связь платы PN с контроллером в норме</td></tr>
+<tr><td class="c">Не горит</td><td>Связь платы PN с контроллером не установлена</td></tr>
+<tr><td class="c" rowspan="2">LED4</td><td class="c">Мигает</td><td>Чтение и запись адресов в норме</td></tr>
+<tr><td class="c">Не горит</td><td>Адрес не записан, адрес вне диапазона или ошибка параметров</td></tr>
+<tr><td class="c" rowspan="2">LED5</td><td class="c">Горит</td><td>Ошибка связи между платой PN и преобразователем</td></tr>
+<tr><td class="c">Не горит</td><td>—</td></tr>
+</table>
+
+</body>
+</html>

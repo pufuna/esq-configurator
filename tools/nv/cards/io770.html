@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="out" content="assets/docs_nv/IO_ESQ-770.pdf">
+<meta name="title" content="Плата расширения входов/выходов SD6-IO-01 для ESQ-770 — описание">
+<link rel="stylesheet" href="card.css">
+<!-- Источник: облако ESQ, «Плата расширения SD6-IO-01» (описание клемм) и «ESQ 770 Параметры для карты расширения входов/выходов SD6-IO-01». -->
+</head>
+<body>
+<section class="cover">
+  <div class="pic"><img src="img/io_cover.png"></div>
+  <div class="ttl">Плата расширения<br>входов/выходов<br>SD6-IO-01</div>
+  <div class="sub">Описание<br>платы расширения</div>
+</section>
+<nav class="toc"></nav>
+
+<h1>1. Модель платы расширения</h1>
+<table>
+<thead><tr><th style="width:8%">№</th><th style="width:24%">Модель</th><th>Описание</th></tr></thead>
+<tr><td class="c">1</td><td class="c">SD6-IO-01</td><td>Многофункциональная плата расширения входов/выходов для ESQ-770: 3 дискретных входа (DI7–DI9), 1 аналоговый вход (AI3), 2 релейных выхода (T3, T4)</td></tr>
+</table>
+
+<h1>2. Внешний вид и описание клемм</h1>
+<div class="fig"><img src="img/io_board.png" style="max-height:250pt"><div class="cap">Рис. 1 Расположение клемм и перемычек</div></div>
+
+<div class="tcap">Таблица а Описание клемм платы расширения</div>
+<table>
+<thead><tr><th style="width:15%">Тип</th><th style="width:13%">Маркировка</th><th style="width:16%">Наименование</th><th>Описание</th></tr></thead>
+<tr><td rowspan="2" class="c">Вспомогательный источник питания</td><td class="c">24V – COM</td><td class="c">Питание +24 В</td><td>Источник питания дискретных входов и датчиков. Максимальный ток 200 мА</td></tr>
+<tr><td class="c">OPEN</td><td class="c">Общий цифровой вход</td><td>В заводском исполнении соединена перемычкой с +24 В. Может соединяться с +24 В или COM. При использовании внешнего источника питания удалите перемычку</td></tr>
+<tr><td rowspan="3" class="c">Дискретный вход</td><td class="c">DI7 – COM</td><td class="c">Дискретный вход DI7</td><td rowspan="3">Гальваническая развязка оптопарой, поддерживает работу по логике NPN и PNP.<br>Входное сопротивление: 2 кОм.<br>Диапазон входного напряжения: 9–30 В DC</td></tr>
+<tr><td class="c">DI8 – COM</td><td class="c">Дискретный вход DI8</td></tr>
+<tr><td class="c">DI9 – COM</td><td class="c">Дискретный вход DI9</td></tr>
+<tr><td rowspan="2" class="c">Релейный выход</td><td class="c">T3A, T3B, T3C</td><td class="c">Релейный выход T3</td><td>T3A–T3B: нормально замкнутый контакт; T3A–T3C: нормально разомкнутый контакт; 3 А / 250 В AC; 1 А / 30 В DC</td></tr>
+<tr><td class="c">T4A, T4C</td><td class="c">Релейный выход T4</td><td>T4A–T4C: нормально разомкнутый контакт; 3 А / 250 В AC; 1 А / 30 В DC</td></tr>
+<tr><td class="c">Аналоговый вход</td><td class="c">AI3-P<br>AI3-N</td><td class="c">Аналоговый вход AI3</td><td>Дифференциальный вход напряжения или вход датчика температуры; тип входа выбирается перемычками CN1–CN5 и параметром F0C.19.<br>Диапазон входного напряжения: −10…+10 В / 0…10 В DC.<br>Датчики температуры: PT100, PT1000 / KTY84</td></tr>
+<tr><td class="c">Заземление</td><td class="c">PE</td><td class="c">Клемма заземления</td><td>Подключение экрана кабелей и заземления платы</td></tr>
+</table>
+
+<div class="tsub">(1) Выбор типа аналогового входа AI3 перемычками CN1–CN5</div>
+<p class="ni">Положение перемычек для каждого типа входа (AI3 — вход напряжения, PT100, PT1000/KTY84) показано на плате и на рисунке 1. После установки перемычек задайте тот же тип датчика в параметре F0C.19.</p>
+
+<h1>3. Настройка параметров</h1>
+<p>Функции дискретных входов и релейных выходов выбираются так же, как для входов и выходов платы управления (группы F05 и F06 руководства по эксплуатации ESQ-770). Адрес (H) — адрес параметра для записи и чтения по Modbus.</p>
+<div class="tcap">Таблица б Параметры платы расширения SD6-IO-01</div>
+<table>
+<thead><tr><th style="width:11%">Код</th><th style="width:37%">Название</th><th>Диапазон</th><th style="width:12%">Завод&shy;ское значение</th><th style="width:11%">Адрес (H)</th></tr></thead>
+<tr><td class="c">F05.07</td><td>Выбор функции DI7</td><td class="c">0–43</td><td class="c">0</td><td class="c">0xF507</td></tr>
+<tr><td class="c">F05.08</td><td>Выбор функции DI8</td><td class="c">0–43</td><td class="c">0</td><td class="c">0xF508</td></tr>
+<tr><td class="c">F05.36</td><td>Выбор функции DI9</td><td class="c">0–43</td><td class="c">0</td><td class="c">0xF524</td></tr>
+<tr><td class="c">F05.38</td><td>Задержка замыкания DI9</td><td class="c">0,000–50,000 с</td><td class="c">0,000 с</td><td class="c">0xF526</td></tr>
+<tr><td class="c">F05.39</td><td>Задержка размыкания DI9</td><td class="c">0,000–50,000 с</td><td class="c">0,000 с</td><td class="c">0xF527</td></tr>
+<tr><td class="c">F06.48</td><td>Выбор выхода реле T3</td><td class="c">0–40*</td><td class="c">0</td><td class="c">0xF630</td></tr>
+<tr><td class="c">F06.49</td><td>Выбор выхода реле T4</td><td class="c">0–40*</td><td class="c">0</td><td class="c">0xF631</td></tr>
+<tr><td class="c">F06.50</td><td>Задержка замыкания реле T3</td><td class="c">0,000–50,000 с</td><td class="c">0,000 с</td><td class="c">0xF632</td></tr>
+<tr><td class="c">F06.51</td><td>Задержка размыкания реле T3</td><td class="c">0,000–50,000 с</td><td class="c">0,000 с</td><td class="c">0xF633</td></tr>
+<tr><td class="c">F06.52</td><td>Задержка замыкания реле T4</td><td class="c">0,000–50,000 с</td><td class="c">0,000 с</td><td class="c">0xF634</td></tr>
+<tr><td class="c">F06.53</td><td>Задержка размыкания реле T4</td><td class="c">0,000–50,000 с</td><td class="c">0,000 с</td><td class="c">0xF635</td></tr>
+<tr><td class="c">F0C.19</td><td>Тип датчика температуры двигателя</td><td class="c">0 — нет; 1 — PT100;<br>2 — PT1000; 3 — KTY84</td><td class="c">0</td><td class="c">0xFC13</td></tr>
+<tr><td class="c">F0C.20</td><td>Порог защиты от перегрева двигателя</td><td class="c">0–200 °C</td><td class="c">110 °C</td><td class="c">0xFC14</td></tr>
+<tr><td class="c">F0C.21</td><td>Порог предварительной сигнализации перегрева двигателя</td><td class="c">0–200 °C</td><td class="c">90 °C</td><td class="c">0xFC15</td></tr>
+<tr><td class="c">A02.38</td><td>Температура двигателя</td><td class="c">0–200 °C</td><td class="c">0 °C</td><td class="c">0x1126</td></tr>
+</table>
+
+</body>
+</html>

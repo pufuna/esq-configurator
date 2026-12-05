@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="out" content="assets/docs_nv/TCP_ESQ-770.pdf">
+<meta name="title" content="Плата связи Modbus TCP SD6-TCP-01A для ESQ-770 — установка и настройка">
+<link rel="stylesheet" href="card.css">
+<!-- Источник: облако ESQ, «Инструкция по установке. Карта протокола Modbus TCP/IP для преобразователя частоты ESQ-770»
+     и «Изменение IP-адреса TCP-карты». Таблица адресов параметров (раздел 5) перенесена из исходника скриптом без изменений. -->
+</head>
+<body>
+<section class="cover">
+  <div class="pic"><img src="img/tcp_photo.jpg"></div>
+  <div class="ttl">Плата связи<br>Modbus TCP SD6-TCP-01A</div>
+  <div class="sub">Установка<br>и настройка</div>
+</section>
+<nav class="toc"></nav>
+
+<h1>1. Модель платы расширения</h1>
+<table>
+<thead><tr><th style="width:8%">№</th><th style="width:26%">Модель</th><th>Описание</th></tr></thead>
+<tr><td class="c">1</td><td class="c">SD6-TCP-01A</td><td>Плата связи Modbus TCP для ESQ-770: два порта Ethernet RJ45, вход внешнего питания +24 В</td></tr>
+</table>
+
+<h1>2. Внешний вид и размеры</h1>
+<div class="fig"><img src="img/tcp_views.png" style="max-height:200pt"><div class="cap">Рис. 1 Внешний вид платы</div></div>
+<div class="fig"><img src="img/tcp_dim.png" style="max-height:330pt"><div class="cap">Рис. 2 Габаритные размеры, мм</div></div>
+
+<h1>3. Установка</h1>
+<h2>3.1 Установка одной платы TCP</h2>
+<ol>
+<li>Снимите пульт управления и крышку, как показано на рисунке 3 (рис. 1-1).</li>
+<li>Установите адаптерную плату в плату управления (кабель интерфейса направлен влево), закрепите стойки M3×8×11,5 на плате управления и зафиксируйте плату TCP на стойках винтами M3×8 (рис. 1-2).</li>
+<li>Соедините плату TCP и адаптерную плату гибким кабелем.</li>
+</ol>
+<div class="fig"><img src="img/tcp_inst1.png"><div class="cap">Рис. 3 Установка одной платы TCP</div></div>
+<h2>3.2 Установка двух плат: TCP + PG или IO</h2>
+<ol>
+<li>Снимите пульт управления и крышку (рис. 1-3).</li>
+<li>Закрепите стойки M3×8×11,5 на плате управления, затем установите плату расширения PG или IO в плату управления. Под верхний правый винт платы TCP установите пластиковую прокладку. Зафиксируйте плату TCP на стойках винтами M3×8 (рис. 1-4).</li>
+<li>Соедините плату TCP и плату PG/IO гибким кабелем.</li>
+</ol>
+<div class="fig"><img src="img/tcp_inst2.png"><div class="cap">Рис. 4 Установка платы TCP вместе с платой PG или IO</div></div>
+
+<h1>4. Индикаторы платы</h1>
+<table>
+<thead><tr><th style="width:18%">Индикатор</th><th style="width:20%">Состояние</th><th>Описание</th></tr></thead>
+<tr><td class="c">LED1</td><td class="c">Горит</td><td>Модуль работает</td></tr>
+<tr><td class="c">LED2</td><td class="c">Не горит</td><td>Состояние конфигурации модуля</td></tr>
+<tr><td class="c">LED3 / LED4</td><td class="c">Мигают</td><td>Связь по TCP установлена</td></tr>
+<tr><td class="c">D2</td><td class="c">Горит</td><td>Питание в норме</td></tr>
+<tr><td class="c">D3 / D4</td><td class="c">Мигают</td><td>Связь с преобразователем частоты установлена</td></tr>
+</table>
+
+<h1>5. Адреса параметров</h1>
+<p>Номер группы параметров преобразователя соответствует старшему байту адреса регистра, номер параметра в группе — младшему байту. Например, адрес параметра F01.12 — 0x010C (группа 01 — старший байт, параметр 12 = 0x0C — младший байт).</p>
+<p>Для удобства на плате TCP заранее настроены часто используемые адреса (таблица д). Другие адреса добавляются по запросу.</p>
+<div class="tcap">Таблица а Адреса групп параметров в ОЗУ (не сохраняются после отключения питания)</div>
+<table class="c">
+<thead><tr><th>Группа</th><th>Старший байт</th><th>Группа</th><th>Старший байт</th></tr></thead>
+<tr><td>F00</td><td>0x00</td><td>F01</td><td>0x01</td></tr>
+<tr><td>F02</td><td>0x02</td><td>F03</td><td>0x03</td></tr>
+<tr><td>F04</td><td>0x04</td><td>F05</td><td>0x05</td></tr>
+<tr><td>F06</td><td>0x06</td><td>F07</td><td>0x07</td></tr>
+<tr><td>F08</td><td>0x08</td><td>F09</td><td>0x09</td></tr>
+<tr><td>F0A</td><td>0x0A</td><td>F0B</td><td>0x0B</td></tr>
+<tr><td>F0C</td><td>0x0C</td><td>F0D</td><td>0x0D</td></tr>
+<tr><td>F0E</td><td>0x0E</td><td>A00</td><td>0x0F</td></tr>
+<tr><td>A01</td><td>0x10</td><td>A02</td><td>0x11</td></tr>
+<tr><td>A03</td><td>0x12</td><td></td><td></td></tr>
+</table>
+<div class="tcap">Таблица б Адреса групп параметров в EEPROM (сохраняются после отключения питания)</div>
+<table class="c">
+<thead><tr><th>Группа</th><th>Старший байт</th><th>Группа</th><th>Старший байт</th></tr></thead>
+<tr><td>F00</td><td>0xF0</td><td>F01</td><td>0xF1</td></tr>
+<tr><td>F02</td><td>0xF2</td><td>F03</td><td>0xF3</td></tr>
+<tr><td>F04</td><td>0xF4</td><td>F05</td><td>0xF5</td></tr>
+<tr><td>F06</td><td>0xF6</td><td>F07</td><td>0xF7</td></tr>
+<tr><td>F08</td><td>0xF8</td><td>F09</td><td>0xF9</td></tr>
+<tr><td>F0A</td><td>0xFA</td><td>F0B</td><td>0xFB</td></tr>
+<tr><td>F0C</td><td>0xFC</td><td>F0D</td><td>0xFD</td></tr>
+<tr><td>F0E</td><td>0xFE</td><td>A00</td><td>0xA0</td></tr>
+<tr><td>A01</td><td>0xA1</td><td>A02</td><td>0xA2</td></tr>
+<tr><td>A03</td><td>0xA3</td><td></td><td></td></tr>
+</table>
+
+<h2>5.1 Регистр управления (запись), адрес 2000H</h2>
+<table>
+<thead><tr><th style="width:20%">Значение</th><th>Команда</th><th style="width:12%">R/W</th></tr></thead>
+<tr><td class="c">0x0001</td><td>Пуск вперёд</td><td class="c">W</td></tr>
+<tr><td class="c">0x0002</td><td>Пуск назад</td><td class="c">W</td></tr>
+<tr><td class="c">0x0003</td><td>Толчковый режим вперёд (Jog)</td><td class="c">W</td></tr>
+<tr><td class="c">0x0004</td><td>Толчковый режим назад (Jog)</td><td class="c">W</td></tr>
+<tr><td class="c">0x0005</td><td>Останов выбегом</td><td class="c">W</td></tr>
+<tr><td class="c">0x0006</td><td>Останов с замедлением</td><td class="c">W</td></tr>
+<tr><td class="c">0x0007</td><td>Сброс ошибки</td><td class="c">W</td></tr>
+</table>
+<h2>5.2 Регистры задания (запись), адреса 3000H…</h2>
+<table>
+<thead><tr><th style="width:12%">Адрес</th><th>Функция</th><th style="width:19%">Диапазон</th><th style="width:21%">Соответствие</th><th style="width:8%">R/W</th></tr></thead>
+<tr><td class="c">3000H</td><td>Задание частоты</td><td class="c">0–10000</td><td class="c">0 … Fmax</td><td class="c">W</td></tr>
+<tr><td class="c">3001H</td><td>Уставка ПИД</td><td class="c">0–65000</td><td class="c">—</td><td class="c">W</td></tr>
+<tr><td class="c">3002H</td><td>Обратная связь ПИД</td><td class="c">0–65000</td><td class="c">—</td><td class="c">R/W</td></tr>
+<tr><td class="c">3003H</td><td>Задание момента</td><td class="c">−10000…10000</td><td class="c">−200,0…+200,0 %</td><td class="c">W</td></tr>
+<tr><td class="c">3004H</td><td>Верхний предел частоты вперёд</td><td class="c">0–10000</td><td class="c">0 … Fmax</td><td class="c">W</td></tr>
+<tr><td class="c">3005H</td><td>Верхний предел частоты назад</td><td class="c">0–10000</td><td class="c">0 … Fmax</td><td class="c">W</td></tr>
+<tr><td class="c">3006H</td><td>Верхний предел двигательного момента</td><td class="c">0–10000</td><td class="c">—</td><td class="c">W</td></tr>
+<tr><td class="c">3007H</td><td>Верхний предел тормозного момента</td><td class="c">0–10000</td><td class="c">—</td><td class="c">W</td></tr>
+<tr><td class="c">300AH</td><td>Управление дискретными выходами (DO)</td><td class="c">0x0000–0x000F</td><td class="c">битовая маска</td><td class="c">W</td></tr>
+<tr><td class="c">300BH</td><td>Выходное напряжение при раздельном V/F</td><td class="c">0–1000</td><td class="c">0 … номинальное напряжение</td><td class="c">W</td></tr>
+<tr><td class="c">300CH</td><td>Аналоговый выход AO1</td><td class="c">0–0x7FFF</td><td class="c">—</td><td class="c">W</td></tr>
+<tr><td class="c">300DH</td><td>Аналоговый выход AO2</td><td class="c">0–0x7FFF</td><td class="c">—</td><td class="c">W</td></tr>
+</table>
+<h2>5.3 Регистры состояния (только чтение), адреса 6000H…</h2>
+<table>
+<thead><tr><th style="width:20%">Адрес</th><th>Функция</th><th style="width:12%">R/W</th></tr></thead>
+<tr><td class="c">6000H</td><td>Регистр состояния 1</td><td class="c">R</td></tr>
+<tr><td class="c">6001H</td><td>Регистр состояния 2</td><td class="c">R</td></tr>
+<tr><td class="c">6002H</td><td>Текущая ошибка</td><td class="c">R</td></tr>
+</table>
+<h2>5.4 Предустановленные адреса параметров</h2>
+<div class="tcap">Таблица д Адреса параметров, настроенные на плате TCP</div>
+<table>
+<thead><tr><th style="width:13%">Параметр</th><th>Наименование</th><th style="width:14%">Адрес EEPROM</th><th style="width:13%">Адрес ОЗУ</th><th style="width:8%">R/W</th></tr></thead>
+<tr><td class="c">F00.11</td><td>Установка предустановленной частоты</td><td class="c">0xF00B</td><td class="c">0x000B</td><td class="c">R/W</td></tr>
+<tr><td class="c">F00.12</td><td>Время разгона 1</td><td class="c">0xF00C</td><td class="c">0x000C</td><td class="c">R/W</td></tr>
+<tr><td class="c">F00.13</td><td>Время торможения 1</td><td class="c">0xF00D</td><td class="c">0x000D</td><td class="c">R/W</td></tr>
+<tr><td class="c">F04.03</td><td>Частота V/F 1</td><td class="c">0xF403</td><td class="c">0x0403</td><td class="c">R/W</td></tr>
+<tr><td class="c">F04.04</td><td>Напряжение V/F 1</td><td class="c">0xF404</td><td class="c">0x0404</td><td class="c">R/W</td></tr>
+<tr><td class="c">F04.05</td><td>Частота V/F 2</td><td class="c">0xF405</td><td class="c">0x0405</td><td class="c">R/W</td></tr>
+<tr><td class="c">F04.06</td><td>Напряжение V/F 2</td><td class="c">0xF406</td><td class="c">0x0406</td><td class="c">R/W</td></tr>
+<tr><td class="c">F04.07</td><td>Частота V/F 3</td><td class="c">0xF407</td><td class="c">0x0407</td><td class="c">R/W</td></tr>
+<tr><td class="c">F04.08</td><td>Напряжение V/F 3</td><td class="c">0xF408</td><td class="c">0x0408</td><td class="c">R/W</td></tr>
+<tr><td class="c">F04.28</td><td>Настройка напряжения при разделенном V/F</td><td class="c">0xF41C</td><td class="c">0x041C</td><td class="c">R/W</td></tr>
+<tr><td class="c">F07.08</td><td>Температура IGBT</td><td class="c">0xF708</td><td class="c">0x0708</td><td class="c">R</td></tr>
+<tr><td class="c">F07.09</td><td>Температура вентилятора ПЧ</td><td class="c">0xF709</td><td class="c">0x0709</td><td class="c">R</td></tr>
+<tr><td class="c">F07.11</td><td>Суммарное время работы</td><td class="c">0xF70B</td><td class="c">0x070B</td><td class="c">R</td></tr>
+<tr><td class="c">F07.15</td><td>Номинальная мощность ПЧ</td><td class="c">0xF70F</td><td class="c">0x070F</td><td class="c">R</td></tr>
+<tr><td class="c">F07.16</td><td>Номинальное напряжение ПЧ</td><td class="c">0xF710</td><td class="c">0x0710</td><td class="c">R</td></tr>
+<tr><td class="c">F07.17</td><td>Номинальный ток ПЧ</td><td class="c">0xF711</td><td class="c">0x0711</td><td class="c">R</td></tr>
+<tr><td class="c">F07.18</td><td>Тип текущей ошибки</td><td class="c">0xF712</td><td class="c">0x0712</td><td class="c">R</td></tr>
+<tr><td class="c">F07.19</td><td>Тип предыдущей ошибки</td><td class="c">0xF713</td><td class="c">0x0713</td><td class="c">R</td></tr>
+<tr><td class="c">F07.20</td><td>Тип предпредыдущей ошибки</td><td class="c">0xF714</td><td class="c">0x0714</td><td class="c">R</td></tr>
+<tr><td class="c">F07.21</td><td>Тип ошибки за 3 шага до текущей</td><td class="c">0xF715</td><td class="c">0x0715</td><td class="c">R</td></tr>
+<tr><td class="c">F07.22</td><td>Тип ошибки за 4 шага до текущей</td><td class="c">0xF716</td><td class="c">0x0716</td><td class="c">R</td></tr>
+<tr><td class="c">F07.23</td><td>Тип ошибки за 5 шагов до текущей</td><td class="c">0xF717</td><td class="c">0x0717</td><td class="c">R</td></tr>
+<tr><td class="c">F07.24</td><td>Рабочая частота при текущей ошибке</td><td class="c">0xF718</td><td class="c">0x0718</td><td class="c">R</td></tr>
+<tr><td class="c">F07.25</td><td>Заданная частота при текущей ошибке</td><td class="c">0xF719</td><td class="c">0x0719</td><td class="c">R</td></tr>
+<tr><td class="c">F07.26</td><td>Выходное напряжение при текущей ошибке</td><td class="c">0xF71A</td><td class="c">0x071A</td><td class="c">R</td></tr>
+<tr><td class="c">F07.27</td><td>Выходной ток при текущей ошибке</td><td class="c">0xF71B</td><td class="c">0x071B</td><td class="c">R</td></tr>
+<tr><td class="c">F07.28</td><td>Напряжение шины при текущей ошибке</td><td class="c">0xF71C</td><td class="c">0x071C</td><td class="c">R</td></tr>
+<tr><td class="c">F07.29</td><td>Температура вентилятора ПЧ при текущей ошибке</td><td class="c">0xF71D</td><td class="c">0x071D</td><td class="c">R</td></tr>
+<tr><td class="c">F07.30</td><td>Состояние входных клемм при текущей ошибке</td><td class="c">0xF71E</td><td class="c">0x071E</td><td class="c">R</td></tr>
+<tr><td class="c">F07.31</td><td>Состояние выходных клемм при текущей ошибке</td><td class="c">0xF71F</td><td class="c">0x071F</td><td class="c">R</td></tr>
+<tr><td class="c">F07.32</td><td>Рабочая частота при предыдущей ошибке</td><td class="c">0xF720</td><td class="c">0x0720</td><td class="c">R</td></tr>
+<tr><td class="c">F07.33</td><td>Заданная частота при предыдущей ошибке</td><td class="c">0xF721</td><td class="c">0x0721</td><td class="c">R</td></tr>
+<tr><td class="c">F07.34</td><td>Выходное напряжение при предыдущей ошибке</td><td class="c">0xF722</td><td class="c">0x0722</td><td class="c">R</td></tr>
+<tr><td class="c">F07.35</td><td>Выходной ток при предыдущей ошибке</td><td class="c">0xF723</td><td class="c">0x0723</td><td class="c">R</td></tr>
+<tr><td class="c">F07.36</td><td>Напряжение шины при предыдущей ошибке</td><td class="c">0xF724</td><td class="c">0x0724</td><td class="c">R</td></tr>
+<tr><td class="c">F07.37</td><td>Температура вентилятора ПЧ при предыдущей ошибке</td><td class="c">0xF725</td><td class="c">0x0725</td><td class="c">R</td></tr>
+<tr><td class="c">F07.38</td><td>Состояние входных клемм при предыдущей ошибке</td><td class="c">0xF726</td><td class="c">0x0726</td><td class="c">R</td></tr>
+<tr><td class="c">F07.39</td><td>Состояние выходных клемм при предыдущей ошибке</td><td class="c">0xF727</td><td class="c">0x0727</td><td class="c">R</td></tr>
+<tr><td class="c">F07.40</td><td>Рабочая частота при предпредыдущей ошибке</td><td class="c">0xF728</td><td class="c">0x0728</td><td class="c">R</td></tr>
+<tr><td class="c">F07.41</td><td>Заданная частота при предпредыдущей ошибке</td><td class="c">0xF729</td><td class="c">0x0729</td><td class="c">R</td></tr>
+<tr><td class="c">F07.42</td><td>Выходное напряжение при предпредыдущей ошибке</td><td class="c">0xF72A</td><td class="c">0x072A</td><td class="c">R</td></tr>
+<tr><td class="c">F07.43</td><td>Выходной ток при предпредыдущей ошибке</td><td class="c">0xF72B</td><td class="c">0x072B</td><td class="c">R</td></tr>
+<tr><td class="c">F07.44</td><td>Напряжение шины при предпредыдущей ошибке</td><td class="c">0xF72C</td><td class="c">0x072C</td><td class="c">R</td></tr>
+<tr><td class="c">F07.45</td><td>Температура вентилятора ПЧ при предпредыдущей ошибке</td><td class="c">0xF72D</td><td class="c">0x072D</td><td class="c">R</td></tr>
+<tr><td class="c">F07.46</td><td>Состояние входных клемм при предпредыдущей ошибке</td><td class="c">0xF72E</td><td class="c">0x072E</td><td class="c">R</td></tr>
+<tr><td class="c">F07.47</td><td>Состояние выходных клемм при предпредыдущей ошибке</td><td class="c">0xF72F</td><td class="c">0x072F</td><td class="c">R</td></tr>
+<tr><td class="c">F08.00</td><td>Время разгона 2</td><td class="c">0xF800</td><td class="c">0x0800</td><td class="c">R/W</td></tr>
+<tr><td class="c">F08.01</td><td>Время замедления 2</td><td class="c">0xF801</td><td class="c">0x0801</td><td class="c">R/W</td></tr>
+<tr><td class="c">F08.02</td><td>Время разгона 3</td><td class="c">0xF802</td><td class="c">0x0802</td><td class="c">R/W</td></tr>
+<tr><td class="c">F08.03</td><td>Время замедления 3</td><td class="c">0xF803</td><td class="c">0x0803</td><td class="c">R/W</td></tr>
+<tr><td class="c">F08.04</td><td>Время разгона 4</td><td class="c">0xF804</td><td class="c">0x0804</td><td class="c">R/W</td></tr>
+<tr><td class="c">F08.05</td><td>Время замедления 4</td><td class="c">0xF805</td><td class="c">0x0805</td><td class="c">R/W</td></tr>
+<tr><td class="c">F08.06</td><td>Частота толчка</td><td class="c">0xF806</td><td class="c">0x0806</td><td class="c">R/W</td></tr>
+<tr><td class="c">F08.07</td><td>Время разгона толчка</td><td class="c">0xF807</td><td class="c">0x0807</td><td class="c">R/W</td></tr>
+<tr><td class="c">F08.08</td><td>Время замедления толчка</td><td class="c">0xF808</td><td class="c">0x0808</td><td class="c">R/W</td></tr>
+<tr><td class="c">F09.01</td><td>Задание ПИД</td><td class="c">0xF901</td><td class="c">0x0901</td><td class="c">R/W</td></tr>
+<tr><td class="c">F09.04</td><td>Пропорциональный коэффициент</td><td class="c">0xF904</td><td class="c">0x0904</td><td class="c">R/W</td></tr>
+<tr><td class="c">F09.05</td><td>Интегральное время (I1)</td><td class="c">0xF905</td><td class="c">0x0905</td><td class="c">R/W</td></tr>
+<tr><td class="c">F09.06</td><td>Дифференциальное время (DI)</td><td class="c">0xF906</td><td class="c">0x0906</td><td class="c">R/W</td></tr>
+<tr><td class="c">F09.19</td><td>Частота засыпания PID</td><td class="c">0xF913</td><td class="c">0x0913</td><td class="c">R/W</td></tr>
+<tr><td class="c">F09.20</td><td>Время задержки засыпания PID</td><td class="c">0xF914</td><td class="c">0x0914</td><td class="c">R/W</td></tr>
+<tr><td class="c">F09.21</td><td>Порог пробуждения PID</td><td class="c">0xF915</td><td class="c">0x0915</td><td class="c">R/W</td></tr>
+<tr><td class="c">F09.22</td><td>Время задержки пробуждения PID</td><td class="c">0xF916</td><td class="c">0x0916</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0A.04</td><td>Установочная длина</td><td class="c">0xFA04</td><td class="c">0x0A04</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0A.05</td><td>Фактическая длина</td><td class="c">0xFA05</td><td class="c">0x0A05</td><td class="c">R</td></tr>
+<tr><td class="c">F0A.06</td><td>Число импульсов на оборот вала</td><td class="c">0xFA06</td><td class="c">0x0A06</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0A.07</td><td>Окружность вала</td><td class="c">0xFA07</td><td class="c">0x0A07</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0A.08</td><td>Множитель длины</td><td class="c">0xFA08</td><td class="c">0x0A08</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0A.09</td><td>Корректирующий коэффициент длины</td><td class="c">0xFA09</td><td class="c">0x0A09</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0A.10</td><td>Установочное значение счетчика</td><td class="c">0xFA0A</td><td class="c">0x0A0A</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0A.11</td><td>Заданное значение счетчика</td><td class="c">0xFA0B</td><td class="c">0x0A0B</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0A.12</td><td>Установка времени работы</td><td class="c">0xFA0C</td><td class="c">0x0A0C</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.02</td><td>Многоступенчатая частота 0</td><td class="c">0xFB02</td><td class="c">0x0B02</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.03</td><td>Время работы ступени 0</td><td class="c">0xFB03</td><td class="c">0x0B03</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.04</td><td>Многоступенчатая частота 1</td><td class="c">0xFB04</td><td class="c">0x0B04</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.05</td><td>Время работы ступени 1</td><td class="c">0xFB05</td><td class="c">0x0B05</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.06</td><td>Многоступенчатая частота 2</td><td class="c">0xFB06</td><td class="c">0x0B06</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.07</td><td>Время работы ступени 2</td><td class="c">0xFB07</td><td class="c">0x0B07</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.08</td><td>Многоступенчатая частота 3</td><td class="c">0xFB08</td><td class="c">0x0B08</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.09</td><td>Время работы ступени 3</td><td class="c">0xFB09</td><td class="c">0x0B09</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.10</td><td>Многоступенчатая частота 4</td><td class="c">0xFB0A</td><td class="c">0x0B0A</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.11</td><td>Время работы ступени 4</td><td class="c">0xFB0B</td><td class="c">0x0B0B</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.12</td><td>Многоступенчатая частота 5</td><td class="c">0xFB0C</td><td class="c">0x0B0C</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.13</td><td>Время работы ступени 5</td><td class="c">0xFB0D</td><td class="c">0x0B0D</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.14</td><td>Многоступенчатая частота 6</td><td class="c">0xFB0E</td><td class="c">0x0B0E</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.15</td><td>Время работы ступени 6</td><td class="c">0xFB0F</td><td class="c">0x0B0F</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.16</td><td>Многоступенчатая частота 7</td><td class="c">0xFB10</td><td class="c">0x0B10</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.17</td><td>Время работы ступени 7</td><td class="c">0xFB11</td><td class="c">0x0B11</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.18</td><td>Многоступенчатая частота 8</td><td class="c">0xFB12</td><td class="c">0x0B12</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.19</td><td>Время работы ступени 8</td><td class="c">0xFB13</td><td class="c">0x0B13</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.20</td><td>Многоступенчатая частота 9</td><td class="c">0xFB14</td><td class="c">0x0B14</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.21</td><td>Время работы ступени 9</td><td class="c">0xFB15</td><td class="c">0x0B15</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.22</td><td>Многоступенчатая частота 10</td><td class="c">0xFB16</td><td class="c">0x0B16</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.23</td><td>Время работы ступени 10</td><td class="c">0xFB17</td><td class="c">0x0B17</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.24</td><td>Многоступенчатая частота 11</td><td class="c">0xFB18</td><td class="c">0x0B18</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.25</td><td>Время работы ступени 11</td><td class="c">0xFB19</td><td class="c">0x0B19</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.26</td><td>Многоступенчатая частота 12</td><td class="c">0xFB1A</td><td class="c">0x0B1A</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.27</td><td>Время работы ступени 12</td><td class="c">0xFB1B</td><td class="c">0x0B1B</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.28</td><td>Многоступенчатая частота 13</td><td class="c">0xFB1C</td><td class="c">0x0B1C</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.29</td><td>Время работы ступени 13</td><td class="c">0xFB1D</td><td class="c">0x0B1D</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.30</td><td>Многоступенчатая частота 14</td><td class="c">0xFB1E</td><td class="c">0x0B1E</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.31</td><td>Время работы ступени 14</td><td class="c">0xFB1F</td><td class="c">0x0B1F</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.32</td><td>Многоступенчатая частота 15</td><td class="c">0xFB20</td><td class="c">0x0B20</td><td class="c">R/W</td></tr>
+<tr><td class="c">F0B.33</td><td>Время работы ступени 15</td><td class="c">0xFB21</td><td class="c">0x0B21</td><td class="c">R/W</td></tr>
+<tr><td class="c">A02.00</td><td>Установочная частота</td><td class="c">0xA200</td><td class="c">0x1100</td><td class="c">R</td></tr>
+<tr><td class="c">A02.01</td><td>Выходная частота</td><td class="c">0xA201</td><td class="c">0x1101</td><td class="c">R</td></tr>
+<tr><td class="c">A02.02</td><td>Частота рампы</td><td class="c">0xA202</td><td class="c">0x1102</td><td class="c">R</td></tr>
+<tr><td class="c">A02.03</td><td>Выходное напряжение</td><td class="c">0xA203</td><td class="c">0x1103</td><td class="c">R</td></tr>
+<tr><td class="c">A02.04</td><td>Выходной ток</td><td class="c">0xA204</td><td class="c">0x1104</td><td class="c">R</td></tr>
+<tr><td class="c">A02.05</td><td>Скорость двигателя</td><td class="c">0xA205</td><td class="c">0x1105</td><td class="c">R</td></tr>
+<tr><td class="c">A02.07</td><td>Температура вентилятора привода</td><td class="c">0xA207</td><td class="c">0x1107</td><td class="c">R</td></tr>
+<tr><td class="c">A02.08</td><td>Выходная мощность</td><td class="c">0xA208</td><td class="c">0x1108</td><td class="c">R</td></tr>
+<tr><td class="c">A02.09</td><td>Выходной момент</td><td class="c">0xA209</td><td class="c">0x1109</td><td class="c">R</td></tr>
+<tr><td class="c">A02.10</td><td>Расчетная частота двигателя</td><td class="c">0xA20A</td><td class="c">0x110A</td><td class="c">R</td></tr>
+<tr><td class="c">A02.11</td><td>Напряжение шины</td><td class="c">0xA20B</td><td class="c">0x110B</td><td class="c">R</td></tr>
+<tr><td class="c">A02.12</td><td>Состояние DI входа</td><td class="c">0xA20C</td><td class="c">0x110C</td><td class="c">R</td></tr>
+<tr><td class="c">A02.13</td><td>Состояние DO выхода</td><td class="c">0xA20D</td><td class="c">0x110D</td><td class="c">R</td></tr>
+<tr><td class="c">A02.14</td><td>Величина цифровой регулировки</td><td class="c">0xA20E</td><td class="c">0x110E</td><td class="c">R</td></tr>
+<tr><td class="c">A02.15</td><td>Целевой момент</td><td class="c">0xA20F</td><td class="c">0x110F</td><td class="c">R</td></tr>
+<tr><td class="c">A02.16</td><td>Линейная скорость</td><td class="c">0xA210</td><td class="c">0x1110</td><td class="c">R</td></tr>
+<tr><td class="c">A02.17</td><td>Объем длины</td><td class="c">0xA211</td><td class="c">0x1111</td><td class="c">R</td></tr>
+<tr><td class="c">A02.18</td><td>Счетное значение</td><td class="c">0xA212</td><td class="c">0x1112</td><td class="c">R</td></tr>
+<tr><td class="c">A02.19</td><td>Вход AI 1</td><td class="c">0xA213</td><td class="c">0x1113</td><td class="c">R</td></tr>
+<tr><td class="c">A02.20</td><td>Вход AI 2</td><td class="c">0xA214</td><td class="c">0x1114</td><td class="c">R</td></tr>
+<tr><td class="c">A02.21</td><td>Вход AI 3</td><td class="c">0xA215</td><td class="c">0x1115</td><td class="c">R</td></tr>
+<tr><td class="c">A02.22</td><td>Частота импульсов DI5</td><td class="c">0xA216</td><td class="c">0x1116</td><td class="c">R</td></tr>
+<tr><td class="c">A02.23</td><td>Уставка PID</td><td class="c">0xA217</td><td class="c">0x1117</td><td class="c">R</td></tr>
+<tr><td class="c">A02.24</td><td>Обратная связь PID</td><td class="c">0xA218</td><td class="c">0x1118</td><td class="c">R</td></tr>
+<tr><td class="c">A02.25</td><td>Выходное значение PID</td><td class="c">0xA219</td><td class="c">0x1119</td><td class="c">R</td></tr>
+<tr><td class="c">A02.26</td><td>Коэффициент мощности двигателя</td><td class="c">0xA21A</td><td class="c">0x111A</td><td class="c">R</td></tr>
+<tr><td class="c">A02.27</td><td>Текущее время работы</td><td class="c">0xA21B</td><td class="c">0x111B</td><td class="c">R</td></tr>
+<tr><td class="c">A02.28</td><td>Шаг PLC</td><td class="c">0xA21C</td><td class="c">0x111C</td><td class="c">R</td></tr>
+<tr><td class="c">A02.29</td><td>Выход управления скоростью</td><td class="c">0xA21D</td><td class="c">0x111D</td><td class="c">R</td></tr>
+<tr><td class="c">A02.30</td><td>Выход AO1</td><td class="c">0xA21E</td><td class="c">0x111E</td><td class="c">R</td></tr>
+<tr><td class="c">A02.31</td><td>Выход AO2</td><td class="c">0xA21F</td><td class="c">0x111F</td><td class="c">R</td></tr>
+<tr><td class="c">A02.32</td><td>Ток ПЧ</td><td class="c">0xA220</td><td class="c">0x1120</td><td class="c">R</td></tr>
+<tr><td class="c">A02.33</td><td>Выходной момент</td><td class="c">0xA221</td><td class="c">0x1121</td><td class="c">R</td></tr>
+<tr><td class="c">A02.36</td><td>Ток двигателя</td><td class="c">0xA224</td><td class="c">0x1124</td><td class="c">R</td></tr>
+</table>
+
+<h1>6. Настройка преобразователя частоты</h1>
+<p>Задание частоты и команды управления — по каналу связи:</p>
+<table>
+<thead><tr><th style="width:24%">Параметр</th><th>Назначение</th></tr></thead>
+<tr><td class="c">F00.06 = 9</td><td>Источник задания частоты — интерфейс связи</td></tr>
+<tr><td class="c">F00.01 = 4</td><td>Канал управления — интерфейс связи; кнопка STOP на пульте сохраняет функцию (индикатор мигает)</td></tr>
+</table>
+<p>Параметры связи (заводские значения):</p>
+<table>
+<thead><tr><th style="width:24%">Параметр</th><th>Значение</th></tr></thead>
+<tr><td class="c">F0E.00</td><td>Адрес устройства: 1</td></tr>
+<tr><td class="c">F0E.01</td><td>Скорость обмена: 19200 бит/с</td></tr>
+<tr><td class="c">F0E.02</td><td>Формат: чётность (E, 8, 1)</td></tr>
+</table>
+
+<h1>7. Подключение и проверка связи</h1>
+<h2>7.1 Установка платы</h2>
+<p>Установите плату TCP в разъём расширения платы управления; разъём кабеля направлен влево (по маркировке на плате).</p>
+<h2>7.2 Подключение к компьютеру</h2>
+<p>Соедините один из сетевых портов платы с компьютером кабелем Ethernet. При успешном соединении с преобразователем светодиоды D3 и D4 мигают попеременно.</p>
+<h2>7.3 Настройка IP-адреса компьютера</h2>
+<p>IP-адрес компьютера должен быть в той же подсети, что и адрес платы TCP. Например: адрес платы — 192.168.0.59 (заводской), адрес компьютера — 192.168.0.10.</p>
+<p>Для проверки откройте программу Modbus Poll и задайте подключение по TCP/IP к адресу платы, порт 502. При успешном подключении мигают индикаторы LED3 и LED4.</p>
+<div class="fig"><img src="img/tcp_poll_conn.png"><div class="cap">Рис. 5 Настройка подключения в Modbus Poll</div></div>
+<h2>7.4 Запись задания частоты</h2>
+<p>Адрес задания частоты: 0x3000 (десятичный 12288). Функция 06 (Write Single Register), количество регистров — 1. Двойным щелчком по ячейке введите значение: например, 2800 — частота 28,00 Гц.</p>
+<div class="fig"><img src="img/tcp_poll_w3000.png"><div class="cap">Рис. 6 Запись в регистр задания частоты 0x3000</div></div>
+<div class="figs"><div class="fig"><img src="img/tcp_poll_val.png"><div class="cap">Рис. 7 Ввод значения 2800</div></div><div class="fig" style="flex:.45"><img src="img/tcp_keypad.png"><div class="cap">Рис. 8 Задание 28,00 Гц на пульте</div></div></div>
+<h2>7.5 Пуск и останов</h2>
+<p>Адрес регистра управления: 0x2000 (десятичный 8192). Запишите 1 — пуск вперёд, 6 — останов с замедлением (значения — в разделе 5.1).</p>
+<div class="fig"><img src="img/tcp_poll_w2000.png"><div class="cap">Рис. 9 Запись в регистр управления 0x2000</div></div>
+<div class="fig"><img src="img/tcp_run.png"><div class="cap">Рис. 10 Команда пуска</div></div>
+<div class="fig"><img src="img/tcp_stop.png"><div class="cap">Рис. 11 Команда останова</div></div>
+<h2>7.6 Чтение параметров</h2>
+<p>Чтение — функцией 03 (Read Holding Registers). Например, время разгона 1 (F00.12) — адрес 0x000C (12), время замедления 1 (F00.13) — адрес 0x000D (13); количество регистров — 2.</p>
+<div class="fig"><img src="img/tcp_poll_read.png"><div class="cap">Рис. 12 Чтение параметров F00.12 и F00.13</div></div>
+<div class="figs"><div class="fig" style="flex:.5"><img src="img/tcp_values.png"><div class="cap">Рис. 13 Прочитанные значения</div></div>
+<div style="flex:.5;font-size:8.4pt;text-align:left">Прочитано: время разгона 1 — 30 (3,0 с), время замедления 1 — 100 (10,0 с).<br><br>Проверка на пульте: кнопка ПРОГ → параметры F00.12 и F00.13; значения на дисплее должны совпадать.</div></div>
+
+<h1>8. Изменение IP-адреса платы</h1>
+<p>Заводской IP-адрес платы — 192.168.0.59. Перед изменением адреса отключите на компьютере антивирус и брандмауэр.</p>
+<h2>8.1 Отключение брандмауэра Windows</h2>
+<ol>
+<li>Откройте «Пуск» → «Панель управления» → «Система и безопасность».</li>
+<li>Нажмите «Брандмауэр Защитника Windows».</li>
+<li>Нажмите «Включение и отключение брандмауэра Защитника Windows».</li>
+<li>Выберите «Отключить брандмауэр» для частной и общественной сетей.</li>
+<li>Нажмите «ОК».</li>
+</ol>
+<div class="figs"><div class="fig"><img src="img/ip_cp.png"><div class="cap">Рис. 14 Панель управления</div></div><div class="fig"><img src="img/ip_fw1.png"><div class="cap">Рис. 15 Система и безопасность</div></div></div>
+<div class="figs"><div class="fig"><img src="img/ip_fw2.png"><div class="cap">Рис. 16 Брандмауэр Защитника Windows</div></div><div class="fig"><img src="img/ip_fw3.png"><div class="cap">Рис. 17 Отключение брандмауэра</div></div></div>
+<h2>8.2 Изменение адреса в программе Device Assistant</h2>
+<ol>
+<li>Подключите один из сетевых портов платы к компьютеру и подайте на плату питание 24 В. Запустите программу Device Assistant, выберите сетевой адаптер компьютера и обновите список — появится IP-адрес платы.</li>
+<li>Дважды щёлкните по строке с адресом платы, введите новые данные и нажмите «Set». Например: IP-адрес 192.168.0.20, маска подсети 255.255.255.0.</li>
+<li>Появится сообщение «IP Update Successfully» — адрес изменён.</li>
+</ol>
+<div class="figs"><div class="fig"><img src="img/ip_da1.png"><div class="cap">Рис. 18 Выбор сетевого адаптера</div></div><div class="fig"><img src="img/ip_da2.png"><div class="cap">Рис. 19 Адрес платы в списке</div></div></div>
+<div class="figs"><div class="fig"><img src="img/ip_set1.png"><div class="cap">Рис. 20 Текущий адрес</div></div><div class="fig"><img src="img/ip_set2.png"><div class="cap">Рис. 21 Новый адрес, кнопка «Set»</div></div><div class="fig"><img src="img/ip_ok.png"><div class="cap">Рис. 22 Адрес изменён</div></div></div>
+</body>
+</html>

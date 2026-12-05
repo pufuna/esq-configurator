@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="out" content="assets/docs_nv/PN_ESQ_F790.pdf">
+<meta name="title" content="Плата связи Profinet EN-PN03 для ESQ F 790 — установка и настройка">
+<link rel="stylesheet" href="card.css">
+<!-- Источник: облако ESQ, «Описание платы расширения EN-PN03» (ESQ F 790).
+     Файл собирается скриптом из tools/nv/cards: таблица адресов (раздел 3) посчитана по формуле «адрес = n·256 + m + 1»
+     вместо таблицы исходника с опечатками; в п. 2 разъём платы — J4 (в исходнике для 3,7 кВт и выше указан J3 — это клемма PE);
+     снимок экрана TIA Portal с китайским интерфейсом (рис. 4-10 исходника) не включён, панель задач Windows обрезана. -->
+</head>
+<body>
+<section class="cover">
+  <div class="pic"><img src="img/f9_layout.png"></div>
+  <div class="ttl">Плата связи<br>Profinet EN-PN03</div>
+  <div class="sub">Установка<br>и настройка</div>
+</section>
+<nav class="toc"></nav>
+
+<h1>1. Описание платы расширения</h1>
+<h2>1.1 Модель платы расширения</h2>
+<table>
+<thead><tr><th style="width:8%">№</th><th style="width:22%">Модель</th><th>Описание</th></tr></thead>
+<tr><td class="c">1</td><td class="c">EN-PN03</td><td>Плата связи Profinet для ESQ F 790: два порта RJ45 (вход и выход). Файл описания устройства — GSDML-V2.34-ESQ_F790-PN-20230922.xml</td></tr>
+</table>
+<div class="figs"><div class="fig"><img src="img/f9_top.jpg"></div><div class="fig"><img src="img/f9_persp.jpg"></div><div class="fig"><img src="img/f9_bot.jpg"></div></div>
+<div class="fig" style="margin-top:-4pt"><div class="cap">Рис. 1 Внешний вид платы EN-PN03</div></div>
+<div class="fig"><img src="img/f9_layout.png" style="width:70%"><div class="cap">Рис. 2 Расположение разъёмов</div></div>
+<div class="tcap">Таблица а Назначение разъёмов EN-PN03</div>
+<table>
+<thead><tr><th style="width:14%">Разъём</th><th style="width:30%">Название</th><th>Описание</th></tr></thead>
+<tr><td class="c">J4</td><td class="c">Интерфейс платы расширения</td><td>Подключение платы расширения к плате управления преобразователя</td></tr>
+<tr><td class="c">J1</td><td class="c">Порт связи (IN)</td><td>Входной сетевой порт Profinet</td></tr>
+<tr><td class="c">J2</td><td class="c">Порт связи (OUT)</td><td>Выходной сетевой порт Profinet</td></tr>
+<tr><td class="c">J3</td><td class="c">Клемма PE</td><td>Клемма заземления</td></tr>
+</table>
+
+<h2>1.2 Форматы связи</h2>
+<div class="tcap">Таблица б Поддерживаемые телеграммы</div>
+<table>
+<thead><tr><th style="width:26%">Тип</th><th style="width:17%">Длина данных</th><th>Содержание</th></tr></thead>
+<tr><td class="c">Стандартная телеграмма 1</td><td class="c">PZD-2/2</td><td>Команда, заданная частота; состояние, рабочая частота</td></tr>
+<tr><td class="c">Стандартная телеграмма 2</td><td class="c">PZD-4/4</td><td>Команда, заданная частота, 2 записываемых параметра; состояние, рабочая частота, 2 читаемых параметра</td></tr>
+<tr><td class="c">Стандартная телеграмма 3</td><td class="c">PZD-6/6</td><td>То же, по 4 записываемых и читаемых параметра</td></tr>
+<tr><td class="c">Стандартная телеграмма 4</td><td class="c">PZD-8/8</td><td>То же, по 6 записываемых и читаемых параметров</td></tr>
+<tr><td class="c">Стандартная телеграмма 5</td><td class="c">PZD-10/10</td><td>То же, по 8 записываемых и читаемых параметров</td></tr>
+<tr><td class="c">Стандартная телеграмма 6</td><td class="c">PZD-12/12</td><td>То же, по 10 записываемых и читаемых параметров</td></tr>
+<tr><td class="c">Дополнительная телеграмма</td><td class="c">PZD-2/6</td><td>Команда, заданная частота; состояние, рабочая частота, 4 читаемых параметра</td></tr>
+</table>
+
+<h1 class="np">2. Установка</h1>
+<h2>2.1 Преобразователи 4T до 2,2 кВт и 2S до 1,5 кВт</h2>
+<div class="fig"><img src="img/f9_inst1.png"><div class="cap">Рис. 3 Установка платы: до снятия (слева) и после установки (справа)</div></div>
+<p class="step"><b>Шаг 1.</b> Снимите крышку — вид устройства показан на рис. 3 слева.</p>
+<p class="step"><b>Шаг 2.</b> Вставьте разъём J4 платы расширения в интерфейс платы расширения на плате управления. Убедитесь, что фиксатор слева вошёл в паз платы. Закрепите плату саморезом ST2,9×8 (поз. 1 на рис. 3 справа).</p>
+<p class="step"><b>Шаг 3.</b> Подключите кабели, установите крышку и включите питание.</p>
+<h2>2.2 Преобразователи от 3,7 до 37 кВт</h2>
+<div class="fig"><img src="img/f9_inst2.png"><div class="cap">Рис. 4 Установка платы: интерфейсы A и B (слева) и плата связи с проводом заземления (справа)</div></div>
+<p class="step"><b>Шаг 1.</b> Снимите крышку — вид устройства показан на рис. 4 слева.</p>
+<p class="step"><b>Шаг 2.</b> Вставьте разъём J4 платы связи в интерфейс платы расширения A на плате управления. Убедитесь, что фиксатор слева вошёл в паз платы. Закрепите плату саморезом ST2,9×8 (поз. 1 на рис. 4).</p>
+<p class="step"><b>Шаг 3.</b> Проложите провод заземления, как показано на рис. 4, и закрепите его наконечник на клемме заземления платы комбинированным винтом M3×6 (поз. 3), соблюдая направление наконечника. Другой конец провода подключите к клемме заземления преобразователя.</p>
+<p class="step"><b>Шаг 4.</b> Подключите кабели, установите крышку и включите питание.</p>
+<h2>2.3 Преобразователи от 45 кВт</h2>
+<div class="fig"><img src="img/f9_inst3.png"><div class="cap">Рис. 5 Установка платы: после снятия защитной пластины (слева) и после установки (справа)</div></div>
+<p class="step"><b>Шаг 1.</b> Снимите пульт управления, нижнюю крышку и верхнюю защитную пластину — вид устройства показан на рис. 5 слева.</p>
+<p class="step"><b>Шаг 2.</b> Вставьте разъём J4 платы связи в интерфейс A на плате управления. Убедитесь, что фиксатор слева вошёл в паз платы. Закрепите плату саморезом ST2,9×8 (поз. 1 на рис. 5).</p>
+<p class="step"><b>Шаг 3.</b> Проложите провод заземления, как показано на рис. 5, и закрепите его на клемме заземления платы комбинированным винтом M3×6 (поз. 3), соблюдая направление наконечника. Другой конец провода закрепите на металлическом корпусе преобразователя.</p>
+<p class="step"><b>Шаг 4.</b> Установите защитную пластину и подключите кабели. Затем установите верхнюю и нижнюю крышки и пульт управления и включите питание.</p>
+
+<h1 class="np">3. Адреса параметров</h1>
+<p>Адрес параметра Fn.m для доступа по Profinet: <b>адрес = n × 256 + m + 1</b>. Например, для F13.10: 13 × 256 + 10 + 1 = 3339 (0x0D0B).</p>
+<div class="tcap">Таблица в Адреса функциональных параметров ESQ F 790</div>
+<table class="tight">
+<thead><tr><th style="width:12%">Группа</th><th>Параметры</th><th>Десятичный адрес</th><th>Шестнадцатеричный адрес</th></tr></thead>
+<tr><td class="c">F00</td><td class="c">F00.00 – F00.70</td><td class="c">1 – 71</td><td class="c">0x0001 – 0x0047</td></tr>
+<tr><td class="c">F01</td><td class="c">F01.00 – F01.31</td><td class="c">257 – 288</td><td class="c">0x0101 – 0x0120</td></tr>
+<tr><td class="c">F02</td><td class="c">F02.00 – F02.26</td><td class="c">513 – 539</td><td class="c">0x0201 – 0x021B</td></tr>
+<tr><td class="c">F03</td><td class="c">F03.00 – F03.13</td><td class="c">769 – 782</td><td class="c">0x0301 – 0x030E</td></tr>
+<tr><td class="c">F04</td><td class="c">F04.00 – F04.43</td><td class="c">1025 – 1068</td><td class="c">0x0401 – 0x042C</td></tr>
+<tr><td class="c">F05</td><td class="c">F05.00 – F05.39</td><td class="c">1281 – 1320</td><td class="c">0x0501 – 0x0528</td></tr>
+<tr><td class="c">F06</td><td class="c">F06.00 – F06.21</td><td class="c">1537 – 1558</td><td class="c">0x0601 – 0x0616</td></tr>
+<tr><td class="c">F07</td><td class="c">F07.00 – F07.17</td><td class="c">1793 – 1810</td><td class="c">0x0701 – 0x0712</td></tr>
+<tr><td class="c">F08</td><td class="c">F08.00 – F08.31</td><td class="c">2049 – 2080</td><td class="c">0x0801 – 0x0820</td></tr>
+<tr><td class="c">F09</td><td class="c">F09.00 – F09.50</td><td class="c">2305 – 2355</td><td class="c">0x0901 – 0x0933</td></tr>
+<tr><td class="c">F10</td><td class="c">F10.00 – F10.45</td><td class="c">2561 – 2606</td><td class="c">0x0A01 – 0x0A2E</td></tr>
+<tr><td class="c">F11</td><td class="c">F11.00 – F11.29</td><td class="c">2817 – 2846</td><td class="c">0x0B01 – 0x0B1E</td></tr>
+<tr><td class="c">F12</td><td class="c">F12.00 – F12.14</td><td class="c">3073 – 3087</td><td class="c">0x0C01 – 0x0C0F</td></tr>
+<tr><td class="c">F13</td><td class="c">F13.00 – F13.14</td><td class="c">3329 – 3343</td><td class="c">0x0D01 – 0x0D0F</td></tr>
+<tr><td class="c">F14</td><td class="c">F14.00 – F14.30</td><td class="c">3585 – 3615</td><td class="c">0x0E01 – 0x0E1F</td></tr>
+<tr><td class="c">F15</td><td class="c">F15.00 – F15.22</td><td class="c">3841 – 3863</td><td class="c">0x0F01 – 0x0F17</td></tr>
+<tr><td class="c">F16</td><td class="c">F16.00 – F16.13</td><td class="c">4097 – 4110</td><td class="c">0x1001 – 0x100E</td></tr>
+<tr><td class="c">F17</td><td class="c">F17.00 – F17.20</td><td class="c">4353 – 4373</td><td class="c">0x1101 – 0x1115</td></tr>
+<tr><td class="c">F18</td><td class="c">F18.00 – F18.24</td><td class="c">4609 – 4633</td><td class="c">0x1201 – 0x1219</td></tr>
+<tr><td class="c">F19</td><td class="c">F19.00 – F19.44</td><td class="c">4865 – 4909</td><td class="c">0x1301 – 0x132D</td></tr>
+<tr><td class="c">F20</td><td class="c">F20.00 – F20.22</td><td class="c">5121 – 5143</td><td class="c">0x1401 – 0x1417</td></tr>
+<tr><td class="c">F21</td><td class="c">F21.00 – F21.21</td><td class="c">5377 – 5398</td><td class="c">0x1501 – 0x1516</td></tr>
+<tr><td class="c">F22</td><td class="c">F22.00 – F22.17</td><td class="c">5633 – 5650</td><td class="c">0x1601 – 0x1612</td></tr>
+<tr><td class="c">F23</td><td class="c">F23.00 – F23.17</td><td class="c">5889 – 5906</td><td class="c">0x1701 – 0x1712</td></tr>
+<tr><td class="c">F24</td><td class="c">F24.00 – F24.12</td><td class="c">6145 – 6157</td><td class="c">0x1801 – 0x180D</td></tr>
+<tr><td class="c">F25</td><td class="c">F25.00 – F25.29</td><td class="c">6401 – 6430</td><td class="c">0x1901 – 0x191E</td></tr>
+<tr><td class="c">F26</td><td class="c">F26.00 – F26.17</td><td class="c">6657 – 6674</td><td class="c">0x1A01 – 0x1A12</td></tr>
+</table>
+
+<h2>3.1 Специальные регистры</h2>
+<div class="tcap">Таблица г Регистры управления и состояния ESQ F 790</div>
+<table>
+<thead><tr><th style="width:24%">Переменная</th><th style="width:15%">Адрес</th><th style="width:13%">Доступ</th><th>Значение</th></tr></thead>
+<tr><td>Командное слово</td><td class="c">0x3000</td><td class="c">Чтение и запись</td><td>1 — резерв; 2 — останов толчкового режима; 3 — толчковый режим вперёд; 4 — толчковый режим назад; 5 — пуск; 6 — останов; 7 — работа вперёд; 8 — работа назад; 9 — сброс ошибки; 10 — резерв</td></tr>
+<tr><td>Заданная частота по связи</td><td class="c">0x3001</td><td class="c">Чтение и запись</td><td>F01.02, сотни = 0: 5000 соответствует 50,00 Гц;<br>F01.02, сотни = 1: 10000 соответствует F01.11</td></tr>
+<tr><td>Состояние преобразователя</td><td class="c">0x3002</td><td class="c">Только чтение</td><td>BIT0 — напряжение шины в норме; BIT1 — команда работы активна; BIT2 — команда толчкового режима активна; BIT3 — работа; BIT4 — текущее направление назад; BIT5 — направление команды назад; BIT6 — замедление и торможение; BIT7 — разгон; BIT8 — замедление; BIT9 — предупреждение; BIT10 — ошибка; BIT11 — ограничение тока; BIT12 — автосброс ошибки; BIT13 — автонастройка; BIT14 — останов выбегом; BIT15 — подхват скорости</td></tr>
+<tr><td>Код предупреждения</td><td class="c">0x3003</td><td class="c">Только чтение</td><td>0 — нет предупреждения; 1–50 — код текущего предупреждения</td></tr>
+<tr><td>C-00 … C-05</td><td class="c">0x3004–<br>0x3009</td><td class="c">Только чтение</td><td>Контролируемые параметры 1–6</td></tr>
+<tr><td>Задание PID по связи</td><td class="c">0x300A</td><td class="c">Чтение и запись</td><td>0–1000 (1000 соответствует 10,00 В)</td></tr>
+<tr><td>Задание момента по связи</td><td class="c">0x300B</td><td class="c">Чтение и запись</td><td>0–2000 (2000 соответствует 200,0 % номинального момента двигателя)</td></tr>
+<tr><td>Задание AO1, AO2, EAO1, EAO2, DO, EDO по связи</td><td class="c">0x300C–<br>0x3011</td><td class="c">Чтение и запись</td><td>0–4000 (4000 соответствует 10,00 В или 20,00 мА); по одному регистру на выход в указанном порядке</td></tr>
+<tr><td>Задание выходных клемм по связи</td><td class="c">0x3012</td><td class="c">Чтение и запись</td><td>BIT0 — Y1; BIT1 — Y2; BIT2 — Y3; BIT3 — Y4; BIT4 — RLY1; BIT5 — EY1; BIT6 — EY2; BIT7 — EY3; BIT8 — EY4; BIT9 — ERLY1; BIT10 — ERLY2</td></tr>
+<tr><td>Виртуальные входные клеммы по связи</td><td class="c">0x3013</td><td class="c">Чтение и запись</td><td>BIT0 — CX1 … BIT7 — CX8</td></tr>
+<tr><td>Ограничение частоты при положительном моменте</td><td class="c">0x3014</td><td class="c">Чтение и запись</td><td>0–60000 (60000 соответствует 600,00 Гц)</td></tr>
+<tr><td>Ограничение частоты при отрицательном моменте</td><td class="c">0x3015</td><td class="c">Чтение и запись</td><td>0–60000 (60000 соответствует 600,00 Гц)</td></tr>
+<tr><td>Обратная связь PID по связи</td><td class="c">0x3016</td><td class="c">Чтение и запись</td><td>0–60000 (по данным изготовителя)</td></tr>
+</table>
+
+<h1 class="np">4. Ввод в эксплуатацию</h1>
+<h2>4.1 Параметры преобразователя</h2>
+<div class="tcap">Таблица д Настройка ESQ F 790 для работы с платой EN-PN03</div>
+<table>
+<thead><tr><th style="width:12%">Код</th><th style="width:18%">Название</th><th>Диапазон</th><th style="width:16%">Значение</th></tr></thead>
+<tr><td class="c">F05.00</td><td>Выбор протокола</td><td>0 — Modbus; 1 — резерв; 2 — Profibus-DP / Profinet (плата расширения); 3 — CANlink (плата расширения); 4 — CANopen (плата расширения); 5 — свободный протокол 1 (изменение всех параметров ESQ F 790); 6 — свободный протокол 2 (изменение части параметров)</td><td class="c">2</td></tr>
+<tr><td class="c">F05.03</td><td>Локальный адрес</td><td class="c">1–247</td><td class="c">По проекту</td></tr>
+</table>
+<p class="small">Значения 2, 3 и 4 параметра F05.00 работают только с установленной платой расширения.</p>
+
+<h2>4.2 Настройка в TIA Portal</h2>
+<p>Порядок показан на снимках экрана для платы связи EN-PN01 (устройство EN600PN в каталоге TIA Portal). Для ESQ F 790 установите файл GSDML-V2.34-ESQ_F790-PN-20230922.xml и выберите в каталоге соответствующее ему устройство; остальные шаги те же.</p>
+<p class="step"><b>(1)</b> Запустите TIA Portal и создайте новый проект (пример — TIA Portal V15): <i>Create new project</i> → имя проекта → <i>Create</i>, затем <i>Configure a device</i> → <i>Add new device</i> и выберите контроллер (в примере — CPU 1511-1 PN).</p>
+<div class="fig"><img src="img/f9_t01.png"><div class="cap">Рис. 6 Create new project</div></div>
+<div class="fig"><img src="img/f9_t02.png"><div class="cap">Рис. 7 Имя и путь проекта</div></div>
+<div class="fig"><img src="img/f9_t03.png"><div class="cap">Рис. 8 First steps → Configure a device</div></div>
+<div class="fig"><img src="img/f9_t04.png"><div class="cap">Рис. 9 Add new device</div></div>
+<div class="fig"><img src="img/f9_t05.png"><div class="cap">Рис. 10 Выбор контроллера</div></div>
+<div class="fig"><img src="img/f9_t06.png"><div class="cap">Рис. 11 Добавление контроллера (Add)</div></div>
+<p class="step"><b>(2)</b> Установите GSD-файл платы: меню <i>Options</i> → <i>Manage general station description files (GSD)</i>, укажите папку с файлом, отметьте его и нажмите <i>Install</i>.</p>
+<div class="fig"><img src="img/f9_t07.png"><div class="cap">Рис. 12 Меню Options → Manage general station description files</div></div>
+<div class="fig"><img src="img/f9_t08.png"><div class="cap">Рис. 13 Установка GSD-файла (Install)</div></div>
+<p class="step"><b>(3)</b> Конфигурация оборудования: в дереве проекта дважды щёлкните <i>Device configuration</i>.</p>
+<div class="fig"><img src="img/f9_t09.png"><div class="cap">Рис. 14 Device configuration</div></div>
+<p class="step"><b>(4)</b> Перейдите на вкладку <i>Topology view</i> (представление топологии).</p>
+<p class="step"><b>(5)</b> В каталоге оборудования (<i>Other field devices → PROFINET IO → Drives</i>) дважды щёлкните устройство платы связи (в примере — EN600PN), чтобы добавить его в конфигурацию.</p>
+<div class="fig"><img src="img/f9_t10.png"><div class="cap">Рис. 15 Добавление устройства Profinet из каталога</div></div>
+<p class="step"><b>(6)</b> Задайте сетевые параметры контроллера Profinet: <i>Ethernet addresses</i> → <i>Add new subnet</i>, IP-адрес и маска подсети.</p>
+<div class="fig"><img src="img/f9_t11.png"><div class="cap">Рис. 16 Ethernet addresses контроллера → Add new subnet</div></div>
+<div class="fig"><img src="img/f9_t12.png"><div class="cap">Рис. 17 IP-адрес контроллера</div></div>
+<p class="step"><b>(7)</b> Задайте сетевые параметры устройства (платы связи): подсеть и IP-адрес.</p>
+<div class="fig"><img src="img/f9_t13.png"><div class="cap">Рис. 18 Сетевые параметры устройства</div></div>
+<p class="step"><b>(8)</b> Подключите устройство к сети контроллера Profinet: в <i>Network view</i> щёлкните <i>Not assigned</i> и выберите контроллер (IO-система PROFINET).</p>
+<div class="fig"><img src="img/f9_t14.png"><div class="cap">Рис. 19 Подключение устройства к контроллеру</div></div>
+<div class="fig"><img src="img/f9_t15.png"><div class="cap">Рис. 20 IO-система PROFINET</div></div>
+<p class="step"><b>(9)</b> Найдите устройства в сети: <i>Online access</i> → сетевая карта компьютера → <i>Update accessible devices</i>.</p>
+<div class="fig"><img src="img/f9_t16.png"><div class="cap">Рис. 21 Поиск доступных устройств</div></div>
+<div class="fig"><img src="img/f9_t17.png"><div class="cap">Рис. 22 Найденные устройства</div></div>
+<p class="step"><b>(10)</b> Назначьте плате связи IP-адрес (<i>Assign IP address</i>) и имя устройства PROFINET (<i>Assign PROFINET device name</i>). Имя должно совпадать с именем устройства в проекте.</p>
+<div class="fig"><img src="img/f9_t18.png"><div class="cap">Рис. 23 Assign IP address</div></div>
+<div class="fig"><img src="img/f9_t19.png"><div class="cap">Рис. 24 Ввод IP-адреса и маски (Assign IP address)</div></div>
+<div class="fig"><img src="img/f9_t20.png"><div class="cap">Рис. 25 Assign PROFINET device name</div></div>
+<div class="fig"><img src="img/f9_t21.png"><div class="cap">Рис. 26 Назначение имени устройства (Assign name)</div></div>
+<div class="fig"><img src="img/f9_t22.png"><div class="cap">Рис. 27 Устройство с назначенными IP-адресом и именем</div></div>
+<p class="step"><b>(11)</b> Выберите формат связи Profinet (телеграмму, см. п. 1.2) и перейдите в <i>Network view</i>.</p>
+<div class="fig"><img src="img/f9_t23.png"><div class="cap">Рис. 28 Network view</div></div>
+<p class="step"><b>(12)</b> Перейдите в <i>Device view</i> и перетащите нужную телеграмму из каталога в слот устройства (в примере — Standard telegram 4, PZD-8/8).</p>
+<div class="fig"><img src="img/f9_t24.png"><div class="cap">Рис. 29 Device view</div></div>
+<div class="fig"><img src="img/f9_t25.png"><div class="cap">Рис. 30 Выбор телеграммы</div></div>
+<p class="step"><b>(13)</b> В параметрах модуля (<i>Module parameters</i>) задайте адреса параметров, которые нужно читать и записывать (адреса — по разделу 3). PZD1 и PZD2 жёстко закреплены в плате связи (командное слово / заданная частота и слово состояния / рабочая частота) и не настраиваются.</p>
+<div class="fig"><img src="img/f9_t26.png"><div class="cap">Рис. 31 Module parameters: адреса PZD3…PZD8</div></div>
+<p class="step"><b>(14)</b> На вкладке <i>IO tags</i> видны адреса переменных ввода-вывода, выделенные TIA Portal для устройства. Преобразователем управляют записью и чтением этих адресов.</p>
+<div class="fig"><img src="img/f9_t27.png"><div class="cap">Рис. 32 Адреса переменных ввода-вывода</div></div>
+<p class="step"><b>(15)</b> Скомпилируйте конфигурацию оборудования.</p>
+<div class="fig"><img src="img/f9_t28.png"><div class="cap">Рис. 33 Компиляция</div></div>
+<p class="step"><b>(16)</b> Загрузите конфигурацию в контроллер: <i>Download to device</i> → выбор интерфейса → <i>Start search</i> → <i>Load</i>. Если появится окно синхронизации ПО, нажмите <i>Continue without synchronization</i>.</p>
+<div class="fig"><img src="img/f9_t29.png"><div class="cap">Рис. 34 Extended download to device</div></div>
+<div class="fig"><img src="img/f9_t30.png"><div class="cap">Рис. 35 Load preview</div></div>
+<div class="fig"><img src="img/f9_t31.png"><div class="cap">Рис. 36 Синхронизация ПО перед загрузкой</div></div>
+<div class="fig"><img src="img/f9_t32.png"><div class="cap">Рис. 37 Load results</div></div>
+<p class="step"><b>(17)</b> Для контроля и отладки добавьте таблицу наблюдения: <i>Watch and force tables</i> → <i>Add new watch table</i>, внесите адреса %QW0, %QW2 (PZD1, PZD2 — запись) и %IW0, %IW2 (PZD1, PZD2 — чтение), формат Hex, и включите наблюдение (<i>Monitor all</i>).</p>
+<div class="fig"><img src="img/f9_t33.png"><div class="cap">Рис. 38 Add new watch table</div></div>
+<div class="fig"><img src="img/f9_t34.png"><div class="cap">Рис. 39 Таблица наблюдения</div></div>
+<div class="fig"><img src="img/f9_t35.png"><div class="cap">Рис. 40 Наблюдение за значениями</div></div>
+<p class="step"><b>(18)</b> Пуск на частоте 50,00 Гц: в столбце <i>Modify value</i> задайте %QW0 = 16#0005 (команда «Пуск», см. регистр 0x3000) и %QW2 = 16#1388 (5000 = 50,00 Гц при F01.02, сотни = 0), затем <i>Modify</i> → <i>Modify now</i>. В %IW0 читается состояние преобразователя, в %IW2 — рабочая частота.</p>
+<div class="fig"><img src="img/f9_t36.png"><div class="cap">Рис. 41 Ввод значений для записи</div></div>
+<div class="fig"><img src="img/f9_t37.png"><div class="cap">Рис. 42 Modify now</div></div>
+<div class="fig"><img src="img/f9_t38.png"><div class="cap">Рис. 43 Записанные и прочитанные значения</div></div>
+<p class="step"><b>(19)</b> Останов: запишите в %QW0 значение 16#0006 (команда «Останов»).</p>
+<div class="fig"><img src="img/f9_t39.png"><div class="cap">Рис. 44 Останов</div></div>
+</body>
+</html>
