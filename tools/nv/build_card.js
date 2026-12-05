@@ -4,6 +4,9 @@
    <nav class="toc"></nav> — содержание (строится из h1/h2 с номерами листов), дальше текст (стили — tools/nv/cards/card.css).
    1) Chromium верстает листы A5 (два прохода: второй — с номерами листов в содержании);
    2) tools/nv/card_gen.js кладёт обложку на обложку образца, к остальным листам добавляет подвал образца и номер листа;
+   Готовая инструкция производителя: <meta name="vendor" content="tools/nv/cards/src/….pdf"> — её листы (без обложки и подвала,
+   tools/nv/cards/vendor_body.py) идут после обложки; <meta name="nums" content="-,1,2,…"> — номера листов в подвале
+   ("-" — подвал без номера, "x" — без подвала; по умолчанию — номер листа по порядку).
    3) tools/nv/pdf_palette.py переводит картинки до 256 цветов в палитру (меньше файл, пиксели те же). */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
@@ -52,10 +55,16 @@ const norm = s => s.replace(/[\s ]+/g, '').replace(/[«»"“”]/g, '').toLowe
     body = await render();
   }
 
+  let vendor = '';
+  if (meta.vendor) {
+    const tmp = path.join(os.tmpdir(), 'vendor_' + process.pid + '.pdf');
+    execFileSync('python3', [path.join(__dirname, 'cards', 'vendor_body.py'), path.join(ROOT, meta.vendor), tmp], { stdio: 'inherit' });
+    vendor = fs.readFileSync(tmp).toString('base64'); fs.unlinkSync(tmp);
+  }
   const p2 = await ctx.newPage(); log(p2);
   await p2.goto('http://local.build/');
   for (const s of ['assets/vendor/pdf-lib.min.js', 'assets/vendor/fontkit.umd.min.js', 'tkpfonts.js', 'pdfscrub.js', 'tools/nv/card_gen.js']) await p2.addScriptTag({ url: s });
-  const b64 = await p2.evaluate(([c, q]) => window.buildCard(c, q), [body.toString('base64'), { title: meta.title || '', ref: meta.ref || 'assets/docs_nv/TCP_ESQ_F790.pdf', cover: meta.cover || 'tools/nv/cards/cover.pdf' }]);
+  const b64 = await p2.evaluate(([c, q]) => window.buildCard(c, q), [body.toString('base64'), { title: meta.title || '', ref: meta.ref || 'assets/docs_nv/TCP_ESQ_F790.pdf', cover: meta.cover || 'tools/nv/cards/cover.pdf', vendor, nums: meta.nums ? meta.nums.split(',').map(x => x.trim()) : null }]);
   const out = path.join(ROOT, meta.out);
   fs.writeFileSync(out, Buffer.from(b64, 'base64'));
   try { execFileSync('python3', [path.join(__dirname, 'pdf_palette.py'), out], { stdio: 'inherit' }); }   // снимки экрана — в палитру

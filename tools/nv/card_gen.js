@@ -19,18 +19,25 @@
     const [cv] = await doc.copyPages(cover, [0]);
     doc.addPage(cv);
 
-    const emb = await doc.embedPdf(content, content.getPageIndices());
+    let emb = await doc.embedPdf(content, content.getPageIndices());
+    if (o.vendor) {   // листы инструкции производителя после обложки (свёрстанные листы, кроме обложки, не используются)
+      const v = await PDFDocument.load(Uint8Array.from(atob(o.vendor), c => c.charCodeAt(0)));
+      emb = [emb[0], ...await doc.embedPdf(v, v.getPageIndices())];
+    }
     cv.drawPage(emb[0], { x: 0, y: 0, width: W, height: H });
 
     /* подвал образца: полоса высотой 58 pt внизу листа (без номера листа) */
     const box = { left: 0, bottom: 0, right: W, top: 58 };
     const [fEven, fOdd] = await doc.embedPages([ref.getPage(1), ref.getPage(2)], [box, box]);
     for (let i = 1; i < emb.length; i++) {
-      const p = doc.addPage([W, H]), no = i + 1, even = no % 2 === 0;
+      const lab = o.nums ? o.nums[i] || '-' : String(i + 1), p = doc.addPage([W, H]);
       p.drawPage(emb[i], { x: 0, y: 0, width: W, height: H });
+      if (lab === 'x') continue;                                   // лист без подвала
+      const no = lab === '-' ? i + 1 : +lab, even = no % 2 === 0;
       p.drawPage(even ? fEven : fOdd, { x: 0, y: 0 });
       // номер листа образца закрываем и пишем свой (Inter Light 10,5 pt; на чётных — слева, на нечётных — справа)
       p.drawRectangle(even ? { x: 18, y: 14, width: 26, height: 22, color: rgb(1, 1, 1) } : { x: 372, y: 14, width: 30, height: 22, color: rgb(1, 1, 1) });
+      if (lab === '-') continue;                                   // подвал без номера
       const s = String(no), z = 10.5, w = F.L.width(s, z);
       p.pushOperators(PDFLib.pushGraphicsState(), PDFLib.concatTransformationMatrix(1, 0, 0, 1, even ? 23 : 396.6 - w, 22.6));
       window.TkpFonts.draw(F, 'L', p, s, z, INK);
