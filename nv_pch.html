@@ -256,7 +256,7 @@
       const k = model().kw[0];
       if (ser().cards === '770' && variantKey() === 'ip54' && c.slot) return true;   // в ESQ F 770 (IP54) платы — на любую мощность
       const min = proLike() && c.minPro != null ? c.minPro : c.min;
-      return k >= min - 1e-9 && (c.max == null || k <= c.max + 1e-9);
+      return k >= min - 1e-9 && (c.max == null || (c.maxEx ? k < c.max - 1e-9 : k <= c.max + 1e-9));
     }
     function fillCards() {
       const list = CARDS[ser().cards] || [];
