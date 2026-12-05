@@ -310,7 +310,7 @@
       /* номера листов в шапке (у листов из шаблона ПЧ они свои) */
       plan.forEach(([kind], i) => {
         if (['titled', 'plain'].includes(kind)) { M.add(pg[i], 532, 44.5, 562, 60); put(i, String(i), 535.0, 57.0, 12.7, { f: 'R', c: TEAL }); }
-        else if (kind === 'frame') { M.add(pg[i], 535, 44.6, 549.8, 55.4); put(i, String(i), 542.4, 53.75, 10.65, { f: 'R', c: TEAL, a: 'c' }); }
+        else if (kind === 'frame') { M.add(pg[i], 526, 34, 562, 66); put(i, String(i), 535.0, 57.0, 12.7, { f: 'R', c: TEAL }); }   // номер без кружка шаблона, как на остальных листах
         else if (kind === 'clients') { M.add(pg[i], 532, 42, 562, 57.5); put(i, String(i), 535.0, 54.5, 12.7, { f: 'R', c: TEAL }); }
       });
       const title = (i, str) => {                                   // оранжевый заголовок раздела на листе с заголовком
