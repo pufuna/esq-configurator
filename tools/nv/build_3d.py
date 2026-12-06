@@ -2,8 +2,12 @@
    python3 tools/nv/build_3d.py [папка_с_архивами]   (нужен 7z; без папки архивы скачиваются с облака)
    Имя файла — по серии и мощностям, к которым относится корпус (как в NV.model3d, nv_data.js).
    ESQ-770 (IP20) и ESQ F 790: на облаке отдельный STEP на корпус без сжатия (до 74 МБ) — здесь каждый упаковывается в ZIP (в 4–5 раз меньше);
-   одинаковые файлы облака (ESQ-770 2S и 4T в одном корпусе) — один ZIP. """
+   одинаковые файлы облака (ESQ-770 2S и 4T в одном корпусе) — один ZIP.
+   В ZIP на сайте — STEP без метаданных производителя (step_clean.py: имена деталей, авторы, коды изделий, китайский текст — ESQ);
+   исходные ZIP с именами деталей (по ним build_3d_view.js красит модели) — в <временная папка>/step_cache/orig или в $STEP_ORIG. """
 import os, sys, subprocess, zipfile, glob, tempfile, urllib.parse
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from step_clean import clean
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, 'assets', 'nv', '3d')
 CLOUD = 'https://cloud.elcomspb.ru/public.php/dav/files/QLrkngemd48ToXR/ESQ/'
@@ -44,6 +48,16 @@ for f in ['ESQ F790 (2S - 0,4 - 1,5 кВт) и (4T -  0,7 - 2,2 кВт).stp', 'E
     SINGLE[D790 + f] = re.sub(r'^_+|_+$', '', re.sub(r'_-_', '-', re.sub(r'[^A-Za-z0-9.\-]+', '_', f[:-4].replace('кВт', 'kW'))))
 src = sys.argv[1] if len(sys.argv) > 1 else None
 os.makedirs(OUT, exist_ok=True)
+ORIG = os.environ.get('STEP_ORIG') or os.path.join(tempfile.gettempdir(), 'step_cache', 'orig'); os.makedirs(ORIG, exist_ok=True)
+
+
+def pack(f, out, arcname, model):
+    with zipfile.ZipFile(os.path.join(ORIG, os.path.basename(out)), 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z: z.write(f, arcname)
+    t = open(f, 'rb').read().decode('latin1')
+    with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z: z.writestr(arcname, clean(t, model).encode('latin1'))
+    os.chmod(out, 0o644); print(out, os.path.getsize(out) // 1024, 'КБ')
+
+
 with tempfile.TemporaryDirectory() as tmp:
     for arch, files in ARCH.items():
         local = os.path.join(src, os.path.basename(arch)) if src else None
@@ -55,13 +69,11 @@ with tempfile.TemporaryDirectory() as tmp:
             name = files.get(os.path.basename(f))
             if not name: print('лишний файл в архиве:', f); continue
             out = os.path.join(OUT, name + '.zip')
-            with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z: z.write(f, name + '.stp')
-            os.chmod(out, 0o644); print(out, os.path.getsize(out) // 1024, 'КБ')
+            pack(f, out, name + '.stp', name)
         subprocess.run(['rm', '-rf', x])
     for path_, name in SINGLE.items():
         local = os.path.join(src, os.path.basename(path_)) if src else None
         if not local or not os.path.exists(local):
             local = os.path.join(tmp, 's.stp'); subprocess.run(['curl', '-sf', '--retry', '5', '-o', local, CLOUD + urllib.parse.quote(path_)], check=True)
         out = os.path.join(OUT, name + '.zip')
-        with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z: z.write(local, os.path.basename(path_))
-        os.chmod(out, 0o644); print(out, os.path.getsize(out) // 1024, 'КБ')
+        pack(local, out, os.path.basename(path_), name)

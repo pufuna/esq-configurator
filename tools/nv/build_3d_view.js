@@ -927,9 +927,7 @@ const LOGO = [
   [/^ESQ-770-4T-630/, { x: 0.27, y: 0.09, w: 0.09, more: [{ x: 0.75, y: 0.09 }] }],     // рис. 2-10: на обеих дверях     // малый корпус с крупным пультом — под пультом
   [/^ESQ-770/, { x: 0.2, y: 0.12, w: 0.2 }],
   [/^ESQ_F790/, { x: 0.62, y: 0.4, w: 0.17, light: true, plate: /^RM25\d\dJ000000300/ }],   // на овальной плашке под пультом (где её нет — по долям)
-  [/^ESQ_F190s_2S_5\.5/, { x: 0.22, y: 0.64, w: 0.17, badge: '#f2f2f0' }],          // под кнопками (крышка пульта ниже, чем у малых)
-  [/^ESQ_F190s_4T_18/, { x: 0.335, y: 0.575, w: 0.13, badge: '#f2f2f0' }],   // место старого логотипа — на скосе края, ниже и левее пульта ровно
-  [/^ESQ_F190s/, { x: 0.22, y: 0.56, w: 0.19, badge: '#f2f2f0', keepW: true }],   // на месте логотипа STEP, если он есть; ширина — своя
+  [/^ESQ_F190s/, { kp: 0.42, badge: '#f2f2f0' }],   // все F190s одинаково: под пультом, левый край по пульту, между пультом и клеммами   // на месте логотипа STEP, если он есть; ширина — своя
   [/^ESQ-GS7/, { x: 0.5, y: 0.17, w: 0.1 }],
   [/^ESQ-GS9_/, { x: 0.5, y: 0.185, w: 0.17, on: '#d9cdae', py: 0.1, pw: 0.3 }],   // вверху по центру бежевой панели (on — цвет панели, py/pw — доли панели)
   [/^ESQ_F770_IP54/, { old: true, x: 0.5, y: 0.14, w: 0.2 }],          // старый логотип STEP заменяется; где его нет — над пультом по центру
@@ -963,6 +961,28 @@ function logos(name, meshes, M) {
   else if (rule.old && rule.x == null) return;
   else if (pan) { w = rule.pw * (pan.mx[0] - pan.mn[0]); cx = (pan.mn[0] + pan.mx[0]) / 2; cy = pan.mx[1] - rule.py * (pan.mx[1] - pan.mn[1]); }   // по лицевой панели
   else { w = rule.w * (bhi[0] - blo[0]); cx = blo[0] + rule.x * (bhi[0] - blo[0]); cy = bhi[1] - rule.y * (bhi[1] - blo[1]); }
+  let badgeWH = null;
+  if (rule.kp) {                                                    // по пульту: ширина подложки — доля пульта, верх — под пультом, низ — не на клеммах
+    const kb = bx.filter((b, i) => /^Пульт/.test(meshes[i].part || ''));
+    if (kb.length) {
+      const k0 = Math.min(...kb.map(b => b.mn[0])), k1 = Math.max(...kb.map(b => b.mx[0])); let ky = Math.min(...kb.map(b => b.mn[1])); const kz = Math.min(...kb.map(b => b.mn[2])), r = logoRings().h / logoRings().w, gap = 2.5;
+      bx.forEach(b => { if (b.mn[0] <= k0 + 5 && b.mx[0] >= k1 - 5 && b.mx[0] - b.mn[0] < 0.9 * S[0] && b.mx[2] >= kz - 3 && b.mn[1] < ky && b.mx[1] > ky && ky - b.mn[1] < 15) ky = b.mn[1]; });   // рамка пульта ниже кнопок
+      w = rule.kp * (k1 - k0) / 1.2;
+      const x0 = k0, x1 = k0 + 1.2 * w;
+      const below = bx.filter((b, i) => !/^Пульт/.test(meshes[i].part || '') && b.mn[0] < x1 && b.mx[0] > x0 && b.mx[1] < ky + 0.5 && b.mx[1] > ky - 60 && b.mx[2] - b.mn[2] > 2 && b.mx[2] > kz - 15 && b.mx[0] - b.mn[0] > 1.5 && b.mx[0] - b.mn[0] < 0.8 * S[0] && b.mx[1] - b.mn[1] < 0.5 * S[1]);
+      if (process.env.LOGODBG) below.forEach(b => console.log('   под пультом', b.mn.map(q => q.toFixed(1)).join(','), b.mx.map(q => q.toFixed(1)).join(','), 'низ пульта', ky.toFixed(1)));
+      const floor = below.length ? Math.max(...below.map(b => b.mx[1])) : ky - 60;
+      const bh2 = 1.5 * w * r, room = ky - gap - (floor + gap);
+      if (bh2 > room && room > 0) w *= room / bh2;
+      cx = k0 + 0.6 * w; cy = ky - gap - 0.75 * w * r;
+      const pl = bx.filter(b => b.mx[2] - b.mn[2] < 1.5 && b.mx[0] - b.mn[0] > 15 && b.mx[0] - b.mn[0] < 40 && b.mx[1] - b.mn[1] > 6 && b.mx[1] - b.mn[1] < 20 && b.mx[1] < ky + 1 && b.mx[1] > ky - 20 && b.mn[0] < (k0 + k1) / 2 && b.mx[0] > k0 - 10 && b.mx[2] > kz - 15)[0];
+      {                                                             // место под наклейку в STEP (пластина 26×10) — подложка закрывает её целиком; без неё — такая же 26×10 под пультом
+        const pw = pl ? pl.mx[0] - pl.mn[0] : Math.min(26, 1.2 * w - 1.6), ph = pl ? pl.mx[1] - pl.mn[1] : pw * 10 / 26;
+        cx = pl ? (pl.mn[0] + pl.mx[0]) / 2 : k0 + pw / 2 + 0.8; cy = pl ? (pl.mn[1] + pl.mx[1]) / 2 : Math.max(ky - gap - ph / 2 - 0.8, (ky + floor) / 2); w = Math.min(0.8 * pw, 0.8 * ph / r); badgeWH = [pw / 2 + 0.8, ph / 2 + 0.8];
+      }
+      if (process.env.VERBOSE) console.log('  логотип по пульту', name, 'ширина', (1.2 * w).toFixed(1), 'место', room.toFixed(1));
+    }
+  }
   const h = w * logoRings().h / logoRings().w;
   if (!old && !rule.badge && rule.on) {                                     // крутой изгиб под логотипом (верх панели GS9) растягивает его — ниже, на ровное место
     const zt = hi[2] + 1, surf = surfaceFn(R, meshes, cx - w / 2 - 1, cx + w / 2 + 1, cy - 4 * h, cy + 4 * h, zt);
@@ -978,13 +998,13 @@ function logos(name, meshes, M) {
   const over = bx.filter(b => b.mn[0] < cx + w / 2 && b.mx[0] > cx - w / 2 && b.mn[1] < cy + h / 2 && b.mx[1] > cy - h / 2);
   let z = (old ? old.mx[2] : Math.max(...over.map(b => b.mx[2]))) + 0.3;
   if (rule.badge) {                                                  // табличка на подложке — плоская, над самой высокой точкой поверхности под ней (рельеф не протыкает)
-    const bw = w * 0.6, bh = rule.sq ? w * 0.6 : h * 0.75, surf = surfaceFn(R, meshes, cx - bw - 1, cx + bw + 1, cy - bh - 1, cy + bh + 1, z + 50);
+    const [bw, bh] = badgeWH || [w * 0.6, rule.sq ? w * 0.6 : h * 0.75], surf = surfaceFn(R, meshes, cx - bw - 1, cx + bw + 1, cy - bh - 1, cy + bh + 1, z + 50);
     let zm = -1e9; for (let i = 0; i <= 16; i++) for (let j = 0; j <= 10; j++) { const q = surf(cx - bw + i * 2 * bw / 16, cy - bh + j * 2 * bh / 10); if (q) zm = Math.max(zm, q.z); }
     if (zm > -1e9) z = zm + 0.6; const qc = surf(cx, cy); var badgeOn = qc ? qc.t.m : null;
   }
   const add = [];
   if (rule.light) { add.push(Object.assign(diskMesh(R, cx, cy, w * 0.62, z - 0.3, z + 0.3, '#17181a', 48, h * 0.95), { part: 'Логотип:подложка' })); z += 1.6; }   // тёмный овал, как на фото
-  if (rule.badge) { const bw = w * 0.6, bh = rule.sq ? w * 0.6 : h * 0.75; add.push(Object.assign(boxMesh(R, cx - bw, cx + bw, cy - bh, cy + bh, z - 0.3, z + 0.3, rule.badge), { part: 'Логотип:подложка' })); z += 1.6; }   // после укладки по поверхности зазор ×0,25 — 0,4 мм над подложкой
+  if (rule.badge) { const [bw, bh] = badgeWH || [w * 0.6, rule.sq ? w * 0.6 : h * 0.75]; add.push(Object.assign(boxMesh(R, cx - bw, cx + bw, cy - bh, cy + bh, z - 0.3, z + 0.3, rule.badge), { part: 'Логотип:подложка' })); z += 1.6; }   // после укладки по поверхности зазор ×0,25 — 0,4 мм над подложкой
   add.push(...logoMeshes(R, cx, cy, w, z, rule.light)); if (rule.tint) add.forEach(m => { if (m.part === 'Логотип' && m.color.every((q, k) => Math.abs(q - lin('#125F72')[k]) < 1e-3)) m.color = lin(rule.tint); });
   if (rule.badge) add.forEach(m => { m.drape = true; m.on = badgeOn; }); else drape(R, meshes, add, z);
   for (const o of rule.more || []) { const more = logoMeshes(R, blo[0] + o.x * (bhi[0] - blo[0]), bhi[1] - o.y * (bhi[1] - blo[1]), w, z, rule.light); drape(R, meshes, more, z); add.push(...more); }
@@ -1079,7 +1099,7 @@ function fit(name, meshes, M, dims, all) {
     body: [blo.map((v, k) => +(v * sc[k] / 1000).toFixed(4)), bhi.map((v, k) => +(v * sc[k] / 1000).toFixed(4))] } };
 }
 const cache = process.argv[2] || path.join(os.tmpdir(), 'step_cache'), only = process.argv.slice(3);
-const OUT = path.join(ROOT, 'assets', 'nv', '3d', 'view');
+const OUT = process.env.OUTDIR || path.join(ROOT, 'assets', 'nv', '3d', 'view');   // OUTDIR — отладка: писать не в сайт
 fs.mkdirSync(cache, { recursive: true }); fs.mkdirSync(OUT, { recursive: true });
 
 /* все записи M3D с габаритами первой подходящей модели (Ш, В, Г) */
@@ -1099,7 +1119,9 @@ for (const key in NV.M3D) for (const r of NV.M3D[key]) {
 
 function stepFile(src) {
   if (src[0] === '@') {                                       // ZIP на сайте
-    const zip = path.join(ROOT, 'assets', 'nv', '3d', src.slice(1)), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stp'));
+    const orig = path.join(cache, 'orig', src.slice(1));       // исходный ZIP с именами деталей (build_3d.py) — на сайте имена убраны, по ним красится модель
+    if (!fs.existsSync(orig)) console.log('  нет исходного STEP', orig, '— беру ZIP сайта без имён деталей: окраска по именам не сработает (нужен build_3d.py)');
+    const zip = fs.existsSync(orig) ? orig : path.join(ROOT, 'assets', 'nv', '3d', src.slice(1)), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stp'));
     execFileSync('python3', ['-c', 'import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])', zip, dir]);
     return { file: path.join(dir, fs.readdirSync(dir)[0]), tmp: dir };
   }

@@ -279,6 +279,13 @@ async def run(page, base, check, tkp, word, last_pdf):
             gen = [f for f in glob.glob(os.path.join(ROOT, 'assets/nv/3d/view/ESQ-230_4T_*.json'))]
             bad = [os.path.basename(f) for f in gen if _json.load(open(f)).get('holes')]
             check(len(gen) == 7 and not bad, f'НВ: ESQ-230 18,5–200 кВт — без диаметров отверстий ({len(gen)} моделей)' + (f': есть у {bad}' if bad else ''))
+            # STEP на сайте — без метаданных производителя: автор и организация ESQ, без китайского текста и кодов изделий завода
+            import zipfile as _zf, re as _re
+            dirty = []
+            for f in sorted(glob.glob(os.path.join(ROOT, 'assets/nv/3d/*.zip'))):
+                with _zf.ZipFile(f) as z: t = z.read(z.namelist()[0])
+                if b"('ESQ'),('ESQ'),'ESQ','ESQ'" not in t[:2000] or _re.search(rb"\\X2\\|[\x80-\xff]|KD600|SD600|sd600|CA[12]00|EN750|ranqinwen|chenshiquan", t): dirty.append(os.path.basename(f))
+            check(not dirty, f'НВ: STEP на сайте без метаданных производителя (все — ESQ)' + (f': не очищены {dirty[:4]}' if dirty else ''))
             # GS9: габариты по руководству (разд. 4) и 3D-модель только того же корпуса
             g9 = await page.evaluate("""(()=>{const N=window.NV,f=k=>N.UPP.gs9.models.find(m=>m.kw[0]===k),r=k=>{const x=N.model3d('gs9',f(k));return x?x.view.split('/').pop():null};
               return [f(185).dims.join('x'), f(200).dims.join('x'), f(400).dims.join('x'), r(185), r(200), r(400), r(630)]})()""")
