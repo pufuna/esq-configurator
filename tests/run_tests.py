@@ -330,6 +330,11 @@ async def main():
         check(await page.input_value('#net') == '2S' and '2S' in r[2], f'1 фаза 220 В → {r[2]}')
         r, t = await mp('800', '', '4T', 'gen')
         check('по запросу' in t, 'нет модели 800 кВт → «по запросу»')
+        mnt = {}
+        for ser_ in ('230', 'f190s', '770', '790'):
+            await page.evaluate("s=>{const e=document.getElementById('series');e.value=s;e.dispatchEvent(new Event('change',{bubbles:true}))}", ser_)
+            mnt[ser_] = await page.evaluate("[...document.getElementById('optMount').options].some(o=>o.text.startsWith('Крепёжное основание'))")
+        check(all(mnt.values()), f'крепёжное основание выносного пульта в опциях всех серий: {mnt}')
 
         # ---------- НВ ПЧ и НВ УПП ----------
         for pg_, label, setup, mark in [

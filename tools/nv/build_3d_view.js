@@ -164,11 +164,13 @@ const KEYPAD = {
   'ESQ-770-4t-37kw': { clips: true }, 'ESQ-770-4t-45-55kw': { clips: true }, 'ESQ-770-4t-75kw': { clips: true },
   'ESQ-770-4t-90-110kw': { clips: true }, 'ESQ-770-4t-200-250kw': { clips: true }, 'ESQ-770-4t-280-350kw': { clips: true },
   'ESQ-770-4t-132-185kw': { x: [95, 167], top: [77, 199] },
-  // ESQ F 770 IP54 0,75–37 кВт: в STEP только ниша пульта (≈89×109 мм), сам пульт есть на чертеже руководства (рис. 2-11 «0.7–37 кВт»)
-  'ESQ_F770_IP54_4T_0.75-5.5kW': { win: true }, 'ESQ_F770_IP54_4T_7.5kW': { win: true },
-  'ESQ_F770_IP54_4T_11-22kW': { win: true }, 'ESQ_F770_IP54_4T_30-37kW': { win: true },
+  // ESQ F 770 IP54 0,75–37 кВт: в STEP только ниша пульта (≈89×109 мм); пульт — LED-пульт ESQ-770 по рис. 2-11 руководства
+  // (рамка 79×128,2 мм, раскладка как на чертеже), по центру ниши
+  'ESQ_F770_IP54_4T_0.75-5.5kW': { win: true, led: true }, 'ESQ_F770_IP54_4T_7.5kW': { win: true, led: true },
+  'ESQ_F770_IP54_4T_11-22kW': { win: true, led: true }, 'ESQ_F770_IP54_4T_30-37kW': { win: true, led: true },
 };
-const KCOL = { frame: '#17191b', glass: '#0a0c0f', led: '#d8322c', white: '#eceeee', grey: '#9aa0a5', green: '#2f9a4a', red: '#cf2b2b', dark: '#3a3d40' };
+const KCOL = { frame: '#17191b', glass: '#0a0c0f', led: '#d8322c', white: '#eceeee', grey: '#9aa0a5', green: '#2f9a4a', red: '#cf2b2b', dark: '#3a3d40',
+  bezel: '#26292d', knob: '#2b2e31', key: '#5b6166', teal: '#1f8a96' };
 function boxMesh(R, x0, x1, y0, y1, z0, z1, color) {
   const P = [], N = [], I = [];
   const F = [[[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], [1, 0, 0]], [[x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [x0, y0, z0], [-1, 0, 0]],
@@ -187,6 +189,26 @@ function diskMesh(R, cx, cy, r, z0, z1, color, seg = 40) {
     P.push(...toStep(R, [cx + r * c, cy + r * s2, z0]), ...toStep(R, [cx + r * c, cy + r * s2, z1])); N.push(...n, ...n); }
   for (let i = 0; i < seg; i++) { const a = side + 2 * i; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   return { attributes: { position: { array: P }, normal: { array: N } }, index: { array: I }, color: lin(color), keep: true };
+}
+/* Пульт ESQ F 770 IP54 0,75–37 кВт. Размер — по габаритному чертежу руководства (рис. «0.7–37 кВт», в масштабе корпуса 230×370):
+   ≈ 80×118 мм, верх ≈ 82 мм от верха корпуса — там же верх ниши в STEP. Раскладка — LED-пульт ESQ-770 (рис. 2-11, рамка 79×128,2 мм):
+   координаты ниже — мм от левого верхнего угла рамки рис. 2-11, пересчитываются в размер LEDK. */
+const LEDK = { w: 80, h: 118 };
+function ledKeypad(R, x0, yTop, zf, add) {
+  const kx = LEDK.w / 79, ky = LEDK.h / 128.2, X = x => x0 + x * kx, Y = y => yTop - y * ky, Z0 = zf - 6, Z1 = zf + 2, Zf = Z1 + 0.8;
+  const box = (a, b, c, d, z0, z1, col) => add.push(boxMesh(R, X(a), X(b), Y(d), Y(c), z0, z1, col));
+  box(0, 79, 0, 128.2, Z0, Z1, KCOL.bezel);                                  // рамка
+  box(2.6, 76.4, 20.4, 124.7, Z1, Zf, KCOL.frame);                                 // чёрное поле с кнопками
+  box(24, 55, 7, 9, Z1, Z1 + 3, KCOL.bezel); box(24, 26, 7, 20.4, Z1, Z1 + 3, KCOL.bezel); box(53, 55, 7, 20.4, Z1, Z1 + 3, KCOL.bezel);   // скоба сверху
+  [18.8, 31.9, 46.3, 59.4].forEach((x, i) => add.push(diskMesh(R, X(x), Y(31.7), 0.9 * kx, Zf, Zf + 0.3, i ? KCOL.white : KCOL.led, 16)));   // индикаторы
+  for (const [y0, y1] of [[41.3, 53.5], [60.4, 72.6]]) {                           // два дисплея «50.00»
+    box(20.1, 58.1, y0, y1, Zf, Zf + 0.3, KCOL.glass);
+    for (let d = 0; d < 4; d++) box(23 + d * 8.6, 29.6 + d * 8.6, y0 + 2.5, y1 - 2.5, Zf + 0.3, Zf + 0.5, KCOL.led);
+  }
+  add.push(diskMesh(R, X(39.5), Y(95.6), 9.6 * ky, Zf, Zf + 2.2, KCOL.knob), diskMesh(R, X(39.5), Y(99.5), 2.6 * ky, Zf + 2.2, Zf + 2.6, KCOL.grey));   // ручка
+  const bw = 11.3, bh = 7, btn = (cx, cy, col) => box(cx - bw / 2, cx + bw / 2, cy - bh / 2, cy + bh / 2, Zf, Zf + 1.2, col);
+  btn(17.5, 88.7, KCOL.key); btn(60.7, 88.7, KCOL.key); btn(17.5, 101.3, KCOL.key); btn(60.7, 101.3, KCOL.key);   // ПРОГ, ВВОД, S, >>
+  btn(17.5, 113.4, KCOL.teal); btn(32.7, 113.4, KCOL.key); btn(46.7, 113.4, KCOL.key); btn(60.7, 113.4, KCOL.red);   // ПУСК, ▲, ▼, СТОП/СБРОС
 }
 function keypad(name, meshes, M) {
   const cfg = KEYPAD[name]; if (!cfg) return;
@@ -208,6 +230,7 @@ function keypad(name, meshes, M) {
     const wn = bx.filter(b => b.mx[2] > hi[2] - 25 && b.mx[0] - b.mn[0] > 80 && b.mx[0] - b.mn[0] < 95 && b.mx[1] - b.mn[1] > 100 && b.mx[1] - b.mn[1] < 115);
     if (!wn.length) { console.log('  ниша пульта не найдена', name); return; }
     X0 = Math.min(...wn.map(b => b.mn[0])) + 2; X1 = Math.max(...wn.map(b => b.mx[0])) - 2; Y0 = Math.min(...wn.map(b => b.mn[1])) + 2; Y1 = Math.max(...wn.map(b => b.mx[1])) - 2;
+    if (cfg.led) { const xc = (X0 + X1) / 2; Y1 += 2; X0 = xc - LEDK.w / 2; X1 = xc + LEDK.w / 2; Y0 = Y1 - LEDK.h; }   // верх пульта — по верху ниши (как на чертеже)
   } else { X0 = cx + cfg.x[0]; X1 = cx + cfg.x[1]; Y1 = hi[1] - cfg.top[0]; Y0 = hi[1] - cfg.top[1]; }
   // убрать старые детали пульта внутри прямоугольника (спереди)
   const inside = b => b.mn[0] >= X0 - 3 && b.mx[0] <= X1 + 3 && b.mn[1] >= Y0 - 3 && b.mx[1] <= Y1 + 3 && b.mn[2] > hi[2] - 45;
@@ -216,6 +239,7 @@ function keypad(name, meshes, M) {
   const zf = over.length ? Math.max(...over.map(b => b.mx[2])) : hi[2];
   const w = X1 - X0, h = Y1 - Y0, u = v => X0 + v * w, v_ = t => Y1 - t * h, Z0 = zf - 6, Z1 = zf + (cfg.big ? 1.5 : 2.5);
   const add = [];
+  if (cfg.led) { ledKeypad(R, X0, Y1, zf, add); add.forEach((m, i) => { m.part = i ? 'Пульт:' + i : 'Пульт'; }); meshes.push(...add); return; }
   add.push(boxMesh(R, X0, X1, Y0, Y1, Z0, Z1, KCOL.frame));
   const gl = cfg.big ? [0.08, 0.92, 0.04, 0.46] : [0.1, 0.9, 0.1, 0.42];          // дисплей
   add.push(boxMesh(R, u(gl[0]), u(gl[1]), v_(gl[3]), v_(gl[2]), Z1, Z1 + 0.4, KCOL.glass));
