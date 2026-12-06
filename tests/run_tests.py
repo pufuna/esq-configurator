@@ -302,6 +302,23 @@ async def main():
         text, nsec = await word()
         check('Шеф-монтаж' in text and 'Функции защиты' in text and 'ESQ F HVS' in text and 'ЗИП: тиристорный блок' in text, 'ТКП УПП в Word: доп. строка, ЗИП и характеристики')
 
+        # ---------- НВ УПП: подбор по двигателю ----------
+        print('НВ УПП: подбор по двигателю')
+        await page.goto(base + 'nv_upp.html'); await page.wait_for_timeout(500)
+        await page.evaluate("document.getElementById('motorPick').open = true")
+        async def ump(kw, a, u, load, dl=False):
+            await page.fill('#mpKw', kw); await page.fill('#mpA', a); await page.select_option('#mpU', u); await page.select_option('#mpLoad', load)
+            await page.set_checked('#mpDelta', dl); await page.click('#motorPick .btn')
+            return [await page.input_value(i) for i in ('#series', '#wiring', '#power')], await page.text_content('#mpNote')
+        r, t = await ump('55', '105', '4T', 'pump')
+        check(r == ['gs9', 'line', 'ESQ-GS9-055'] and 'гидроудар' in t and 'GS9-037' in t, f'УПП: насос 55 кВт → {r[2]}, подсказки о плавном останове и «треугольнике»')
+        r, t = await ump('90', '170', '4T', 'heavy')
+        check(r[2] == 'ESQ-GS9-110' and 'ступень выше' in t and '30 в час' in t, f'УПП: тяжёлый пуск 90 кВт → {r[2]}')
+        r, t = await ump('160', '300', '4T', 'gen', True)
+        check(r == ['gs9', 'delta', 'ESQ-GS9-110'] and '√3' in t, f'УПП: 160 кВт, 6 выводов → {r[2]} внутри треугольника')
+        r, t = await ump('400', '', '7T', 'gen')
+        check(r[0] == 'gs7' and '7T' in r[2] and 'внешний' in t, f'УПП: 690 В 400 кВт → {r[2]}, внешний байпас')
+
         # ---------- НВ ПЧ: подбор по двигателю ----------
         print('НВ ПЧ: подбор по двигателю')
         await page.goto(base + 'nv_pch.html'); await page.wait_for_timeout(500)

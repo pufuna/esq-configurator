@@ -52,9 +52,19 @@
         <div class="mp-grid">
           <div><small>Мощность двигателя, кВт</small><input type="number" id="mpKw" min="0" step="any" placeholder="55"></div>
           <div><small>Номинальный ток, А</small><input type="number" id="mpA" min="0" step="any" placeholder="необязательно"></div>
+          <div><small>Питание</small><select id="mpU">
+            <option value="4T">3 фазы 380 В</option>
+            <option value="7T">3 фазы 690 В</option>
+          </select></div>
+          <div><small>Нагрузка</small><select id="mpLoad">
+            <option value="pump">Насос, вентилятор</option>
+            <option value="gen" selected>Компрессор, конвейер, мешалка</option>
+            <option value="heavy">Тяжёлый пуск: дробилка, мельница, большая инерция</option>
+          </select></div>
+          <label class="mp-check"><input type="checkbox" id="mpDelta"> У двигателя 6 выводов обмоток (можно «внутри треугольника»)</label>
           <button type="button" class="btn btn-line" onclick="pickByMotor()">Подобрать</button>
         </div>
-        <div class="note" id="mpNote">Серия, сеть и схема подключения берутся из полей ниже.</div>
+        <div class="note" id="mpNote">Конфигуратор выберет серию и модель с током не меньше тока двигателя. Если серия, выбранная выше, подходит, она сохраняется.</div>
       </details>
       <div class="param">
         <label for="net">2. Питающая сеть</label>
@@ -271,14 +281,49 @@
         <img class="sch-img" src="assets/nv/sch/${esc(s.sch(m))}.webp" alt="Схема подключения ${esc(s.title)}">`;
     };
 
+    /* ---------- подбор по двигателю ---------- */
+    // step — на ступень выше подобранной по мощности и току (тяжёлый пуск: длительный пусковой ток, нагрев тиристоров)
+    const LOADS = {
+      pump:  { step: 0, text: 'насос / вентилятор (лёгкий пуск)' },
+      gen:   { step: 0, text: 'компрессор, конвейер, мешалка (нормальный пуск)' },
+      heavy: { step: 1, text: 'тяжёлый пуск (большая инерция, длительный разгон)' }
+    };
+    function uppFit(sk, u, kw, a, step, dl) {
+      const S = UPP[sk], list = S.models.filter(m => m.u === u), dOk = dl && S.delta;
+      const mk = m => dOk ? Math.floor(m.kw[0] * K3 * 10) / 10 : m.kw[0], ma = m => dOk ? Math.floor(m.a[0] * K3) : m.a[0];
+      const n = list.findIndex(m => mk(m) >= kw - 1e-9 && ma(m) >= a - 1e-9);
+      if (n < 0) return null;
+      const j = Math.min(n + step, list.length - 1);
+      return { sk, m: list[j], base: list[n], stepped: j > n, top: n + step > list.length - 1, delta: dOk, mk, ma };
+    }
     window.pickByMotor = function () {
-      const k = Number(val('mpKw')) || 0, a = Number(val('mpA')) || 0;
-      const note = $('mpNote'), say = (t, c) => { note.textContent = t; note.className = 'note ' + (c || ''); };
+      const k = Number(val('mpKw')) || 0, a = Number(val('mpA')) || 0, u = val('mpU'), L = LOADS[val('mpLoad')] || LOADS.gen, dl = $('mpDelta').checked;
+      const note = $('mpNote'), say = (html, c) => { note.innerHTML = html; note.className = 'note ' + (c || ''); };
       if (!k && !a) return say('Укажите мощность и/или ток двигателя.', 'warn');
-      const fit = models().find(m => motorKw(m) >= k - 1e-9 && motorA(m) >= a - 1e-9);
-      if (!fit) return say('В ряду ' + ser().title + ' (' + NET[val('net')] + ') нет модели под ' + (k ? fmt(k) + ' кВт' : '') + (k && a ? ' / ' : '') + (a ? fmt(a) + ' А' : '') + ' — выберите другую серию.', 'warn');
-      $('power').value = fit.name; $('power').dispatchEvent(new Event('change', { bubbles: true }));
-      say('Подобрано ' + fit.name + ': ' + fmt(fit.kw[0]) + ' кВт, ' + fmt(fit.a[0]) + ' А' + (delta() ? ' (внутри треугольника — двигатель до ' + fmt(motorKw(fit)) + ' кВт).' : '.'), 'ok');
+      const order = u === '7T' ? ['gs7'] : dl ? ['gs9', 'gs9mini', 'gs7'] : ['gs9mini', 'gs9', 'gs7'];
+      const cur = val('series'), tryS = sk => uppFit(sk, u, k, a, L.step, dl);
+      // серия из формы сохраняется, если подходит; с 6 выводами — GS9 (единственная серия со схемой «внутри треугольника»), если она тянет
+      let r = (dl && u === '4T' && tryS('gs9')) || (order.includes(cur) ? tryS(cur) : null);
+      for (const sk of order) { if (r) break; r = tryS(sk); }
+      if (!r) return say('Нет УПП ' + esc(NET[u]) + ' под ' + [k && fmt(k) + ' кВт', a && fmt(a) + ' А'].filter(Boolean).join(' / ') + ' — по запросу.', 'warn');
+      const alt = order.filter(sk => sk !== r.sk).map(tryS).find(Boolean);
+      if (val('series') !== r.sk) { $('series').value = r.sk; onSeries(); }
+      if (val('net') !== u) { $('net').value = u; onNet(); }
+      if (UPP[r.sk].delta) $('wiring').value = r.delta ? 'delta' : 'line';
+      fillPower(); $('power').value = r.m.name; update();
+      const m = r.m, S = UPP[r.sk], tips = [], MA = r.ma(m);
+      if (a) tips.push('Запас по току: ' + fmt(MA) + ' А против ' + fmt(a) + ' А двигателя (' + (MA > a * 1.005 ? '+' + Math.round((MA / a - 1) * 100) + '%' : 'без запаса — проверьте ток по табличке') + ')' + (r.delta ? ' — с учётом схемы «внутри треугольника»' : '') + '.');
+      else tips.push('Ток двигателя не указан — подобрано по мощности. Сверьте номинальный ток с табличкой двигателя: ток УПП должен быть не меньше.');
+      if (r.delta) tips.push('Схема «внутри треугольника»: ток в ветви УПП в √3 раз меньше тока двигателя — подходит УПП ' + fmt(m.kw[0]) + ' кВт / ' + fmt(m.a[0]) + ' А. Нужны все 6 выводов обмоток.');
+      else if (dl && u === '4T') tips.push('Схема «внутри треугольника» есть только у ESQ-GS9 — здесь подобрано линейное подключение.');
+      else if (!dl && u === '4T' && r.sk !== 'gs9mini') { const d = uppFit('gs9', u, k, a, L.step, true); if (d && d.m.kw[0] < m.kw[0]) tips.push('Если у двигателя 6 выводов, ESQ-GS9 по схеме «внутри треугольника» — ' + esc(d.m.name) + ' (' + fmt(d.m.kw[0]) + ' кВт): отметьте галочку выше.'); }
+      if (r.stepped) tips.push('Взята модель на ступень выше (' + esc(r.base.name) + ' → ' + esc(m.name) + '): тяжёлый пуск — длительный пусковой ток и нагрев тиристоров.');
+      else if (r.top && L.step) tips.push('Это старшая модель ряда — ступени выше нет, проверьте время разгона по руководству.');
+      if (val('mpLoad') === 'heavy') tips.push('Пусков — не более 30 в час (каталог). Если нужна регулировка скорости или пусковой момент выше номинального — нужен ПЧ, а не УПП.');
+      if (val('mpLoad') === 'pump') tips.push('Для насосов включите плавный останов — он снижает гидроудар в трубопроводе.');
+      if (!/^Встроенный/.test(S.bypass(m))) tips.push('Байпасный контактор у этой модели внешний — его нужно заложить в шкаф отдельно.');
+      if (alt) tips.push('Альтернатива: ' + esc(alt.m.name) + ' (' + esc(UPP[alt.sk].title) + (alt.delta ? ', внутри треугольника' : '') + ').');
+      say('<b>Подобрано ' + esc(m.name) + '</b>: ' + fmt(m.kw[0]) + ' кВт, ' + fmt(m.a[0]) + ' А — ' + esc(L.text) + '.<ul class="mp-tips">' + tips.map(t => '<li>' + t + '</li>').join('') + '</ul>', 'ok');
     };
 
     window.nvState = function () {
