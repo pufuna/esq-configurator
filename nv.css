@@ -259,6 +259,7 @@ select:disabled,input[readonly]{background-color:var(--teal-ll);color:#3c4a4d;cu
 .v3d-btns{display:flex;gap:10px;flex-wrap:wrap}
 .v3d-btns .btn{font:inherit;font-weight:600;font-size:14.5px;cursor:pointer;padding:10px 20px}
 .v3d-btns .btn-line{padding:8.5px 20px}
+.v3d-btns .btn[hidden]{display:none}
 @media (max-width:640px){ .v3d-back{padding:8px} .v3d{padding:16px} .v3d-hint{display:none} .v3d-btns{width:100%} .v3d-btns .btn{flex:1} }
 .mp-grid select{width:100%}
 .motor-pick .mp-tips{margin:6px 0 0;padding-left:18px;font-weight:400;color:var(--ink,#1d2023)}

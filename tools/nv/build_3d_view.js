@@ -216,6 +216,52 @@ function interior(name, meshes, M) {
   });
   if (process.env.VERBOSE) console.log('  внутренности', name, JSON.stringify(stat), 'снаружи', out.size, 'из', meshes.length);
 }
+/* ---------- корпуса без STEP — по габаритным рисункам руководства (src 'gen:рисунок'): ESQ-230 18,5–200 кВт.
+   Сцена: x — вправо, y — вверх, z — к зрителю, мм; задняя стенка — z = 0. Корпус — открытая спереди коробка, две лицевые крышки
+   (снимаются), внутри плата управления, конденсаторы, медные шины и силовой клеммник; пульт — LED-пульт ESQ (как на рисунке,
+   со скобой сверху). Крепёжные отверстия — по Ш1, В1, d таблицы размеров. ---------- */
+function genHousing(fig, v) {
+  const W = v.Ш, H = v.В, D = v.Г, R = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], ms = [], holes = [];
+  const box = (x0, x1, y0, y1, z0, z1, col, o = {}) => { const m = boxMesh(R, x0, x1, y0, y1, z0, z1, col || '#808080'); if (!col) m.color = null; m.keep = !!o.keep; delete m.keep; if (o.keep) m.keep = true; if (o.part) m.part = o.part; ms.push(m); return m; };
+  const t = Math.max(1.5, W * .008), metal = fig === '230_5';
+  const yb = metal ? H * .025 : 0, yt = metal ? H - H * .025 : H;       // у металлического корпуса — фланцы сверху и снизу (крепёж)
+  const zc = metal ? D - 2 : D * .45;                                   // глубина коробки (дальше — лицевые крышки)
+  // задняя стенка (крепёжная плита) — во всю высоту, с фланцами
+  box(0, W, 0, H, 0, t);
+  box(0, t, yb, yt, t, zc); box(W - t, W, yb, yt, t, zc);              // боковины
+  box(t, W - t, yt - t, yt, t, zc); box(t, W - t, yb, yb + t, t, zc);   // верх и низ
+  // вентиляционные прорези на боковинах (тёмные полосы)
+  for (const x of [-0.2, W - 0.05]) for (let i = 0; i < 9; i++) { const y0 = yb + (yt - yb) * (.08 + i * .028); box(x, x + .25, y0, y0 + (yt - yb) * .014, zc * .25, zc * .9, '#202224', { keep: true }); }
+  // внутренности: монтажная плата, радиатор/силовой модуль, плата управления, конденсаторы, шины, клеммник
+  const iz = t + 1, ix0 = t + W * .06, ix1 = W - t - W * .06;
+  box(ix0, ix1, yb + (yt - yb) * .45, yt - t - (yt - yb) * .05, iz, iz + 18, '#3a3d40');                       // силовой модуль
+  box(ix0 + 4, ix1 - 4, yb + (yt - yb) * .5, yt - t - (yt - yb) * .08, iz + 22, iz + 23.6, '#2f6b3f', { keep: true });   // плата управления
+  for (let i = 0; i < 5; i++) box(ix0 + 10 + i * (ix1 - ix0 - 20) / 5, ix0 + 18 + i * (ix1 - ix0 - 20) / 5, yb + (yt - yb) * .62, yb + (yt - yb) * .66, iz + 23.6, iz + 25, '#151618', { keep: true });   // микросхемы
+  const nc = W > 300 ? 4 : W > 200 ? 3 : 2, cr = Math.min(22, (ix1 - ix0) / nc / 2.6);
+  for (let i = 0; i < nc; i++) { const cx = ix0 + (i + .5) * (ix1 - ix0) / nc, cy = yb + (yt - yb) * .32; const c = diskMesh(R, cx, cy, cr, iz, iz + Math.min(zc * .55, cr * 4), '#2b3a5c', 32); c.keep = true; ms.push(c); }
+  const ty = yb + t + (yt - yb) * .06, th = Math.min(30, (yt - yb) * .06);
+  box(ix0, ix1, ty, ty + th, iz, iz + Math.min(zc * .5, 26), '#3f9a52', { keep: true });                              // силовой клеммник
+  for (let i = 0; i < 8; i++) { const cx = ix0 + (i + .5) * (ix1 - ix0) / 8, ww = Math.min(8, (ix1 - ix0) / 8 * .5);
+    box(cx - ww / 2, cx + ww / 2, ty + th, yb + (yt - yb) * .2, iz + 4, iz + 7, '#c27c4e', { keep: true });          // медные шины к клеммам
+    const sc = diskMesh(R, cx, ty + th / 2, ww * .4, iz + Math.min(zc * .5, 26), iz + Math.min(zc * .5, 26) + .6, '#b8bcc0', 16); sc.keep = true; ms.push(sc); }
+  // лицевые крышки (верхняя — с пультом, нижняя — над клеммами)
+  const split = metal ? yb + (yt - yb) * .52 : H * .55, zf = D;
+  if (metal) { box(0, W, split + .3, yt, zc, zf); box(0, W, yb, split - .3, zc, zf); }
+  else {
+    const cu = box(0, W, split + .3, yt - 3, zc, zf - 1), cl = box(0, W, 3, split - .3, zc, zf - 2);
+    const on = (m, c) => { m.drape = true; m.on = c; };                // пазы и окошко снимаются вместе со своей крышкой
+    for (const fx of [.18, .82]) { on(box(W * fx - .4, W * fx + .4, 6, split - 3, zf - 2, zf - 1.85, '#202224', { keep: true }), cl); on(box(W * fx - .4, W * fx + .4, split + 3, yt - 6, zf - 1, zf - .85, '#202224', { keep: true }), cu); }
+    on(box(W * .06, W * .2, H * .87, H * .92, zf - 1, zf - .7, '#151618', { keep: true }), cu);                      // окошко индикатора
+  }
+  // пульт — LED-пульт ESQ (скоба сверху), по рисунку
+  const kw = LEDK.w, kx0 = metal ? W * .2 : (W - kw) / 2, ktop = metal ? H - H * .17 : H - H * .1, pad = [];
+  ledKeypad(R, kx0, ktop, metal ? zf : zf - 1, pad); pad.forEach((m, i) => { m.part = i ? 'Пульт:' + i : 'Пульт'; ms.push(m); });
+  // крепёжные отверстия: тёмные кружки на плите (видно спереди у металлического корпуса — на фланцах)
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const cx = W / 2 + sx * v.Ш1 / 2, cy = H / 2 + sy * v.В1 / 2;
+    const k = diskMesh(R, cx, cy, v.d / 2, -.05, t + .05, '#101112', 24); k.keep = true; ms.push(k); holes.push({ c: [cx, cy, 0], n: [0, 0, -1], d: v.d, h: t, both: true }); }
+  ms.forEach(m => { m.attributes.position.array = new Float32Array(m.attributes.position.array); m.attributes.normal.array = new Float32Array(m.attributes.normal.array); m.index.array = new Uint32Array(m.index.array); });
+  return { meshes: ms, holes };
+}
 /* ---------- оси сцены: R (строки) из матрицы узла; точка STEP → сцена (мм) и обратно ---------- */
 const Rof = M => [0, 1, 2].map(r => [0, 1, 2].map(c => M[c * 4 + r] / 0.001));
 const toScene = (R, v) => R.map(row => row[0] * v[0] + row[1] * v[1] + row[2] * v[2]);
@@ -657,6 +703,8 @@ function logoMeshes(R, cx, cy, w, z, light) {                   // light — с�
 /* где логотип на фото каталога: x, y — центр (доля ширины слева / высоты сверху лицевой стороны корпуса), w — ширина (доля ширины);
    badge — подложка (цвет), как на фото; старый логотип из STEP (детали ESQ-LOGO) убирается, новый — на его место */
 const LOGO = [
+  [/^ESQ-230_4T_18/, { x: 0.5, y: 0.62, w: 0.3 }],                                    // по рисунку 4: на нижней крышке
+  [/^ESQ-230_4T_(30|45|75|110|132|200)/, { x: 0.72, y: 0.22, w: 0.22 }],              // по рисунку 5: справа от пульта
   [/^ESQ-230/, { x: 0.68, y: 0.6, w: 0.24 }],
   [/^ESQ-770-(2S-0\.7|4t-0\.7)/, { x: 0.5, y: 0.635, w: 0.22 }],
   [/^ESQ-770-4T-400/, { x: 0.74, y: 0.13, w: 0.11 }],                                // рис. 2-9: на правой двери вверху
@@ -674,6 +722,7 @@ const LABEL = [
   [/^ESQ-GS9_/, { x: 0.5, y: 0.72, w: 0.2, h: 0.075, bg: '#d6a43a', fg: '#3b2a12' }],   // жёлтая табличка под пультом
   [/^ESQ-770-4T-400/, { x: 0.2, y: 0.77, w: 0.17, h: 0.06 }],
   [/^ESQ-770-4T-630/, [{ x: 0.27, y: 0.52, w: 0.12, h: 0.045 }, { x: 0.73, y: 0.52, w: 0.12, h: 0.045 }]],
+  [/^ESQ-230_4T_(18|30|45|75|110|132|200)/, { x: 0.5, y: 0.86, w: 0.34, h: 0.07, bg: '#f1f1ef', fg: '#2a2b2d' }],   // знак опасности внизу (рис. 4, 5)
   [/^ESQ-230/, { x: 0.3, y: 0.6, w: 0.42, h: 0.085, bg: '#f1f1ef', fg: '#2a2b2d' }],
   [/^ESQ_F770_IP54_4T_(0\.75|7\.5|11|30)/, { x: 0.47, y: 0.8, w: 0.32, h: 0.1, below: true }],   // below — посередине между пультом и низом лицевой стороны, как на фото
 ];
@@ -791,7 +840,8 @@ for (const key in NV.M3D) for (const r of NV.M3D[key]) {
   const models = key.includes(':') ? NV.PCH[key.split(':')[0]].variants[key.split(':')[1]].models : NV.UPP[key].models;
   const ms = models.filter(m => m.u === r[0] && m.kw[0] >= r[1] && m.kw[0] <= r[2]), all = ms.map(m => dimsOf(key, m)).filter(Boolean);
   const dims = all[0];
-  if (!jobs.has(name) || (!jobs.get(name).dims && dims)) jobs.set(name, { src: r[3], dims, all });
+  const dv = key.includes(':') && ms.length ? NV.dimOf(key.split(':')[0], ms[0], key.split(':')[1]) : null;
+  if (!jobs.has(name) || (!jobs.get(name).dims && dims)) jobs.set(name, { src: r[3], dims, all, dimv: dv && dv.v });
 }
 
 function stepFile(src) {
@@ -874,7 +924,19 @@ function orient(ext, dims, name) {
   for (const [name, job] of jobs) {
     if (only.length && !only.includes(name)) continue;
     const out = path.join(OUT, name + '.glb');
-    const t0 = Date.now(), { file, tmp } = stepFile(job.src);
+    const t0 = Date.now();
+    if (job.src.startsWith('gen:')) {                              // по габаритному рисунку (genHousing)
+      const g = genHousing(job.src.slice(4), job.dimv), M = [0.001, 0, 0, 0, 0, 0.001, 0, 0, 0, 0, 0.001, 0, 0, 0, 0, 1];
+      paint(name, g.meshes, M); interior(name, g.meshes, M); logos(name, g.meshes, M); const info = fit(name, g.meshes, M, job.dims, job.all);
+      info.meta.holes = g.holes.map(h => ({ c: h.c.map((x, k) => +(x * info.M[k * 5] ).toFixed(5)), n: h.n, d: h.d, h: h.h, b: 1 }));
+      const raw = path.join(os.tmpdir(), name + '.raw.glb'), tri = g.meshes.reduce((a, m) => a + m.index.array.length / 3, 0);
+      fs.writeFileSync(raw, glb(g.meshes, info.M)); fs.writeFileSync(out.replace(/\.glb$/, '.json'), JSON.stringify(info.meta));
+      execFileSync('node', [gltfpack, '-i', raw, '-o', out, '-cc', '-vp', '16', '-kn', '-km', '-si', '0.25', '-slb', '-se', process.env.SE || '0.004'], { stdio: 'ignore' });
+      fs.unlinkSync(raw); fs.chmodSync(out, 0o644);
+      console.log(name, 'корпус по рисунку', info.meta.model.join('×'), tri, 'треуг.', Math.round(fs.statSync(out).size / 1024) + ' КБ', ((Date.now() - t0) / 1000).toFixed(0) + ' с');
+      continue;
+    }
+    const { file, tmp } = stepFile(job.src);
     let r = occt.ReadStepFile(new Uint8Array(fs.readFileSync(file)), { linearUnit: 'millimeter', linearDeflectionType: 'bounding_box_ratio', linearDeflection: 0.003, angularDeflection: 0.5 });
     if (r.success && !r.meshes.some(m => m.index.array.length)) {   // корпус сохранён поверхностями — запасное чтение через OCP (tools/nv/step_mesh.py)
       const js = path.join(os.tmpdir(), name + '.mesh.json');

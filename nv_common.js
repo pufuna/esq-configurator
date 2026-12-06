@@ -195,7 +195,7 @@
     const ico = '<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>';
     if (!r) return `<span class="doc-link doc-off">${ico}<span>3D-модель корпуса — по запросу</span></span>`;
     const mb = String(r.mb).replace('.', ',');
-    const dl = r.zip ? `<a class="doc-link" href="${esc(r.url)}" download>${ico}<span>3D-модель корпуса (STEP в ZIP, ${mb} МБ)</span></a>`
+    const dl = r.gen ? `<span class="doc-link doc-off">${ico}<span>3D-модель построена по габаритному чертежу; STEP — по запросу</span></span>` : r.zip ? `<a class="doc-link" href="${esc(r.url)}" download>${ico}<span>3D-модель корпуса (STEP в ZIP, ${mb} МБ)</span></a>`
       : `<a class="doc-link" href="${esc(r.url)}" target="_blank" rel="noopener" title="Файл на облаке ESQ">${ico}<span>3D-модель корпуса (STEP, ${mb} МБ)</span></a>`;
     return `<button type="button" class="btn btn-teal v3d-open" data-view="${esc(r.view)}" data-url="${esc(r.url)}" data-zip="${r.zip ? 1 : ''}" data-mb="${esc(mb)}" data-title="${esc(title || '')}">`
       + `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Посмотреть в 3D</button>` + dl;
@@ -242,7 +242,7 @@
       if (!box) build();
       const d = b.dataset, dl = box.querySelector('#v3dDl'), msg = box.querySelector('#v3dMsg'), stage = box.querySelector('#v3dStage');
       box.querySelector('#v3dSub').textContent = d.title;
-      dl.href = d.url; dl.textContent = 'Скачать STEP' + (d.zip ? ' (ZIP, ' : ' (') + d.mb + ' МБ)';
+      dl.hidden = !d.url; dl.href = d.url; dl.textContent = 'Скачать STEP' + (d.zip ? ' (ZIP, ' : ' (') + d.mb + ' МБ)';
       if (d.zip) { dl.setAttribute('download', ''); dl.removeAttribute('target'); } else { dl.removeAttribute('download'); dl.target = '_blank'; dl.rel = 'noopener'; }
       stage.querySelectorAll('canvas, .v3d-dim').forEach(c => c.remove()); msg.textContent = 'Загрузка модели…'; msg.hidden = false;
       const tools = box.querySelector('#v3dTools'), bDims = box.querySelector('#v3dDims'), bHoles = box.querySelector('#v3dHoles'), bUndo = box.querySelector('#v3dUndo'), bAll = box.querySelector('#v3dAll'), toast = box.querySelector('#v3dToast');
