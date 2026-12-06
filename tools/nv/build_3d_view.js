@@ -1113,11 +1113,13 @@ function glb(meshes, rot) {   // минимальный glTF 2.0: позиции
 
 /* круглые отверстия, открытые наружу (tools/nv/holes3d.js) — в JSON рядом с GLB для окна 3D: c — центр торца (м, сцена),
    n — наружу вдоль оси, d — диаметр и h — глубина (мм), b — открыто с обеих сторон, p — снимаемая деталь, которой принадлежит */
-function holesMeta(meshes, M) {
-  const hs = require('./holes3d.js').findHoles(meshes.filter(m => m.brep_faces && m.brep_faces.length));
+function holesFind(meshes) {                // до закрытия надписей и разделения шин GS7: нумерация граней B-rep ещё исходная
   const own = meshes.filter(m => m.brep_faces && m.brep_faces.length);
+  return require('./holes3d.js').findHoles(own).map(h => Object.assign(h, { m: own[h.mesh] }));
+}
+function holesMeta(meshes, M, hs) {
   const tr = v => [0, 1, 2].map(r => M[r] * v[0] + M[4 + r] * v[1] + M[8 + r] * v[2]);
-  return hs.map(h => { const n = tr(h.n), l = Math.hypot(...n), part = own[h.mesh].part;
+  return hs.filter(h => meshes.includes(h.m)).map(h => { const n = tr(h.n), l = Math.hypot(...n), part = h.m.part;
     const o = { c: tr(h.c).map(v => +v.toFixed(5)), n: n.map(v => +(v / l).toFixed(3)), d: +h.d.toFixed(1), h: +h.h.toFixed(1) };
     if (h.both) o.b = 1; if (part) o.p = part; return o; });
 }
@@ -1191,8 +1193,8 @@ function orient(ext, dims, name) {
       fs.writeFileSync(path.join(process.env.DUMP, name + '.json'), JSON.stringify({ ext, min: mn, max: mx, parts }, null, 1));
       console.log(name, r.meshes.length, 'деталей'); continue;
     }
-    const raw = path.join(os.tmpdir(), name + '.raw.glb'); let M = orient(ext, job.dims, name); keypad(name, r.meshes, M); keypad230(name, r.meshes, M); keypadGS7(name, r.meshes, M); keypadGS9(name, r.meshes, M); keypad790(name, r.meshes, M); keypad190(name, r.meshes, M); miniKeypad(name, r.meshes, M); paint(name, r.meshes, M); flattenText(name, r.meshes, M); gs7Bars(name, r.meshes, M); interior(name, r.meshes, M); logos(name, r.meshes, M); zfight(name, r.meshes, M); const info = fit(name, r.meshes, M, job.dims, job.all); M = info.M;
-    info.meta.holes = holesMeta(r.meshes, M);
+    const raw = path.join(os.tmpdir(), name + '.raw.glb'); let M = orient(ext, job.dims, name); keypad(name, r.meshes, M); keypad230(name, r.meshes, M); keypadGS7(name, r.meshes, M); keypadGS9(name, r.meshes, M); keypad790(name, r.meshes, M); keypad190(name, r.meshes, M); miniKeypad(name, r.meshes, M); paint(name, r.meshes, M); const hs = holesFind(r.meshes); flattenText(name, r.meshes, M); gs7Bars(name, r.meshes, M); interior(name, r.meshes, M); logos(name, r.meshes, M); zfight(name, r.meshes, M); const info = fit(name, r.meshes, M, job.dims, job.all); M = info.M;
+    info.meta.holes = holesMeta(r.meshes, M, hs);
     fs.writeFileSync(raw, glb(r.meshes, M)); fs.writeFileSync(out.replace(/\.glb$/, '.json'), JSON.stringify(info.meta));
     execFileSync('node', [gltfpack, '-i', raw, '-o', out, '-cc', '-vp', '16', '-kn', '-km', '-si', '0.25', '-slb', '-se', process.env.SE || '0.004'], { stdio: 'ignore' });
     fs.unlinkSync(raw); fs.chmodSync(out, 0o644);
