@@ -160,6 +160,29 @@ function paint(name, meshes, M) {
     if (rule.base && (isGray(m.color) || rule.all && !(rule.map && rule.map[key]) && d[0] > 0.3 * S[0] && d[1] > 0.3 * S[1])) { m.color = lin(rule.base); m.based = true; }
   });
 }
+/* ---------- GS7 90–630 кВт: корпус в STEP — одно тело вместе с силовыми шинами; выступы над верхом и под низом корпуса
+   (кроме ушей крепления у задней стенки) отделяются в свои детали и красятся медью ---------- */
+function gs7Bars(name, meshes, M) {
+  if (!/^ESQ-GS7_(90|250|400|500)/.test(name)) return;
+  const R = Rof(M), bx = meshes.map(m => sceneBox(m, R)), vol = b => b.mx.reduce((a, v, k) => a * (v - b.mn[k]), 1);
+  const bi = bx.reduce((best, b, i) => vol(b) > vol(bx[best]) ? i : best, 0), m = meshes[bi], B = bx[bi];
+  const p = m.attributes.position.array, I = m.index.array, V = j => toScene(R, [p[3 * j], p[3 * j + 1], p[3 * j + 2]]), W = B.mx[0] - B.mn[0], D = B.mx[2] - B.mn[2];
+  const slab = new Map();                                            // горизонтальные грани по высоте: где площадь больше четверти Ш×Г — верх/низ корпуса
+  for (let t = 0; t < I.length; t += 3) { const a = V(I[t]), b = V(I[t + 1]), c = V(I[t + 2]), u = b.map((q, k) => q - a[k]), v = c.map((q, k) => q - a[k]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n);
+    if (l && Math.abs(n[1]) > 0.95 * l) { const y = Math.round(a[1]); slab.set(y, (slab.get(y) || 0) + l / 2); } }
+  const ys = [...slab].filter(([, A]) => A > 0.25 * W * D).map(([y]) => y); if (!ys.length) return;
+  const yTop = Math.max(...ys) + 0.6, yBot = Math.min(...ys) - 0.6, keepT = [], out = [];
+  for (let t = 0; t < I.length; t += 3) { const ya = [V(I[t]), V(I[t + 1]), V(I[t + 2])].map(q => q[1]); (ya.every(y => y > yTop) || ya.every(y => y < yBot) ? out : keepT).push(t); }
+  if (!out.length) return;
+  const sub = ts => { const idx = []; ts.forEach(t => idx.push(I[t], I[t + 1], I[t + 2])); return { attributes: m.attributes, index: { array: idx }, name: m.name }; };
+  const comps = require(path.join(__dirname, 'comp_split.js'))(sub(out)), keepBack = [];
+  let nb = 0;
+  for (const c of comps) { const tri = c.map(k => out[k / 3]); const zs = tri.flatMap(t => [V(I[t])[2], V(I[t + 1])[2], V(I[t + 2])[2]]), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    if ((z0 + z1) / 2 - B.mn[2] < 0.12 * D) { keepBack.push(...tri); continue; }                      // уши крепления у задней стенки
+    const bar = sub(tri); bar.color = lin(INNER.cu); bar.keep = true; bar.name = 'Шина'; meshes.push(bar); nb++; }
+  m.index = { array: sub(keepT.concat(keepBack)).index.array };
+  if (process.env.VERBOSE) console.log('  шины GS7', name, nb);
+}
 /* ---------- внутренности — правдоподобные цвета: что не видно снаружи (лучи с шести сторон), красится по форме детали:
    платы — зелёные, силовые шины — медь (и видимые снаружи тоже), электролитические конденсаторы — тёмно-синие гильзы,
    радиатор — алюминий, прочее железо — оцинковка. Толщина пластины — 2·объём/площадь. Совпадающие плоские листы
@@ -203,7 +226,8 @@ function interior(name, meshes, M) {
     let c = null;
     if (process.env.VERBOSE === '2' && d[2] > 40) console.log('   ', i, (m.name || '').slice(0, 24), d.map(Math.round).join('×'), 'th', th.toFixed(1), 'fill', fill.toFixed(2), 'tri', I.length / 3, out.has(i) ? 'снаружи' : 'внутри', m.color ? m.color.map(x => x.toFixed(2)).join(',') : '-');
     // силовая шина: медная полоса 2,2–12 мм, плоская и вытянутая (не стойка), не больше 0,6 корпуса; белые в STEP — тоже медь
-    if (th >= 2.2 && th <= 12 && d[2] >= 25 && d[2] <= 0.6 * S && d[1] <= 0.25 * S && d[2] >= 2.2 * d[1] * 0.5 && d[1] >= 1.35 * d[0] && fill < 0.75 && (!colored || Math.min(...m.color) > 0.8) && (d[0] <= 14 || fill < 0.35) && I.length / 3 < 6000) c = 'cu';
+    const strip = d[0] <= 8 && d[1] >= 3 * d[0] && d[2] >= 2.5 * d[1] && th <= 1.25 * d[0] && d[2] <= 0.6 * S;   // прямая сплошная полоса (шина без изгибов)
+    if (th >= 2.2 && th <= 12 && d[2] >= 25 && d[2] <= (fill < 0.35 ? 0.95 : 0.6) * S && d[1] <= 0.25 * S && d[2] >= 2.2 * d[1] * 0.5 && d[1] >= 1.35 * d[0] && (fill < 0.75 || strip) && (!colored || Math.min(...m.color) > 0.8) && (d[0] <= 14 || fill < 0.35) && I.length / 3 < 6000) c = 'cu';
     else if (!out.has(i)) {
       if (colored) return;
       if (d[0] <= 2.6 && d[1] >= 20 && th <= 2.2) c = 'pcb';                                         // плата
@@ -1019,7 +1043,7 @@ function orient(ext, dims, name) {
     if (job.src.startsWith('gen:')) {                              // по габаритному рисунку (genHousing)
       const g = genHousing(job.src.slice(4), job.dimv), M = [0.001, 0, 0, 0, 0, 0.001, 0, 0, 0, 0, 0.001, 0, 0, 0, 0, 1];
       paint(name, g.meshes, M); interior(name, g.meshes, M); logos(name, g.meshes, M); const info = fit(name, g.meshes, M, job.dims, job.all);
-      info.meta.holes = g.holes.map(h => ({ c: h.c.map((x, k) => +(x * info.M[k * 5] ).toFixed(5)), n: h.n, d: h.d, h: h.h, b: 1 }));
+      info.meta.holes = [];                                         // диаметры отверстий по рисунку точно не известны — в окне 3D не показываются
       const raw = path.join(os.tmpdir(), name + '.raw.glb'), tri = g.meshes.reduce((a, m) => a + m.index.array.length / 3, 0);
       fs.writeFileSync(raw, glb(g.meshes, info.M)); fs.writeFileSync(out.replace(/\.glb$/, '.json'), JSON.stringify(info.meta));
       execFileSync('node', [gltfpack, '-i', raw, '-o', out, '-cc', '-vp', '16', '-kn', '-km', '-si', '0.25', '-slb', '-se', process.env.SE || '0.004'], { stdio: 'ignore' });
@@ -1051,7 +1075,7 @@ function orient(ext, dims, name) {
       fs.writeFileSync(path.join(process.env.DUMP, name + '.json'), JSON.stringify({ ext, min: mn, max: mx, parts }, null, 1));
       console.log(name, r.meshes.length, 'деталей'); continue;
     }
-    const raw = path.join(os.tmpdir(), name + '.raw.glb'); let M = orient(ext, job.dims, name); keypad(name, r.meshes, M); keypad230(name, r.meshes, M); keypadGS7(name, r.meshes, M); keypadGS9(name, r.meshes, M); keypad790(name, r.meshes, M); keypad190(name, r.meshes, M); miniKeypad(name, r.meshes, M); paint(name, r.meshes, M); interior(name, r.meshes, M); logos(name, r.meshes, M); const info = fit(name, r.meshes, M, job.dims, job.all); M = info.M;
+    const raw = path.join(os.tmpdir(), name + '.raw.glb'); let M = orient(ext, job.dims, name); keypad(name, r.meshes, M); keypad230(name, r.meshes, M); keypadGS7(name, r.meshes, M); keypadGS9(name, r.meshes, M); keypad790(name, r.meshes, M); keypad190(name, r.meshes, M); miniKeypad(name, r.meshes, M); paint(name, r.meshes, M); gs7Bars(name, r.meshes, M); interior(name, r.meshes, M); logos(name, r.meshes, M); const info = fit(name, r.meshes, M, job.dims, job.all); M = info.M;
     info.meta.holes = holesMeta(r.meshes, M);
     fs.writeFileSync(raw, glb(r.meshes, M)); fs.writeFileSync(out.replace(/\.glb$/, '.json'), JSON.stringify(info.meta));
     execFileSync('node', [gltfpack, '-i', raw, '-o', out, '-cc', '-vp', '16', '-kn', '-km', '-si', '0.25', '-slb', '-se', process.env.SE || '0.004'], { stdio: 'ignore' });
