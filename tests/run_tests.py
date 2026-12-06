@@ -366,6 +366,31 @@ async def main():
                   f'{pg_}: спецификация Excel — {len(body)} строк, артикулы, количество, цена, формулы суммы и итога')
             await page.evaluate("document.querySelectorAll('#tkpModels .md-del').forEach(b => b.click()); document.querySelectorAll('#tkpExtras .ex-del').forEach(b => b.click())")
 
+        # ---------- НВ ПЧ: резистор для всех моделей, цены опций ----------
+        print('НВ ПЧ: тормозной резистор для всех моделей, цены опций')
+        await page.goto(base + 'nv_pch.html'); await page.wait_for_timeout(500)
+        await page.evaluate("localStorage.clear()"); await page.reload(); await page.wait_for_timeout(500)
+        miss = await page.evaluate("""()=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};const out=[];
+          for(const s of [...series.options].map(o=>o.value)){c('series',s);
+            for(const vr of [...variant.options].filter(o=>!o.disabled).map(o=>o.value)){c('variant',vr);
+              for(const n of [...net.options].filter(o=>!o.disabled).map(o=>o.value)){c('net',n);
+                for(const pw of [...power.options].map(o=>o.value)){c('power',pw); if(document.getElementById('ext_bres').disabled) out.push(pw);}}}}return out}""")
+        check(not miss, 'тормозной резистор подбирается для всех моделей ПЧ' + (': нет для ' + ', '.join(miss[:5]) if miss else ''))
+        await page.evaluate("""()=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};
+          c('series','770');c('variant','std');c('net','4T');c('power','ESQ-770-4T3150G/3500P');c('ext_dbm','s0');c('ext_bres','s0')}""")
+        t = await page.text_content('#extPick_bres')
+        check('ESQ-DBM' in await page.text_content('#extPick_dbm') and 'на каждый из 2 прерывателей' in t, '770 315 кВт: 2 прерывателя, резисторы поровну на каждый')
+        await page.evaluate("""()=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};
+          c('power','ESQ-770-4T0185G/0220P');c('optProto','dp');c('ext_acl','s0');c('ext_bres','s0')}""")
+        await page.wait_for_timeout(200)
+        ins = page.locator('#optPrices .op-p')
+        check(await ins.count() == 3, f'цены опций: строк {await ins.count()} (плата, дроссель, резистор)')
+        await ins.nth(0).fill('35000'); await ins.nth(2).fill('12 500')
+        await page.wait_for_timeout(400); await page.reload(); await page.wait_for_timeout(800)
+        pr = await page.evaluate("nvState().optRows.map(r => r.price)")
+        check(pr == [35000, 0, 12500], f'цены опций сохраняются с формой и идут в ТКП: {pr}')
+        await page.evaluate("localStorage.clear()")
+
         # ---------- НВ ПЧ: подбор по двигателю ----------
         print('НВ ПЧ: подбор по двигателю')
         await page.goto(base + 'nv_pch.html'); await page.wait_for_timeout(500)

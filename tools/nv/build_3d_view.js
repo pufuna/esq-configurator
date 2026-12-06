@@ -39,6 +39,16 @@ const FLIP = new Set([
   'ESQ-770-4t-0.7-4kw',
   'ESQ-GS7_400-450kW',
   'ESQ-GS7_500-630kW',
+  // УПП: вводы 1L1… сверху, пульт и надписи читаются — по фото каталога
+  'ESQ-GS7_5.5-75kW',
+  'ESQ-GS9_132-185kW',
+  'ESQ-GS9_200-400kW',
+  'ESQ-GS9_5.5-55kW',
+  'ESQ-GS9_75kW',
+  'ESQ-GS9_90-115kW',
+  'ESQ-GS9mini_2.2-15kW',
+  'ESQ-GS9mini_45-75kW',
+  'ESQ-GS9mini_90-110kW',
   'ESQ_F190s_2S_0.4-0.75kW_4T_0.4-2.2kW',
   'ESQ_F190s_2S_1.5-4kW_4T_4-7.5kW',
   'ESQ_F770_IP54_4T_0.75-5.5kW',
@@ -99,7 +109,7 @@ const TURN = {
    base — корпус; keys — мелкие детали на лицевой стороне (пульт); panel — лицевая панель (GS9);
    map — замена условных цветов САПР (ключ — цвет с точностью 0,01); all — перекрашивать и цветные детали корпуса. */
 const PAINT = [
-  [/^ESQ-230/, { base: '#c3c7ca', keys: '#2a2d30', map: { '0.44,0.51,0.59': '#c3c7ca' } }],
+  [/^ESQ-230/, { base: '#5b5c5a', keys: '#202124', map: { '0.44,0.51,0.59': '#5b5c5a' } }],   // тёмно-серый корпус, как на фото
   [/^ESQ-770-(2S|4t)-0\.7/, { base: '#2f3236' }],
   [/^ESQ-770/, { base: '#43484d', keys: '#1d2023' }],
   [/^ESQ_F790/, { base: '#6d757d', keys: '#1d2023' }],
@@ -190,6 +200,46 @@ function diskMesh(R, cx, cy, r, z0, z1, color, seg = 40) {
   for (let i = 0; i < seg; i++) { const a = side + 2 * i; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
   return { attributes: { position: { array: P }, normal: { array: N } }, index: { array: I }, color: lin(color), keep: true };
 }
+/* ---------- надписи на пульте (русские): контуры букв шрифта Liberation Sans → плоские треугольники над поверхностью.
+   cx, cy — центр надписи в сцене (мм), h — высота прописной буквы, z — плоскость; несколько строк — через \n ---------- */
+let FONT = null;
+function textMesh(R, str, cx, cy, h, z, color, o = {}) {
+  if (!FONT) { const b = fs.readFileSync(path.join(ROOT, 'assets', 'fonts', 'LiberationSans-Regular.ttf')); FONT = require('opentype.js').parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); }
+  const earcut = require('earcut').default || require('earcut');
+  const P = [], N = [], I = [], up = toStep(R, [0, 0, 1]), size = h / 0.73, lines = String(str).split('\n'), lh = h * 1.45;
+  if ('▲▼▶◀'.includes(str)) {                                    // стрелки — треугольником (в шрифте их нет)
+    const T = { '▲': [[-.6, -.5], [.6, -.5], [0, .5]], '▼': [[-.6, .5], [0, -.5], [.6, .5]], '▶': [[-.5, -.6], [.5, 0], [-.5, .6]], '◀': [[.5, -.6], [.5, .6], [-.5, 0]] }[str];
+    T.forEach(q => { P.push(...toStep(R, [cx + q[0] * h, cy + q[1] * h, z])); N.push(...up); });
+    I.push(0, 1, 2);
+    return { attributes: { position: { array: P }, normal: { array: N } }, index: { array: I }, color: lin(color), keep: true };
+  }
+  lines.forEach((ln, li) => {
+    const w = FONT.getAdvanceWidth(ln, size), x0 = cx - (o.align === 'l' ? 0 : w / 2), base = cy - h / 2 - (li - (lines.length - 1) / 2) * lh;
+    const path_ = FONT.getPath(ln, 0, 0, size), rings = []; let cur = null, last = [0, 0];
+    const pt = (x, y) => { cur.push([x0 + x, base - y]); last = [x, y]; };
+    for (const c of path_.commands) {
+      if (c.type === 'M') { cur = []; rings.push(cur); pt(c.x, c.y); }
+      else if (c.type === 'L') pt(c.x, c.y);
+      else if (c.type === 'Q') { const [ax, ay] = last; for (let t = 1; t <= 4; t++) { const u = t / 4, v = 1 - u; pt(v * v * ax + 2 * v * u * c.x1 + u * u * c.x, v * v * ay + 2 * v * u * c.y1 + u * u * c.y); } }
+      else if (c.type === 'C') { const [ax, ay] = last; for (let t = 1; t <= 5; t++) { const u = t / 5, v = 1 - u; pt(v * v * v * ax + 3 * v * v * u * c.x1 + 3 * v * u * u * c.x2 + u * u * u * c.x, v * v * v * ay + 3 * v * v * u * c.y1 + 3 * v * u * u * c.y2 + u * u * u * c.y); } }
+    }
+    const area = r => r.reduce((a, p, i) => { const q = r[(i + 1) % r.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+    const inside = (p, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const a = r[i], b = r[j]; if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+    rings.forEach(r => { while (r.length > 1 && Math.hypot(r[0][0] - r[r.length - 1][0], r[0][1] - r[r.length - 1][1]) < 1e-6) r.pop(); });   // замыкающая точка = первой
+    const rs = rings.filter(r => r.length > 2), A = rs.map(area), sgn = Math.sign(A.reduce((a, v, i) => Math.abs(v) > Math.abs(a) ? v : a, 0));
+    const outer = rs.map((r, i) => Math.sign(A[i]) === sgn);
+    rs.forEach((r, i) => {
+      if (!outer[i]) return;
+      const holes = rs.filter((h2, j) => !outer[j] && inside(h2[0], r)), flat = [], hi = [];
+      r.forEach(p => flat.push(p[0], p[1]));
+      holes.forEach(h2 => { hi.push(flat.length / 2); h2.forEach(p => flat.push(p[0], p[1])); });
+      const tri = earcut(flat, hi, 2), b = P.length / 3;
+      for (let k = 0; k < flat.length; k += 2) { P.push(...toStep(R, [flat[k], flat[k + 1], z])); N.push(...up); }
+      tri.forEach(t => I.push(b + t));
+    });
+  });
+  return { attributes: { position: { array: P }, normal: { array: N } }, index: { array: I }, color: lin(color), keep: true };
+}
 /* Пульт ESQ F 770 IP54 0,75–37 кВт. Размер — по габаритному чертежу руководства (рис. «0.7–37 кВт», в масштабе корпуса 230×370):
    ≈ 80×118 мм, верх ≈ 82 мм от верха корпуса — там же верх ниши в STEP. Раскладка — LED-пульт ESQ-770 (рис. 2-11, рамка 79×128,2 мм):
    координаты ниже — мм от левого верхнего угла рамки рис. 2-11, пересчитываются в размер LEDK. */
@@ -209,6 +259,10 @@ function ledKeypad(R, x0, yTop, zf, add) {
   const bw = 11.3, bh = 7, btn = (cx, cy, col) => box(cx - bw / 2, cx + bw / 2, cy - bh / 2, cy + bh / 2, Zf, Zf + 1.2, col);
   btn(17.5, 88.7, KCOL.key); btn(60.7, 88.7, KCOL.key); btn(17.5, 101.3, KCOL.key); btn(60.7, 101.3, KCOL.key);   // ПРОГ, ВВОД, S, >>
   btn(17.5, 113.4, KCOL.teal); btn(32.7, 113.4, KCOL.key); btn(46.7, 113.4, KCOL.key); btn(60.7, 113.4, KCOL.red);   // ПУСК, ▲, ▼, СТОП/СБРОС
+  const lab = (t, x, y, hh = 1.7) => add.push(textMesh(R, t, X(x), Y(y), hh * ky, Zf + 1.6, KCOL.white));
+  lab('ПРОГ', 17.5, 88.7); lab('ВВОД', 60.7, 88.7); lab('МФ', 17.5, 101.3); lab('СДВИГ', 60.7, 101.3, 1.4);
+  lab('ПУСК', 17.5, 113.4); lab('▲', 32.7, 113.4, 2.2); lab('▼', 46.7, 113.4, 2.2); lab('СТОП\nСБРОС', 60.7, 113.4, 1.25);
+  [['ПУСК', 18.8], ['МЕСТ', 31.9], ['РЕВ', 46.3], ['ОШИБ', 59.4]].forEach(([t, x]) => add.push(textMesh(R, t, X(x), Y(36.2), 1.3 * ky, Zf + 0.3, KCOL.grey)));   // индикаторы
 }
 function keypad(name, meshes, M) {
   const cfg = KEYPAD[name]; if (!cfg) return;
@@ -250,9 +304,37 @@ function keypad(name, meshes, M) {
   const btn = (cxr, cyr, col) => add.push(boxMesh(R, u(cxr) - bw / 2, u(cxr) + bw / 2, v_(cyr) - bh / 2, v_(cyr) + bh / 2, Z1, Z1 + 1.4, col));
   btn(0.14, wy - 0.07, KCOL.white); btn(0.86, wy - 0.07, KCOL.white); btn(0.14, wy + 0.08, KCOL.green); btn(0.86, wy + 0.08, KCOL.red);
   if (!cfg.big) { btn(0.3, 0.9, KCOL.dark); btn(0.5, 0.9, KCOL.dark); btn(0.7, 0.9, KCOL.dark); }
+  const th = bh * 0.32, lab = (t, cxr, cyr, col, k = 1) => add.push(textMesh(R, t, u(cxr), v_(cyr), th * k, Z1 + 1.8, col));   // надписи на кнопках — по-русски
+  lab('ПРОГ', 0.14, wy - 0.07, KCOL.frame); lab('ВВОД', 0.86, wy - 0.07, KCOL.frame); lab('ПУСК', 0.14, wy + 0.08, KCOL.white); lab('СТОП\nСБРОС', 0.86, wy + 0.08, KCOL.white, 0.62);
+  if (!cfg.big) { lab('ФУНК', 0.3, 0.9, KCOL.white); lab('СДВИГ', 0.5, 0.9, KCOL.white, 0.8); lab('МЕНЮ', 0.7, 0.9, KCOL.white); }
   add.forEach((m, i) => { m.part = i ? 'Пульт:' + i : 'Пульт'; }); meshes.push(...add);
 }
 
+/* ---------- пульт GS9mini: на плёнке выдавлены английские надписи (Start, Esc, Stop/RST, SET/Enter) — поверх кладём русские.
+   Кнопки находим по тактовым кнопкам под плёнкой (детали «6-6-8…», 8 шт.): крестовина — Esc слева, ▲ ▶ ▼; слева от неё Start,
+   справа Stop/RST, справа снизу SET/Enter (восьмая, слева снизу, — без кнопки на плёнке). */
+function membrane(name, meshes, M) {
+  if (!/^ESQ-GS9mini/.test(name)) return;
+  const R = Rof(M), sw = meshes.filter(m => /6-6-8/.test(m.name || '')).map(m => { const b = sceneBox(m, R); return [0, 1, 2].map(k => (b.mn[k] + b.mx[k]) / 2); });
+  if (sw.length !== 8) { console.log('  кнопки пульта не найдены', name, sw.length); return; }
+  let best = null;                                              // крестовина: 4 кнопки, ближе всего друг к другу
+  for (let a = 0; a < 8; a++) for (let b = a + 1; b < 8; b++) for (let c = b + 1; c < 8; c++) for (let d = c + 1; d < 8; d++) {
+    const g = [a, b, c, d], cen = [0, 1].map(k => g.reduce((s2, i) => s2 + sw[i][k], 0) / 4), sp = g.reduce((s2, i) => s2 + Math.hypot(sw[i][0] - cen[0], sw[i][1] - cen[1]), 0);
+    if (!best || sp < best.sp) best = { g, cen, sp };
+  }
+  const ring = best.g.map(i => sw[i]), out = sw.filter((_, i) => !best.g.includes(i)), rc = best.cen, step = best.sp / 4;
+  const esc = ring.slice().sort((p, q) => p[0] - q[0])[0];
+  const mid = out.filter(p => Math.abs(p[1] - rc[1]) < step * 0.6), low = out.filter(p => p[1] < rc[1] - step * 0.6);
+  const start = mid.sort((p, q) => p[0] - q[0])[0], stop = mid[mid.length - 1], set = low.sort((p, q) => q[0] - p[0])[0];
+  const bx = meshes.map(m => sceneBox(m, R));
+  const zAt = p => Math.max(...bx.filter(b => b.mn[0] < p[0] && b.mx[0] > p[0] && b.mn[1] < p[1] && b.mx[1] > p[1]).map(b => b.mx[2]));
+  const h = step * 0.26, col = '#2a2d30', add = [];
+  const lab = (t, p, k = 1) => { if (p) add.push(textMesh(R, t, p[0], p[1], h * k, zAt(p) + 0.3, col)); };
+  lab('ПУСК', start, 0.9); lab('ВЫХОД', esc, 0.62); lab('СТОП\nСБРОС', stop, 0.6); lab('УСТ\nВВОД', set, 0.6);
+  const by = (f) => ring.slice().sort(f)[0];
+  lab('▲', by((p, q) => q[1] - p[1]), 0.9); lab('▼', by((p, q) => p[1] - q[1]), 0.9); lab('▶', by((p, q) => q[0] - p[0]), 0.9);
+  add.forEach((m, i) => { m.part = 'Пульт:надпись' + i; }); meshes.push(...add);
+}
 /* ---------- габариты: корпус (без шин, вводов, рым-болтов — мелких выступов) подгоняется под Ш×В×Г руководства/каталога, если
    расхождение по оси меньше 8 %; если больше, но не больше 15 % — модель не трогается, размеры подписываются по документации
    (так бывает, когда в документе размер без ушей или цоколя); из корпусов диапазона мощностей берётся ближайший); больше 15 % хотя бы по одной оси — doc = null.
@@ -393,9 +475,9 @@ function orient(ext, dims, name) {
       fs.writeFileSync(path.join(process.env.DUMP, name + '.json'), JSON.stringify({ ext, min: mn, max: mx, parts }, null, 1));
       console.log(name, r.meshes.length, 'деталей'); continue;
     }
-    const raw = path.join(os.tmpdir(), name + '.raw.glb'); let M = orient(ext, job.dims, name); keypad(name, r.meshes, M); paint(name, r.meshes, M); const info = fit(name, r.meshes, M, job.dims, job.all); M = info.M;
+    const raw = path.join(os.tmpdir(), name + '.raw.glb'); let M = orient(ext, job.dims, name); keypad(name, r.meshes, M); membrane(name, r.meshes, M); paint(name, r.meshes, M); const info = fit(name, r.meshes, M, job.dims, job.all); M = info.M;
     fs.writeFileSync(raw, glb(r.meshes, M)); fs.writeFileSync(out.replace(/\.glb$/, '.json'), JSON.stringify(info.meta));
-    execFileSync('node', [gltfpack, '-i', raw, '-o', out, '-cc', '-vp', '16', '-kn', '-km', '-si', '0.25', '-se', process.env.SE || '0.004'], { stdio: 'ignore' });
+    execFileSync('node', [gltfpack, '-i', raw, '-o', out, '-cc', '-vp', '16', '-kn', '-km', '-si', '0.25', '-slb', '-se', process.env.SE || '0.004'], { stdio: 'ignore' });
     fs.unlinkSync(raw); fs.chmodSync(out, 0o644);
     console.log(name, 'корпус', info.meta.model.join('×'), 'масштаб', info.meta.scale.join('/'), 'габариты STEP', ext.map(Math.round).join('×'), 'каталог', (job.dims || []).join('×'), tri, 'треуг.', Math.round(fs.statSync(out).size / 1024) + ' КБ', ((Date.now() - t0) / 1000).toFixed(0) + ' с');
   }

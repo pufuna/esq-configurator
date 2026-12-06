@@ -276,3 +276,6 @@ select:disabled,input[readonly]{background-color:var(--teal-ll);color:#3c4a4d;cu
 .extras.models{margin-top:14px}
 @media (max-width:720px){.md-row{grid-template-columns:1fr 1fr 38px}.md-row .md-mark{grid-column:1 / -1}}
 .btn-xlsx{color:#1d6f42;border-color:#1d6f42}.btn-xlsx:hover{background:#edf7f0}
+.op-row{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
+.op-row .op-name{font-size:13px;overflow-wrap:anywhere}
+.op-row .op-name small{display:block;color:var(--muted);font-size:11.5px}

@@ -29,6 +29,25 @@
   }
   window.addExtraRow = addExtraRow;
 
+  /* ===== Цены опций и доп. оборудования (у каждой строки ТКП — своя цена). Хранятся в скрытом поле optPriceMap (сохраняется с формой) ===== */
+  const optKey = name => String(name).replace(/\. Арт\..*$/, '').trim();
+  const priceMap = () => { try { return JSON.parse(($('optPriceMap') || {}).value || '{}') || {}; } catch (e) { return {}; } };
+  window.nvApplyOptPrices = rows => { const m = priceMap(); rows.forEach(r => { r.price = num(m[optKey(r.name)]) || 0; }); return rows; };
+  window.nvRenderOptPrices = function (rows) {
+    const box = $('optPrices'), wrap = $('optPriceBox'); if (!box) return;
+    const keys = rows.map(r => optKey(r.name)), sig = keys.join('|') + '#' + rows.map(r => r.qty).join(',');
+    wrap.style.display = rows.length ? '' : 'none';
+    if (box.dataset.sig === sig) return;                                 // список не изменился — поля не пересоздаём (фокус остаётся)
+    box.dataset.sig = sig;
+    const m = priceMap();
+    box.innerHTML = rows.map((r, i) => `<div class="op-row"><div class="op-name">${esc(keys[i])}<small>${r.qty} ${esc(r.unit || 'шт')}</small></div>` +
+      `<input type="text" class="op-p" data-k="${esc(keys[i])}" placeholder="Цена за ед." value="${esc(m[keys[i]] || '')}"></div>`).join('');
+    box.querySelectorAll('.op-p').forEach(inp => inp.addEventListener('input', () => {
+      const mm = priceMap(); const v = inp.value.trim(); if (v) mm[inp.dataset.k] = v; else delete mm[inp.dataset.k];
+      $('optPriceMap').value = JSON.stringify(mm);
+    }));
+  };
+
   /* ===== Несколько ПЧ/УПП в одном ТКП: снимок формы (formstate.js) + количество и цена ===== */
   function addTkpModelRow(m) {
     const box = $('tkpModels'); if (!box) return;
