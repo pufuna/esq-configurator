@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="out" content="assets/docs_nv/CARDS_ESQ-770.pdf">
+<meta name="title" content="Платы расширения ESQ-770 — описание">
+<link rel="stylesheet" href="card.css">
+<!-- Источник: ООО «Элком», «Платы расширений и модели ESQ 770» (A4, прежнее оформление). Тот же текст и данные, оформление — как у
+     остальных инструкций плат (A5, tools/nv/cards/card.css). Модели и артикулы — как в CARDS_COMBO_ESQ-770.pdf; фото — tools/nv/cards770. -->
+<style>
+.card { margin: 2pt 0 4pt; }
+.card .top { display: flex; gap: 10pt; align-items: center; margin-bottom: 4pt; }
+.card .ph { flex: 0 0 40%; text-align: center; }
+.card .ph img { max-width: 100%; max-height: 74pt; }
+.card .top p { flex: 1; text-indent: 0; text-align: left; margin: 0; }
+.card { break-inside: avoid; }
+section.c + section.c { margin-top: 12pt; }
+section.c h1 { margin-top: 0; margin-bottom: 6pt; }
+.card .kv { margin-bottom: 3pt; }
+.kv { width: 100%; margin: 2pt 0 6pt; }
+.kv td:first-child { width: 42%; font-weight: 500; }
+.art { color: #125e73; white-space: nowrap; }
+.nw { white-space: nowrap; }
+td.ph img { max-height: 34pt; max-width: 100%; display: block; margin: 0 auto; }
+.ref { font-size: 8pt; color: #333; text-align: left; text-indent: 0; }
+</style>
+</head>
+<body>
+<section class="cover">
+  <div class="pic"><img src="../cards770/card1.jpg"></div>
+  <div class="ttl">Платы расширения<br>ESQ-770</div>
+  <div class="sub">Описание<br>плат расширения</div>
+</section>
+<nav class="toc"></nav>
+
+<h1>1. Платы расширения ESQ-770</h1>
+<p>Для расширения функциональных возможностей к преобразователям частоты серии ESQ-770 (ESQ-770, ESQ-770 PRO и ESQ F 770 в исполнении IP54) подключаются платы расширения: для работы с энкодером двигателя, дополнительных входов и выходов и промышленных протоколов связи.</p>
+<div class="tcap">Таблица а Платы расширения ESQ-770</div>
+<table><thead><tr><th style="width:6%">№</th><th style="width:40%">Плата</th><th style="width:28%">Модель для заказа</th><th>Раздел</th></tr></thead>
+<tr><td class="c">1</td><td>Плата энкодера (TTL/HTL) + протокол CAN</td><td class="c"><b>SD6-PGCAN01C</b></td><td class="c">2</td></tr>
+<tr><td class="c">2</td><td>Плата энкодера (TTL/HTL) + вход PTC</td><td class="c"><b>SD6-PG02B</b></td><td class="c">3</td></tr>
+<tr><td class="c">3</td><td>Плата энкодера (TTL/HTL) + выходной сигнал</td><td class="c"><b>SD6-PG03A</b></td><td class="c">4</td></tr>
+<tr><td class="c">4</td><td>Плата расширения входов/выходов: 3 дискретных входа, 1 аналоговый вход (PT100, PT1000, KTY), 2 релейных выхода</td><td class="c"><b>SD6-IO-01B</b></td><td class="c">5</td></tr>
+<tr><td class="c">5</td><td>Плата протокола Profinet</td><td class="c"><b>SD6-PN-01A</b></td><td class="c">6</td></tr>
+<tr><td class="c">6</td><td>Плата протокола Profibus DP, исполнение 1</td><td class="c"><b>SD6-DP-01C</b></td><td class="c">7</td></tr>
+<tr><td class="c">7</td><td>Плата протокола Profibus DP, исполнение 2</td><td class="c"><b>SD6-DP-02A</b></td><td class="c">8</td></tr>
+<tr><td class="c">8</td><td>Плата протокола Modbus TCP + питание 24 В</td><td class="c"><b>SD6-TCP-01A</b></td><td class="c">9</td></tr>
+</table>
+<div class="note"><b>ESQ-770 PRO</b> — увеличенная в габаритах версия ESQ-770 мощностью от 0,75 до 4 кВт включительно.</div>
+<div class="note"><b>ESQ F 770 (IP54)</b> — в корпус помещаются все платы при любой мощности ПЧ.</div>
+<p>В один ПЧ можно установить две платы — допустимые сочетания приведены в разделе 10.</p>
+
+<section class="c"><h1 class="np">2. Плата энкодера (TTL/HTL) + протокол CAN</h1>
+<div class="card"><div class="top"><div class="ph"><img src="../cards770/card1.jpg"><div class="cap">Рис. 1 Внешний вид платы</div></div><p>Позволяет ПЧ работать с энкодером двигателя в режиме векторного управления с обратной связью (FVC), а также использовать протокол CAN для связи между несколькими ПЧ или с АСУ ТП.</p></div>
+<table class="kv"><tr><td>Модель</td><td><b>SD6-PGCAN01C</b><br><span class="art">арт.&nbsp;08.06.05.001199</span></td></tr>
+<tr><td>Модели ПЧ</td><td><span class="nw">ESQ-770 — от 5,5 кВт</span><br><span class="nw">ESQ-770 PRO — от 0,75 кВт</span><br><span class="nw">ESQ F 770 — все мощности</span></td></tr></table>
+<p class="ref">Подключение энкодера — в инструкции «Плата энкодера SD6-PG01: подключение» (PG_ESQ-770.pdf).</p></div></section>
+
+<section class="c"><h1>3. Плата энкодера (TTL/HTL) + PTC</h1>
+<div class="card"><div class="top"><div class="ph"><img src="../cards770/card2.jpg"><div class="cap">Рис. 2 Внешний вид платы</div></div><p>Позволяет ПЧ работать с энкодером двигателя в режиме векторного управления с обратной связью (FVC), а также использовать датчик температуры PTC.</p></div>
+<table class="kv"><tr><td>Модель</td><td><b>SD6-PG02B</b><br><span class="art">арт.&nbsp;08.06.05.001200</span></td></tr>
+<tr><td>Модели ПЧ</td><td><span class="nw">ESQ-770 — от 5,5 кВт</span><br><span class="nw">ESQ-770 PRO — от 0,75 кВт</span><br><span class="nw">ESQ F 770 — все мощности</span></td></tr></table>
+<p class="ref">Подключение энкодера — в инструкции «Плата энкодера SD6-PG01: подключение» (PG_ESQ-770.pdf).</p></div></section>
+
+<section class="c"><h1 class="np">4. Плата энкодера (TTL/HTL) + выходной сигнал</h1>
+<div class="card"><div class="top"><div class="ph"><img src="../cards770/card3.jpg"><div class="cap">Рис. 3 Внешний вид платы</div></div><p>Позволяет ПЧ работать с энкодером двигателя в режиме векторного управления с обратной связью (FVC) и выдавать выходной сигнал энкодера (повторение импульсов) на внешние устройства.</p></div>
+<table class="kv"><tr><td>Модель</td><td><b>SD6-PG03A</b><br><span class="art">арт.&nbsp;по запросу</span></td></tr>
+<tr><td>Модели ПЧ</td><td><span class="nw">ESQ-770 — от 5,5 кВт</span><br><span class="nw">ESQ-770 PRO — от 0,75 кВт</span><br><span class="nw">ESQ F 770 — все мощности</span></td></tr></table>
+<p class="ref">Подключение энкодера — в инструкции «Плата энкодера SD6-PG01: подключение» (PG_ESQ-770.pdf).</p></div></section>
+
+<section class="c"><h1>5. Плата расширения входов/выходов</h1>
+<div class="card"><div class="top"><div class="ph"><img src="../cards770/card4.jpg"><div class="cap">Рис. 4 Внешний вид платы</div></div><p>Увеличивает количество дискретных и аналоговых входов и релейных выходов ПЧ: 3 дискретных входа, 1 аналоговый вход, 2 релейных выхода. К дополнительному аналоговому входу подключаются датчики температуры PT100, PT1000 и KTY.</p></div>
+<table class="kv"><tr><td>Модель</td><td><b>SD6-IO-01B</b><br><span class="art">арт.&nbsp;08.06.05.001202</span></td></tr>
+<tr><td>Модели ПЧ</td><td><span class="nw">ESQ-770 — от 5,5 кВт</span><br><span class="nw">ESQ-770 PRO — от 0,75 кВт</span><br><span class="nw">ESQ F 770 — все мощности</span></td></tr></table>
+<p class="ref">Клеммы и параметры — в инструкции «Плата входов/выходов SD6-IO-01» (IO_ESQ-770.pdf).</p></div></section>
+
+<section class="c"><h1 class="np">6. Плата протокола Profinet</h1>
+<div class="card"><div class="top"><div class="ph"><img src="../cards770/card5.jpg"><div class="cap">Рис. 5 Внешний вид платы</div></div><p>Позволяет управлять ПЧ и контролировать его работу по протоколу Profinet.</p></div>
+<table class="kv"><tr><td>Модель</td><td><b>SD6-PN-01A</b><br><span class="art">арт.&nbsp;08.06.05.001180</span></td></tr>
+<tr><td>Модели ПЧ</td><td><span class="nw">ESQ-770 — от 5,5 кВт</span><br><span class="nw">ESQ-770 PRO — от 0,75 кВт</span><br><span class="nw">ESQ F 770 — все мощности</span></td></tr></table>
+<p class="ref">Установка и настройка — в инструкции «Плата Profinet SD6-PN-01A: установка и настройка» (PN_ESQ-770.pdf).</p></div></section>
+
+<section class="c"><h1>7. Плата протокола Profibus DP, исполнение 1</h1>
+<div class="card"><div class="top"><div class="ph"><img src="../cards770/card7.jpg"><div class="cap">Рис. 6 Внешний вид платы</div></div><p>Позволяет управлять ПЧ и контролировать его работу по протоколу Profibus DP.</p></div>
+<table class="kv"><tr><td>Модель</td><td><b>SD6-DP-01C</b><br><span class="art">арт.&nbsp;по запросу</span></td></tr>
+<tr><td>Модели ПЧ</td><td><span class="nw">ESQ-770 — от 7,5 кВт</span><br><span class="nw">ESQ-770 PRO — от 5,5 кВт</span><br><span class="nw">ESQ F 770 — все мощности</span></td></tr></table>
+<p class="ref">Настройка — в инструкции «Плата Profibus DP: настройка и программирование» (DP_ESQ-770.pdf).</p></div></section>
+
+<section class="c"><h1 class="np">8. Плата протокола Profibus DP, исполнение 2</h1>
+<div class="card"><div class="top"><div class="ph"><img src="../cards770/card8.jpg"><div class="cap">Рис. 7 Внешний вид платы</div></div><p>Позволяет управлять ПЧ и контролировать его работу по протоколу Profibus DP. Более компактная версия платы исполнения 1.</p></div>
+<table class="kv"><tr><td>Модель</td><td><b>SD6-DP-02A</b><br><span class="art">арт.&nbsp;08.06.05.001193</span></td></tr>
+<tr><td>Модели ПЧ</td><td><span class="nw">ESQ-770 — от 7,5 кВт</span><br><span class="nw">ESQ-770 PRO — от 0,75 кВт</span><br><span class="nw">ESQ F 770 — все мощности</span></td></tr></table>
+<p class="ref">Настройка — в инструкции «Плата Profibus DP: настройка и программирование» (DP_ESQ-770.pdf).</p></div></section>
+
+<section class="c"><h1>9. Плата протокола Modbus TCP + питание 24 В</h1>
+<div class="card"><div class="top"><div class="ph"><img src="../cards770/card6.jpg"><div class="cap">Рис. 8 Внешний вид платы</div></div><p>Позволяет управлять ПЧ и контролировать его работу по протоколу Modbus TCP/IP. Также позволяет отдельно питать плату управления ПЧ напряжением 24 В.</p></div>
+<table class="kv"><tr><td>Модель</td><td><b>SD6-TCP-01A</b><br><span class="art">арт.&nbsp;08.06.05.001144</span></td></tr>
+<tr><td>Модели ПЧ</td><td><span class="nw">ESQ-770 — от 5,5 кВт</span><br><span class="nw">ESQ-770 PRO — от 0,75 кВт</span><br><span class="nw">ESQ F 770 — все мощности</span></td></tr></table>
+<p class="ref">Установка и настройка — в инструкции «Плата Modbus TCP: установка и настройка» (TCP_ESQ-770.pdf).</p></div></section>
+
+<h1 class="np">10. Две платы в одном ПЧ</h1>
+<p>В один ПЧ устанавливается плата протокола связи (плата 1) вместе с одной из плат энкодера или платой входов/выходов (плата 2). Для любой из этих плат 2 условия одинаковые: плата энкодера + CAN, плата энкодера + PTC, плата энкодера + выходной сигнал, плата входов/выходов.</p>
+<div class="tcap">Таблица б Совместная установка двух плат</div>
+<table><thead><tr><th style="width:6%">№</th><th style="width:30%">Плата 1</th><th>ESQ-770</th><th>ESQ-770 PRO</th><th>ESQ F 770 (IP54)</th></tr></thead>
+<tr><td class="c">1</td><td><b>Profinet</b><br><span class="art">SD6-PN-01A</span></td><td class="c">от 5,5 кВт</td><td class="c">от 0,75 кВт</td><td class="c">все мощности</td></tr>
+<tr><td class="c">2</td><td><b>Modbus TCP + питание 24 В</b><br><span class="art">SD6-TCP-01A</span></td><td class="c">от 5,5 кВт</td><td class="c">от 0,75 кВт</td><td class="c">все мощности</td></tr>
+<tr><td class="c">3</td><td><b>Profibus DP, исполнение 1</b><br><span class="art">SD6-DP-01C</span></td><td class="c">от 15 кВт</td><td class="c">от 5,5 до 11 кВт</td><td class="c">от 11 кВт</td></tr>
+<tr><td class="c">4</td><td><b>Profibus DP, исполнение 2</b><br><span class="art">SD6-DP-02A</span></td><td class="c">от 5,5 кВт</td><td class="c">от 5,5 до 11 кВт</td><td class="c">от 7,5 кВт</td></tr>
+</table>
+<p class="ref">Примеры установки двух плат (фото) — в документе «Платы расширения: совместная установка» (CARDS_COMBO_ESQ-770.pdf).</p>
+</body>
+</html>
