@@ -369,6 +369,10 @@ async def main():
                   for(const k in N.UPP)for(const m of N.UPP[k].models){const r=N.model3d(k,m);if(r){u.add(r.view);u.add(r.view.replace(".glb",".json"));if(r.zip)u.add(r.url)}}
                   for(const x of u){const r=await fetch(x,{method:'HEAD'});if(!r.ok)bad.push(x)}return [u.size,bad]})()""")
                 check(miss[0] > 80 and not miss[1], f'НВ: 3D-модели и файлы предпросмотра на месте ({miss[0]} файлов)' + (f': нет {miss[1][:4]}' if miss[1] else ''))
+                # GS9: габариты по руководству (разд. 4) и 3D-модель только того же корпуса
+                g9 = await page.evaluate("""(()=>{const N=window.NV,f=k=>N.UPP.gs9.models.find(m=>m.kw[0]===k),r=k=>{const x=N.model3d('gs9',f(k));return x?x.view.split('/').pop():null};
+                  return [f(185).dims.join('x'), f(200).dims.join('x'), f(400).dims.join('x'), r(185), r(200), r(400), r(630)]})()""")
+                check(g9 == ['258x470x310', '366x460x363', '443.5x557x285', 'ESQ-GS9_132-185kW.glb', None, 'ESQ-GS9_200-400kW.glb', 'ESQ-GS9_200-400kW.glb'], f'НВ УПП: GS9 — габариты и 3D по руководству: {g9}')
 
         st = await page.evaluate('window.__scrubStat')
         check(bool(st) and st['removed'] > 0 and st['orphans'] > 0, f'скрытое содержимое шаблонов и чертежей удалено из ТКП (pdfscrub.js): {st}')
