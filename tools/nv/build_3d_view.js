@@ -600,16 +600,13 @@ function keypad(name, meshes, M) {
   const gl = cfg.big ? [0.08, 0.92, 0.04, 0.46] : [0.1, 0.9, 0.1, 0.42];          // дисплей
   add.push(boxMesh(R, u(gl[0]), u(gl[1]), v_(gl[3]), v_(gl[2]), Z1, Z1 + 0.4, KCOL.glass));
   for (let d = 0; d < 4; d++) add.push(boxMesh(R, u(0.2 + d * 0.16), u(0.31 + d * 0.16), v_(0.25), v_(0.19), Z1 + 0.4, Z1 + 0.6, KCOL.led));   // «50.00»
-  const wy = cfg.big ? 0.66 : 0.64, rr = 0.2 * w;                               // кольцо-джойстик
+  const wy = cfg.big ? 0.66 : 0.72, rr = 0.2 * w;                               // кольцо-джойстик; ниже кнопок нет — как на фото
   add.push(diskMesh(R, u(0.5), v_(wy), rr, Z1, Z1 + 1.6, KCOL.white), diskMesh(R, u(0.5), v_(wy), rr * 0.48, Z1 + 1.6, Z1 + 2.4, KCOL.grey));
   const bw = 0.15 * w, bh = 0.065 * h;
   const btn = (cxr, cyr, col) => add.push(boxMesh(R, u(cxr) - bw / 2, u(cxr) + bw / 2, v_(cyr) - bh / 2, v_(cyr) + bh / 2, Z1, Z1 + 1.4, col));
   btn(0.14, wy - 0.07, KCOL.white); btn(0.86, wy - 0.07, KCOL.white); btn(0.14, wy + 0.08, KCOL.green); btn(0.86, wy + 0.08, KCOL.red);
-  const by = cfg.big ? 0.915 : 0.9;                                             // нижний ряд: ФУНК, СДВИГ, МЕНЮ — серые, как на фото
-  btn(0.3, by, KCOL.key); btn(0.5, by, KCOL.key); btn(0.7, by, KCOL.key);
   const th = bh * 0.32, lab = (t, cxr, cyr, col, k = 1) => add.push(textMesh(R, t, u(cxr), v_(cyr), th * k, Z1 + 1.8, col));   // надписи на кнопках — по-русски
   lab('ПРОГ', 0.14, wy - 0.07, KCOL.frame); lab('ВВОД', 0.86, wy - 0.07, KCOL.frame); lab('ПУСК', 0.14, wy + 0.08, KCOL.white); lab('СТОП\nСБРОС', 0.86, wy + 0.08, KCOL.white, 0.62);
-  lab('ФУНК', 0.3, by, KCOL.white); lab('СДВИГ', 0.5, by, KCOL.white, 0.8); lab('МЕНЮ', 0.7, by, KCOL.white);
   add.forEach((m, i) => { m.part = i ? 'Пульт:' + i : 'Пульт'; }); meshes.push(...add);
 }
 
