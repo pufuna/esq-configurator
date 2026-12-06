@@ -57,9 +57,19 @@
         <div class="mp-grid">
           <div><small>Мощность двигателя, кВт</small><input type="number" id="mpKw" min="0" step="any" placeholder="15"></div>
           <div><small>Номинальный ток, А</small><input type="number" id="mpA" min="0" step="any" placeholder="необязательно"></div>
+          <div><small>Питание</small><select id="mpU">
+            <option value="4T">3 фазы 380 В</option>
+            <option value="2S">1 фаза 220 В</option>
+          </select></div>
+          <div><small>Нагрузка</small><select id="mpLoad">
+            <option value="pump">Насос, вентилятор</option>
+            <option value="gen" selected>Конвейер, мешалка, станок</option>
+            <option value="heavy">Тяжёлый пуск: дробилка, мельница, центрифуга</option>
+            <option value="crane">Кран, подъёмник, лифт</option>
+          </select></div>
           <button type="button" class="btn btn-line" onclick="pickByMotor()">Подобрать</button>
         </div>
-        <div class="note" id="mpNote">Серия, исполнение, сеть и режим нагрузки берутся из полей ниже. Ток ПЧ — не меньше тока двигателя.</div>
+        <div class="note" id="mpNote">Конфигуратор сам выберет серию, режим G/P и модель с запасом по току. Если серия, выбранная выше, подходит для нагрузки, она сохраняется.</div>
       </details>
       <div class="param">
         <label for="net">3. Питающая сеть</label>
@@ -474,15 +484,56 @@
     };
 
     /* ---------- подбор по двигателю ---------- */
+    /* Нагрузка → режим, подходящие серии (по порядку предпочтения), запас.
+       step — на ступень выше подобранной по мощности и току; ток ПЧ всегда не меньше тока двигателя. */
+    const LOADS = {
+      pump:  { mode: 'P', series: ['f190s', '770', '230', '790'], step: 0, text: 'насос / вентилятор (переменный момент)' },
+      gen:   { mode: 'G', series: ['770', '230', '790'],          step: 0, text: 'общепромышленная нагрузка (постоянный момент)' },
+      heavy: { mode: 'G', series: ['770', '790'],                 step: 1, text: 'тяжёлый пуск (постоянный момент, перегрузка)' },
+      crane: { mode: 'G', series: ['790', '770'],                 step: 1, text: 'подъёмный механизм (постоянный момент, рекуперация)' }
+    };
+    // наименьшая подходящая модель ряда; i — индекс режима (0 — G, 1 — P)
+    function motorFit(sk, vk, u, i, kwNeed, aNeed, step) {
+      const s = PCH[sk], list = s.variants[vk].models.filter(m => m.u === u), ix = m => (s.gp && isGP(m) ? i : 0);
+      const n = list.findIndex(m => m.kw[ix(m)] >= kwNeed - 1e-9 && m.a[ix(m)] >= aNeed - 1e-9);
+      if (n < 0) return null;
+      const j = Math.min(n + step, list.length - 1);
+      return { sk, vk, m: list[j], i: ix(list[j]), stepped: j > n, base: list[n], top: n + step > list.length - 1 };
+    }
     window.pickByMotor = function () {
-      const k = Number(val('mpKw')) || 0, a = Number(val('mpA')) || 0;
-      const note = $('mpNote'), say = (t, c) => { note.textContent = t; note.className = 'note ' + (c || ''); };
+      const k = Number(val('mpKw')) || 0, a = Number(val('mpA')) || 0, u = val('mpU'), L = LOADS[val('mpLoad')] || LOADS.gen;
+      const note = $('mpNote'), say = (html, c) => { note.innerHTML = html; note.className = 'note ' + (c || ''); };
       if (!k && !a) return say('Укажите мощность и/или ток двигателя.', 'warn');
-      const i = ser().gp && val('mode') === 'P' ? 1 : 0;
-      const fit = models().find(m => m.kw[i] >= k - 1e-9 && m.a[i] >= a - 1e-9);
-      if (!fit) return say('В ряду ' + ser().title + ' (' + NET[val('net')] + ') нет модели под ' + (k ? fmt(k) + ' кВт' : '') + (k && a ? ' / ' : '') + (a ? fmt(a) + ' А' : '') + ' — выберите другую серию.', 'warn');
-      $('power').value = fit.name; $('power').dispatchEvent(new Event('change', { bubbles: true }));
-      say('Подобран ' + fit.name + ': ' + fmt(fit.kw[i]) + ' кВт, ' + fmt(fit.a[i]) + ' А.', 'ok');
+      const i = L.mode === 'P' ? 1 : 0;
+      const cur = val('series'), curV = variantKey();
+      const tryS = (sk, vk) => motorFit(sk, vk, u, i, k, a, L.step);
+      // серия из формы сохраняется, если подходит для нагрузки; иначе — первая подходящая по списку
+      let r = L.series.includes(cur) ? tryS(cur, curV) : null;
+      for (const sk of L.series) { if (r) break; r = tryS(sk, 'std'); }
+      if (!r) return say('Нет модели ' + esc(NET[u]) + ' под ' + [k && fmt(k) + ' кВт', a && fmt(a) + ' А'].filter(Boolean).join(' / ') + ' для этого типа нагрузки — по запросу.', 'warn');
+      // альтернатива — следующая подходящая серия
+      const alt = L.series.filter(sk => sk !== r.sk).map(sk => tryS(sk, 'std')).find(Boolean);
+      // применяем к форме
+      if (val('series') !== r.sk) { $('series').value = r.sk; onSeries(); }
+      if (variantKey() !== r.vk) { $('variant').value = r.vk; onVariant(); }
+      if (val('net') !== u) { $('net').value = u; onNet(); }
+      $('mode').value = L.mode; fillPower();
+      $('power').value = r.m.name; onPower();
+      const m = r.m, s = PCH[r.sk], gp = s.gp && isGP(m), A = m.a[r.i], KW = m.kw[r.i];
+      const tips = [];
+      if (a) tips.push('Запас по току: ' + fmt(A) + ' А против ' + fmt(a) + ' А двигателя (+' + Math.round((A / a - 1) * 100) + '%).');
+      else tips.push('Ток двигателя не указан — подобрано по мощности. Сверьте номинальный ток с табличкой двигателя: ток ПЧ должен быть не меньше.');
+      if (k && KW > k * 1.6 && !r.stepped) tips.push('ПЧ заметно мощнее двигателя — проверьте, что ток двигателя указан верно.');
+      if (gp) tips.push(L.mode === 'P' ? 'Режим P: перегрузка 110% 60 с — достаточно для насосов и вентиляторов, ПЧ работает с двигателем на ступень мощнее.'
+        : 'Режим G: перегрузка 150% 60 с. Для этой нагрузки режим P не подходит — у механизма постоянный момент.');
+      else if (L.mode === 'P') tips.push('У ' + esc(s.title) + ' нет режима P — модель подобрана по номинальному току.');
+      if (r.stepped) tips.push('Взята модель на ступень выше (' + esc(r.base.name) + ' → ' + esc(m.name) + '): ' + (val('mpLoad') === 'crane' ? 'частые пуски и удержание груза.' : 'тяжёлый пуск, длительная перегрузка.'));
+      else if (r.top && L.step) tips.push('Это старшая модель ряда — ступени выше нет, проверьте перегрузочную способность.');
+      if (val('mpLoad') === 'crane') tips.push(s.brake(m, r.vk) ? 'Нужен тормозной резистор (прерыватель встроенный) — отметьте его в разделе 3.' : 'Нужен внешний тормозной прерыватель и резистор — отметьте в разделе 3.');
+      if (val('mpLoad') === 'heavy') tips.push('При быстром останове инерционной нагрузки нужен тормозной резистор.');
+      if (!L.series.includes(cur)) tips.push(esc(PCH[cur].title) + ' не рассчитан на такую нагрузку — выбрана ' + esc(s.title) + '.');
+      if (alt) tips.push('Альтернатива: ' + esc(alt.m.name) + ' (' + esc(PCH[alt.sk].title) + ', ' + fmt(alt.m.a[alt.i]) + ' А).');
+      say('<b>Подобран ' + esc(m.name) + '</b>' + (gp ? ', режим ' + L.mode : '') + ': ' + fmt(KW) + ' кВт, ' + fmt(A) + ' А — ' + esc(L.text) + '.<ul class="mp-tips">' + tips.map(t => '<li>' + t + '</li>').join('') + '</ul>', 'ok');
     };
 
     /* ---------- состояние для ТКП (tkp_nv.js) ---------- */

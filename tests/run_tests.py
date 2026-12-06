@@ -302,6 +302,30 @@ async def main():
         text, nsec = await word()
         check('Шеф-монтаж' in text and 'Функции защиты' in text and 'ESQ F HVS' in text and 'ЗИП: тиристорный блок' in text, 'ТКП УПП в Word: доп. строка, ЗИП и характеристики')
 
+        # ---------- НВ ПЧ: подбор по двигателю ----------
+        print('НВ ПЧ: подбор по двигателю')
+        await page.goto(base + 'nv_pch.html'); await page.wait_for_timeout(500)
+        await page.evaluate("document.getElementById('motorPick').open = true")
+        async def mp(kw, a, u, load):
+            await page.fill('#mpKw', kw); await page.fill('#mpA', a); await page.select_option('#mpU', u); await page.select_option('#mpLoad', load)
+            await page.click('#motorPick .btn')
+            return [await page.input_value(i) for i in ('#series', '#mode', '#power')], await page.text_content('#mpNote')
+        r, t = await mp('15', '30', '4T', 'pump')
+        check(r == ['770', 'P', 'ESQ-770-4T0110G/0150P'] and '+7%' in t and 'F 190s' in t, f'насос 15 кВт / 30 А → режим P, {r[2]}, альтернатива F 190s')
+        r, t = await mp('15', '30', '4T', 'gen')
+        check(r == ['770', 'G', 'ESQ-770-4T0150G/0185P'], f'конвейер 15 кВт → режим G, {r[2]}')
+        r, t = await mp('15', '30', '4T', 'heavy')
+        check(r[2] == 'ESQ-770-4T0185G/0220P' and 'ступень выше' in t, f'тяжёлый пуск 15 кВт → на ступень выше, {r[2]}')
+        r, t = await mp('55', '105', '4T', 'crane')
+        check(r[2] == 'ESQ-770-4T0750G/0900P' and 'тормозной резистор' in t, f'кран 55 кВт → {r[2]}, тормозной резистор')
+        await page.evaluate("(()=>{const e=document.getElementById('series');e.value='f190s';e.dispatchEvent(new Event('change',{bubbles:true}))})()")
+        r, t = await mp('5.5', '', '4T', 'crane')
+        check(r[0] in ('790', '770') and 'не рассчитан' in t and 'не указан' in t, f'кран при выбранной F 190s → серия {r[0]}, подсказки о серии и токе')
+        r, t = await mp('2.2', '', '2S', 'gen')
+        check(await page.input_value('#net') == '2S' and '2S' in r[2], f'1 фаза 220 В → {r[2]}')
+        r, t = await mp('800', '', '4T', 'gen')
+        check('по запросу' in t, 'нет модели 800 кВт → «по запросу»')
+
         # ---------- НВ ПЧ и НВ УПП ----------
         for pg_, label, setup, mark in [
                 ('nv_pch.html', 'НВ ПЧ', "(()=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};c('series','770');c('variant','std');c('net','4T');c('power','ESQ-770-4T0185G/0220P');c('optProto','dp')})()", 'ESQ-770-4T0185G/0220P'),
