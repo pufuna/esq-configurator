@@ -426,7 +426,7 @@ async def main():
         check(all(mnt.values()), f'крепёжное основание выносного пульта в опциях серий: {mnt}')
         await page.evaluate("s=>{const e=document.getElementById('series');e.value=s;e.dispatchEvent(new Event('change',{bubbles:true}))}", '230')
         r = await page.evaluate("[document.getElementById('optMount').closest('.param').style.display, [...document.getElementById('optPult').options].map(o=>o.text).join('|'), window.NV.CARDS['230'].map(c=>c.art).join()]")
-        check(r[0] == 'none' and 'Выносной пульт управления для ESQ-230' in r[1] and r[2] == '08.06.05.001061', f'ESQ-230: выносной пульт 08.06.05.001061 из каталога, без отдельного основания: {r}')
+        check(r[0] == 'none' and 'Выносной пульт управления для ESQ-230 (с крепёжным основанием)' in r[1] and r[2] == '08.06.05.001061', f'ESQ-230: выносной пульт 08.06.05.001061 с крепёжным основанием, без отдельной позиции основания: {r}')
 
         # ---------- НВ ПЧ и НВ УПП ----------
         for pg_, label, setup, mark in [
