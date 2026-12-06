@@ -1,6 +1,5 @@
-/* Окно 3D-просмотра: сборка assets/vendor/three3d.min.js —
-   npm i --prefix /tmp/occ three@0.187.0 esbuild && NODE_PATH=/tmp/occ/node_modules /tmp/occ/node_modules/.bin/esbuild tools/nv/three3d_entry.js --bundle --minify --format=iife --outfile=assets/vendor/three3d.min.js
-   (и добавить в начало файла строку с лицензией three.js). */
+/* Окно 3D-просмотра: сборка assets/vendor/three3d.min.js — python3 tools/nv/build.py three
+   (three@0.187.0 и esbuild ставятся сами, строка с лицензией three.js добавляется в начало файла). */
 import { Scene, Color, WebGLRenderer, PerspectiveCamera, HemisphereLight, DirectionalLight, Box3, Vector3, SRGBColorSpace, ACESFilmicToneMapping, EdgesGeometry, LineSegments, LineBasicMaterial, MeshStandardMaterial, Raycaster, Vector2, BufferGeometry, Group } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';

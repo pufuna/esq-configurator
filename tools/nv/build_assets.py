@@ -8,8 +8,8 @@
   assets/nv/sch/<id>.webp    — схемы подключения для сайта;
   assets/nv/dim.pdf, dim/<id>.webp — габаритные рисунки из руководств по эксплуатации (буквы размеров — по-русски);
   assets/nv/pwr.pdf          — листы 13–14 руководства ESQ-770 со схемами силовой части (рис. 2-1…2-3) — для ТКП (вектором);
-  assets/nv/photo/<id>.png|webp — фото изделий (вырезаны из листов «Расшифровка обозначения», с прозрачностью).
-Серые подложки под габаритными рисунками убираются. Затем: python3 tools/optimize_pdf.py assets/nv/cat.pdf (если нужно).
+Серые подложки под габаритными рисунками убираются. Затем сжатие: python3 tools/optimize_pdf.py assets/nv/cat.pdf dim.pdf pwr.pdf
+(всё вместе — python3 tools/nv/build.py assets). Фото изделий — tools/nv/build_photos.py.
 Нужны poppler-utils (pdftoppm, pdfimages), pypdf, pikepdf, PyMuPDF, Pillow. Области (pt от левого верхнего угла листа A5 каталога)
 должны совпадать с NV.FIG / NV.SCH в nv_data.js.
 """

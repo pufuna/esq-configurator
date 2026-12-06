@@ -3,7 +3,7 @@
    нейросетью rembg (модель isnet-general-use).  pip install rembg onnxruntime;  python3 tools/nv/build_photos.py
    Старый логотип ESQ на фото заменяется новым (LOGO).  Только логотип на готовых фото: python3 tools/nv/build_photos.py --logo <папка с исходными png>
    (раньше фото брались из каталога — там они 120–340 px и на сайте выглядели размытыми). """
-import os, io, sys, urllib.request
+import os, io, sys, urllib.parse, urllib.request
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -105,7 +105,7 @@ elif __name__ == '__main__':
     for k, (url, top) in SRC.items():
         if k not in sys.argv[1:] and len(sys.argv) > 1: continue
         u = url % FILES[k] if '%s' in url else url
-        im = Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0'})).read())).convert('RGB')
+        im = Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request(urllib.parse.quote(u, safe=':/%'), headers={'User-Agent': 'Mozilla/5.0'})).read())).convert('RGB')
         if top: im = im.crop((0, int(im.height * top), im.width, im.height))
         r = remove(im, session=s); r = r.crop(r.getchannel('A').point(lambda v: 255 if v > 20 else 0).getbbox())
         r = r.resize((round(r.width * H / r.height), H), Image.LANCZOS)
