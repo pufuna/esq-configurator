@@ -52,7 +52,7 @@ function concaveCylinders(m) {
     const ang = q.map(([x, y]) => Math.atan2(y - cy, x - cx)).sort((a, b) => a - b);
     let gap = 0; for (let i = 0; i < ang.length; i++) gap = Math.max(gap, i ? ang[i] - ang[i - 1] : ang[0] + 2 * Math.PI - ang[ang.length - 1]);
     const zs = q.map(p => p[2]);
-    out.push({ ax, R, span: 2 * Math.PI - gap, z0: Math.min(...zs), z1: Math.max(...zs), c: [0, 1, 2].map(k => cx * u[k] + cy * w[k]) });
+    out.push({ ax, R, span: 2 * Math.PI - gap, z0: Math.min(...zs), z1: Math.max(...zs), vs, c: [0, 1, 2].map(k => cx * u[k] + cy * w[k]) });
   }
   return out;
 }

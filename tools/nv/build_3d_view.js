@@ -190,10 +190,12 @@ function flattenText(name, meshes, M) {
   const R = Rof(M); let nt = 0;
   meshes.forEach(m => {
     if (m.keep || !m.index || m.index.array.length < 300) return;
+    if (process.env.FLATSKIP && process.env.FLATSKIP.split(',').includes(String(meshes.indexOf(m)))) return;
     const p = m.attributes.position.array, n = p.length / 3, V = new Float64Array(p.length);
     let I = Array.from(m.index.array);
     for (let j = 0; j < n; j++) { const q = toScene(R, [p[3 * j], p[3 * j + 1], p[3 * j + 2]]); V[3 * j] = q[0]; V[3 * j + 1] = q[1]; V[3 * j + 2] = q[2]; }
     const lo = [0, 1, 2].map(k => { let v = 1e9; for (let j = 0; j < n; j++) v = Math.min(v, V[3 * j + k]); return v; }), hi = [0, 1, 2].map(k => { let v = -1e9; for (let j = 0; j < n; j++) v = Math.max(v, V[3 * j + k]); return v; });
+    const hv = new Set(); if (m.brep_faces) for (const c of require('./holes3d.js').concaveCylinders(m)) for (const j of c.vs) hv.add(j);   // стенки отверстий — не надпись
     const caps = [];
     for (let k = 0; k < 3; k++) {
       if (hi[k] - lo[k] < 2) continue;                                 // тонкий лист — не трогать
@@ -211,14 +213,16 @@ function flattenText(name, meshes, M) {
           const c0 = key / 20, e = ext.get(key), inE = j => V[3 * j + u] > e[0] + 1.5 && V[3 * j + u] < e[2] - 1.5 && V[3 * j + w] > e[1] + 1.5 && V[3 * j + w] < e[3] - 1.5;
           const tb = [1e9, 1e9, -1e9, -1e9]; let cnt = 0;                // область надписи: вершины на глубине 0,02–1,05 мм под гранью
           for (let j = 0; j < n; j++) { const x = V[3 * j + k], d = sg * (c0 - x);
-            if (d > 0.02 && d <= 1.05 && !back.some(q => Math.abs(q - x) < 0.05) && inE(j)) { cnt++; tb[0] = Math.min(tb[0], V[3 * j + u]); tb[1] = Math.min(tb[1], V[3 * j + w]); tb[2] = Math.max(tb[2], V[3 * j + u]); tb[3] = Math.max(tb[3], V[3 * j + w]); } }
-          if (cnt < 24) continue;
+            if (d > 0.02 && d <= 1.05 && !hv.has(j) && !back.some(q => Math.abs(q - x) < 0.05) && inE(j)) { cnt++; tb[0] = Math.min(tb[0], V[3 * j + u]); tb[1] = Math.min(tb[1], V[3 * j + w]); tb[2] = Math.max(tb[2], V[3 * j + u]); tb[3] = Math.max(tb[3], V[3 * j + w]); } }
+          if (cnt < 24 || (tb[2] - tb[0]) * (tb[3] - tb[1]) > 0.35 * (e[2] - e[0]) * (e[3] - e[1])) continue;   // надпись — малая часть грани, а не вся она (рёбра, выдавки листа)
           const g = 0.3, inside = j => { const d = sg * (c0 - V[3 * j + k]); return d >= -0.02 && d <= 1.1 && V[3 * j + u] >= tb[0] - g && V[3 * j + u] <= tb[2] + g && V[3 * j + w] >= tb[1] - g && V[3 * j + w] <= tb[3] + g; };
-          const keepI = []; for (let t = 0; t < I.length; t += 3) if (!(inside(I[t]) && inside(I[t + 1]) && inside(I[t + 2]))) keepI.push(I[t], I[t + 1], I[t + 2]);
-          I = keepI; caps.push({ k, u, w, sg, c0, r: [tb[0] - g, tb[1] - g, tb[2] + g, tb[3] + g] }); nt++;
+          if ([...hv].some(j => inside(j))) continue;                   // в области — отверстие: крышка закрыла бы его
+          for (let t = 0; t < I.length; t += 3) if (inside(I[t]) && inside(I[t + 1]) && inside(I[t + 2])) I[t + 1] = I[t + 2] = I[t];   // вырождаются, а не удаляются: нумерация граней B-rep (поиск отверстий) не сбивается
+          caps.push({ k, u, w, sg, c0, r: [tb[0] - g, tb[1] - g, tb[2] + g, tb[3] + g] }); nt++;
         }
       }
     }
+    if (process.env.FLATDBG && caps.length) console.log('FL', meshes.indexOf(m), m.name, 'hv', hv.size, (m.brep_faces || []).length, JSON.stringify(caps.map(c => [c.k, c.sg, +c.c0.toFixed(2), c.r.map(v => +v.toFixed(1))])));
     if (!caps.length) return;
     const P = Array.from(p), N = m.attributes.normal ? Array.from(m.attributes.normal.array) : null;
     for (const c of caps) { const b = P.length / 3, pt = (a, b2) => { const v = [0, 0, 0]; v[c.k] = c.c0; v[c.u] = a; v[c.w] = b2; return toStep(R, v); }, nn = [0, 0, 0]; nn[c.k] = c.sg;

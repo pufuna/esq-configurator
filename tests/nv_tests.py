@@ -275,7 +275,7 @@ async def run(page, base, check, tkp, word, last_pdf):
               for(const x of u){const r=await fetch(x,{method:'HEAD'});if(!r.ok)bad.push(x)}return [u.size,bad]})()""")
             check(miss[0] > 80 and not miss[1], f'НВ: 3D-модели и файлы предпросмотра на месте ({miss[0]} файлов)' + (f': нет {miss[1][:4]}' if miss[1] else ''))
             # корпуса ESQ-230 18,5–200 кВт построены по рисунку: диаметры отверстий не известны — в окне 3D не показываются
-            import glob, json as _json
+            import json as _json
             gen = [f for f in glob.glob(os.path.join(ROOT, 'assets/nv/3d/view/ESQ-230_4T_*.json'))]
             bad = [os.path.basename(f) for f in gen if _json.load(open(f)).get('holes')]
             check(len(gen) == 7 and not bad, f'НВ: ESQ-230 18,5–200 кВт — без диаметров отверстий ({len(gen)} моделей)' + (f': есть у {bad}' if bad else ''))
