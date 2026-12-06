@@ -312,12 +312,59 @@
       if (e.needNoBrake && ser().brake(m, variantKey())) return null;
       return e.by === 'kW' ? e.list.find(x => x[2] >= P - 1e-9) : e.list.find(x => x[3] >= A - 1e-9);
     }
+    /* расчёт тормозного резистора по циклу: останов инерционной массы или опускание груза */
+    const BRCALC = `
+          <details class="br-calc" id="brCalc"><summary>Рассчитать по циклу торможения</summary>
+            <div class="mp-grid">
+              <div style="grid-column:1/-1"><small>Что тормозим</small><select id="brMode">
+                <option value="inertia">Останов инерционной массы (центрифуга, вентилятор, маховик, конвейер)</option>
+                <option value="lift">Опускание груза (кран, лебёдка, подъёмник)</option>
+              </select></div>
+              <div data-br="inertia"><small>Момент инерции на валу двигателя, кг·м²</small><input type="number" id="brJ" min="0" step="any" placeholder="2.5"></div>
+              <div data-br="inertia"><small>Скорость перед торможением, об/мин</small><input type="number" id="brN" min="0" step="any" placeholder="1480"></div>
+              <div data-br="inertia"><small>Время торможения до останова, с</small><input type="number" id="brTb" min="0" step="any" placeholder="5"></div>
+              <div data-br="lift" hidden><small>Масса груза с крюком, т</small><input type="number" id="brM" min="0" step="any" placeholder="5"></div>
+              <div data-br="lift" hidden><small>Скорость опускания, м/с</small><input type="number" id="brV" min="0" step="any" placeholder="0.15"></div>
+              <div data-br="lift" hidden><small>Время опускания за цикл, с</small><input type="number" id="brTl" min="0" step="any" placeholder="20"></div>
+              <div><small>Длительность цикла (повтор торможения), с</small><input type="number" id="brCyc" min="0" step="any" placeholder="60"></div>
+              <button type="button" class="btn btn-line" onclick="brCalcRun()">Рассчитать</button>
+            </div>
+            <div class="note" id="brNote">КПД механизма и двигателя принят 0,9. Тормозной прерыватель срабатывает при ≈ 700 В (сеть 380 В) / 380 В (сеть 220 В).</div>
+          </details>`;
+    const BR_ETA = 0.9;
+    // допустимая кратковременная перегрузка резистора по длительности одного торможения (оценка): до 10 с — 5×, до 30 с — 2,5×, до 60 с — 1,5×, дольше — 1×
+    const brK = tb => tb <= 10 ? 5 : tb <= 30 ? 2.5 : tb <= 60 ? 1.5 : 1;
+    const brNeed = c => Math.max(c.Pav * 1.2, c.Ppk / brK(c.tb));   // мощность резистора: средняя +20 % и не меньше пика / перегрузку
+    function brCycle() {                                   // → { Ppk, E, Pav, pv, text } или null
+      const g = id => Number(val(id)) || 0, T = g('brCyc');
+      if (val('brMode') === 'lift') {
+        const m = g('brM') * 1000, v = g('brV'), t = g('brTl'); if (!m || !v || !t || !T) return null;
+        const Ppk = m * 9.81 * v * BR_ETA;
+        return { Ppk, E: Ppk * t, Pav: Ppk * t / T, pv: Math.min(1, t / T), tb: t, text: 'опускание ' + fmt(g('brM')) + ' т со скоростью ' + fmt(v) + ' м/с, ' + fmt(t) + ' с из ' + fmt(T) + ' с цикла' };
+      }
+      const J = g('brJ'), n = g('brN'), tb = g('brTb'); if (!J || !n || !tb || !T) return null;
+      const w = n * Math.PI / 30, E = J * w * w / 2 * BR_ETA;
+      return { Ppk: J * w * w / tb * BR_ETA, E, Pav: E / T, pv: Math.min(1, tb / T), tb, text: 'останов ' + fmt(J) + ' кг·м² с ' + fmt(n) + ' об/мин за ' + fmt(tb) + ' с, раз в ' + fmt(T) + ' с' };
+    }
+    window.brCalcRun = function () {
+      const c = brCycle(), note = $('brNote'), say = (t, k) => { note.innerHTML = t; note.className = 'note ' + (k || ''); };
+      if (!c) return say('Заполните все поля расчёта.', 'warn');
+      fillExt();
+      const sel = $('ext_bres'), o = [...sel.options].find(x => /расчёту цикла/.test(x.text));
+      if (o) { sel.value = o.value; update(); }
+      const b = brBase(), Ud = val('net') === '2S' ? 380 : 700, Rmax = Ud * Ud / c.Ppk;
+      const msg = ['Пиковая мощность торможения ' + fmt(Math.round(c.Ppk / 100) / 10) + ' кВт, энергия за торможение ' + fmt(Math.round(c.E / 100) / 10) + ' кДж, средняя мощность ' + fmt(Math.round(c.Pav / 10) / 100) + ' кВт (ПВ ' + Math.round(c.pv * 100) + ' %).'];
+      if (!b) msg.push('Для этой модели в руководстве нет минимального сопротивления резистора — марку подберём по запросу; мощность резистора — не меньше ' + fmt(Math.round(brNeed(c) / 100) / 10) + ' кВт.');
+      if (b && b.r > Rmax) msg.push('⚠ Пик ' + fmt(Math.round(c.Ppk / 100) / 10) + ' кВт больше, чем прерыватель отдаёт на Rмин ' + fmtR(b.r) + ' Ом (≈ ' + fmt(Math.round(Ud * Ud / b.r / 100) / 10) + ' кВт): удлините торможение или возьмите ПЧ/прерыватель мощнее.');
+      if (c.Ppk > kw() * 1500) msg.push('⚠ Пик больше 150 % мощности ПЧ — по току ПЧ не затормозит так быстро: увеличьте время торможения или мощность ПЧ.');
+      say(msg.join(' '), msg.length > 1 ? 'warn' : 'ok');
+    };
     function buildExtRows() {
       $('extRows').innerHTML = EXT.map((e, i) => `
         <div class="param" id="extRow_${e.id}">
           <label for="ext_${e.id}">${i + 13}. ${esc(e.name)}</label>
           <select id="ext_${e.id}"><option value="">Нет</option></select>
-          <div class="ext-pick" id="extPick_${e.id}"></div>
+          <div class="ext-pick" id="extPick_${e.id}"></div>${e.duty ? BRCALC : ''}
         </div>`).join('');
     }
     /* номиналы на выбор: расчётный (по току / мощности ПЧ) и до двух ступеней выше — если нужного нет в наличии */
@@ -335,9 +382,11 @@
     }
     function brOpts() {
       const b = brBase(), P = kw(); if (!b || !P) return [];
-      return BR_DUTY.map(([d, label]) => {
-        const W = d * P * 1000, n = Math.max(b.n, Math.ceil(W / SNP[SNP.length - 1] - 1e-9)), Pu = SNP.find(x => x >= W / n - 1e-9), Ru = b.r * n;
-        return [snMark(Pu, Ru), '', label, { W, n, Pu, Ru, b, d }, n];
+      const c = brCycle(), rows = BR_DUTY.map(([d, label]) => [d * P * 1000, label, { d }]);
+      if (c) rows.push([brNeed(c), 'По расчёту цикла торможения', { d: c.pv, c }]);
+      return rows.map(([W, label, x]) => {
+        const n = Math.max(b.n, Math.ceil(W / SNP[SNP.length - 1] - 1e-9)), Pu = SNP.find(v => v >= W / n - 1e-9) || SNP[SNP.length - 1], Ru = b.r * n;
+        return [snMark(Pu, Ru), '', label, Object.assign({ W, n, Pu, Ru, b }, x), n];
       });
     }
     function extOpts(e) {
@@ -365,7 +414,8 @@
         if (e.duty) {
           info.textContent = !x ? (ser().brake(model(), variantKey()) ? 'Нет таблицы резисторов для этой модели в руководстве — по запросу.' : 'Сначала нужен внешний тормозной прерыватель — для этой мощности по запросу.')
             : (on ? '✓ ' : '') + (x[4] > 1 ? x[4] + ' шт. ' + x[0] + ' параллельно' : x[0]) + ': ' + fmtR(x[3].Ru) + ' Ом, ' + fmt(x[3].Pu / 1000) + ' кВт' + (x[4] > 1 ? ' каждый' : '')
-              + ' (ПВ ' + Math.round(x[3].d * 100) + ' % × ' + fmt(kw()) + ' кВт = ' + fmt(x[3].W / 1000) + ' кВт; R не ниже ' + fmtR(x[3].b.r) + ' Ом — ' + x[3].b.src + '). '
+              + (x[3].c ? ' (по циклу: ' + x[3].c.text + '; средняя мощность ' + fmt(Math.round(x[3].c.Pav / 10) / 100) + ' кВт + 20 %, пик ' + fmt(Math.round(x[3].c.Ppk / 100) / 10) + ' кВт / ' + fmt(brK(x[3].c.tb)) + ' (кратковременная перегрузка резистора)'
+                : ' (ПВ ' + Math.round(x[3].d * 100) + ' % × ' + fmt(kw()) + ' кВт = ' + fmt(x[3].W / 1000) + ' кВт') + '; R не ниже ' + fmtR(x[3].b.r) + ' Ом — ' + x[3].b.src + '). '
               + 'ПВ 20 % — насосы, вентиляторы, редкие остановы; ПВ 50 % — частые остановы, краны, лебёдки, центрифуги.';
           return;
         }
@@ -580,6 +630,8 @@
       $('power').addEventListener('change', onPower);
       Object.values(GROUPS).forEach(id => $(id).addEventListener('change', update));
       EXT.forEach(e => $('ext_' + e.id).addEventListener('change', update));
+      const brMode = () => document.querySelectorAll('[data-br]').forEach(d => { d.hidden = d.dataset.br !== val('brMode'); });
+      $('brMode').addEventListener('change', brMode); brMode();
     });
   })();
   </script>

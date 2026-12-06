@@ -319,6 +319,20 @@ async def main():
         r, t = await ump('400', '', '7T', 'gen')
         check(r[0] == 'gs7' and '7T' in r[2] and 'внешний' in t, f'УПП: 690 В 400 кВт → {r[2]}, внешний байпас')
 
+        # ---------- НВ ПЧ: тормозной резистор по циклу ----------
+        print('НВ ПЧ: тормозной резистор по циклу')
+        await page.goto(base + 'nv_pch.html'); await page.wait_for_timeout(500)
+        await page.evaluate("(()=>{const c=(i,x)=>{const e=document.getElementById(i);e.value=x;e.dispatchEvent(new Event('change',{bubbles:true}))};c('series','790');c('power',[...document.getElementById('power').options].find(o=>o.text.startsWith('18,5')).value);document.getElementById('brCalc').open=true})()")
+        for k, v in (('brJ', '2.5'), ('brN', '1480'), ('brTb', '5'), ('brCyc', '60')): await page.fill('#' + k, v)
+        await page.click('#brCalc .btn')
+        t = await page.text_content('#extPick_bres'); n_ = await page.text_content('#brNote')
+        check(await page.input_value('#ext_bres') == 's2' and 'SN-2500W27RJ' in t and '10,8 кВт' in n_, f'останов 2,5 кг·м² / 1480 об/мин / 5 с → {t[:40]}…, пик 10,8 кВт')
+        await page.select_option('#brMode', 'lift')
+        for k, v in (('brM', '5'), ('brV', '0.15'), ('brTl', '20')): await page.fill('#' + k, v)
+        await page.click('#brCalc .btn')
+        rows = await page.evaluate("nvState().optRows.map(r=>r.name)")
+        check(any('SN-3000W27RJ' in r and 'цикла' in r for r in rows), f'опускание 5 т / 0,15 м/с → резистор в ТКП: {rows}')
+
         # ---------- НВ ПЧ: подбор по двигателю ----------
         print('НВ ПЧ: подбор по двигателю')
         await page.goto(base + 'nv_pch.html'); await page.wait_for_timeout(500)

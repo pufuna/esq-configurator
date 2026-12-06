@@ -264,3 +264,7 @@ select:disabled,input[readonly]{background-color:var(--teal-ll);color:#3c4a4d;cu
 .motor-pick .mp-mode:hover{background:var(--teal);color:#fff}
 .mp-grid .mp-check{grid-column:1 / -1;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);cursor:pointer}
 .mp-grid .mp-check input{width:auto;min-height:0}
+.br-calc{margin-top:8px;grid-column:1 / -1}
+.br-calc summary{cursor:pointer;color:var(--teal);font-weight:500;font-size:13.5px}
+.br-calc .note{color:var(--muted);font-size:12.5px;margin-top:8px}
+.br-calc .note.ok{color:var(--teal-d);font-weight:500}.br-calc .note.warn{color:#b54708;font-weight:600}
