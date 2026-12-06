@@ -522,7 +522,7 @@ function surfaceFn(R, meshes, x0, x1, y0, y1, z0) {               // высот�
       for (let i = Math.max(0, Math.floor((mnx - x0) / gx)); i <= Math.min(G - 1, Math.floor((mxx - x0) / gx)); i++)
         for (let j = Math.max(0, Math.floor((mny - y0) / gy)); j <= Math.min(G - 1, Math.floor((mxy - y0) / gy)); j++) grid[i * G + j].push(k);
     } });
-  return (x, y) => { const i = Math.floor((x - x0) / gx), j = Math.floor((y - y0) / gy); if (i < 0 || j < 0 || i >= G || j >= G) return null; let best = null;
+  return (x, y) => { const i = Math.floor((x - x0) / gx), j = Math.floor((y - y0) / gy); if (!(i >= 0 && j >= 0 && i < G && j < G)) return null; let best = null;
     for (const k of grid[i * G + j]) { const { a, b, c } = tris[k], d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]); if (!d) continue;
       const l1 = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d, l2 = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d, l3 = 1 - l1 - l2;
       if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue; const z = l1 * a[2] + l2 * b[2] + l3 * c[2];
@@ -943,7 +943,7 @@ function logos(name, meshes, M) {
   else if (pan) { w = rule.pw * (pan.mx[0] - pan.mn[0]); cx = (pan.mn[0] + pan.mx[0]) / 2; cy = pan.mx[1] - rule.py * (pan.mx[1] - pan.mn[1]); }   // по лицевой панели
   else { w = rule.w * (bhi[0] - blo[0]); cx = blo[0] + rule.x * (bhi[0] - blo[0]); cy = bhi[1] - rule.y * (bhi[1] - blo[1]); }
   const h = w * logoRings().h / logoRings().w;
-  if (!old && !rule.badge) {                                     // крутой изгиб под логотипом (верх панели GS9) растягивает его — ниже, на ровное место
+  if (!old && !rule.badge && rule.on) {                                     // крутой изгиб под логотипом (верх панели GS9) растягивает его — ниже, на ровное место
     const zt = hi[2] + 1, surf = surfaceFn(R, meshes, cx - w / 2 - 1, cx + w / 2 + 1, cy - 4 * h, cy + 4 * h, zt);
     const pc = rule.on ? lin(rule.on) : null, isPan = m => m && m.color && pc && m.color.every((q, i) => Math.abs(q - pc[i]) < 1e-3);
     const kp = meshes.map((m, i) => /^Пульт/.test(m.part || '') || (m.color && m.color.every((q, i2) => Math.abs(q - lin('#c3aa82')[i2]) < 1e-3)) ? bx[i].mx[1] : -1e9).reduce((a, v) => Math.max(a, v), -1e9);
