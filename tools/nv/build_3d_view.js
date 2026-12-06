@@ -164,6 +164,9 @@ const KEYPAD = {
   'ESQ-770-4t-37kw': { clips: true }, 'ESQ-770-4t-45-55kw': { clips: true }, 'ESQ-770-4t-75kw': { clips: true },
   'ESQ-770-4t-90-110kw': { clips: true }, 'ESQ-770-4t-200-250kw': { clips: true }, 'ESQ-770-4t-280-350kw': { clips: true },
   'ESQ-770-4t-132-185kw': { x: [95, 167], top: [77, 199] },
+  // ESQ F 770 IP54 0,75–37 кВт: в STEP только ниша пульта (≈89×109 мм), сам пульт есть на чертеже руководства (рис. 2-11 «0.7–37 кВт»)
+  'ESQ_F770_IP54_4T_0.75-5.5kW': { win: true }, 'ESQ_F770_IP54_4T_7.5kW': { win: true },
+  'ESQ_F770_IP54_4T_11-22kW': { win: true }, 'ESQ_F770_IP54_4T_30-37kW': { win: true },
 };
 const KCOL = { frame: '#17191b', glass: '#0a0c0f', led: '#d8322c', white: '#eceeee', grey: '#9aa0a5', green: '#2f9a4a', red: '#cf2b2b', dark: '#3a3d40' };
 function boxMesh(R, x0, x1, y0, y1, z0, z1, color) {
@@ -201,6 +204,10 @@ function keypad(name, meshes, M) {
     if (cl.length < 2) { console.log('  защёлки пульта не найдены', name); return; }
     const xl = Math.min(...cl.map(b => b.mn[0])), ya = Math.min(...cl.map(b => b.mn[1])), yb = Math.max(...cl.map(b => b.mx[1]));
     X0 = xl - 2; X1 = X0 + 72; Y0 = ya - 12; Y1 = yb + 12;
+  } else if (cfg.win) {                                         // ниша пульта: плоская деталь спереди ≈ 89×109 мм
+    const wn = bx.filter(b => b.mx[2] > hi[2] - 25 && b.mx[0] - b.mn[0] > 80 && b.mx[0] - b.mn[0] < 95 && b.mx[1] - b.mn[1] > 100 && b.mx[1] - b.mn[1] < 115);
+    if (!wn.length) { console.log('  ниша пульта не найдена', name); return; }
+    X0 = Math.min(...wn.map(b => b.mn[0])) + 2; X1 = Math.max(...wn.map(b => b.mx[0])) - 2; Y0 = Math.min(...wn.map(b => b.mn[1])) + 2; Y1 = Math.max(...wn.map(b => b.mx[1])) - 2;
   } else { X0 = cx + cfg.x[0]; X1 = cx + cfg.x[1]; Y1 = hi[1] - cfg.top[0]; Y0 = hi[1] - cfg.top[1]; }
   // убрать старые детали пульта внутри прямоугольника (спереди)
   const inside = b => b.mn[0] >= X0 - 3 && b.mx[0] <= X1 + 3 && b.mn[1] >= Y0 - 3 && b.mx[1] <= Y1 + 3 && b.mn[2] > hi[2] - 45;
