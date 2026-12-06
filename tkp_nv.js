@@ -130,7 +130,19 @@
       const bullet = (b, y, c) => {
         if (P) put(P, '•', X0 + 4, y + size * .95, size, { c: c || DARK });
         if (!Array.isArray(b)) return para(P, X0 + 15, X1, y, b, { ...o, justify: false });
-        const [head, rest] = b, hw = W(head, 'S', size);
+        const [head, rest] = b, avail = X1 - X0 - 15;
+        if (W(head, 'S', size) + W(rest, 'L', size) > avail) {          // длинное название (резистор, опции) — переносим по словам
+          const lines = []; let cur = '';
+          for (const w of head.split(' ')) { const t = cur ? cur + ' ' + w : w; if (cur && W(t, 'S', size) > avail) { lines.push(cur); cur = w; } else cur = t; }
+          lines.push(cur);
+          const lw = W(lines[lines.length - 1], 'S', size), restFits = lw + W(rest, 'L', size) <= avail;
+          lines.forEach((ln, k) => { if (P) put(P, ln, X0 + 15, y + size * .95 + k * lead, size, { f: 'S' }); });
+          let yy = y + (lines.length - 1) * lead;
+          if (restFits) { if (P) put(P, rest, X0 + 15 + lw, yy + size * .95, size); }
+          else { yy += lead; if (P) put(P, rest.replace(/^ — /, ''), X0 + 15, yy + size * .95, size); }
+          return yy + size * 1.25;
+        }
+        const hw = W(head, 'S', size);
         if (P) put(P, head, X0 + 15, y + size * .95, size, { f: 'S' });
         if (rest === '.') { if (P) put(P, '.', X0 + 15 + hw, y + size * .95, size); return y + size * 1.25; }
         const glue = /^ /.test(rest) ? W(' ', 'L', size) : 0;

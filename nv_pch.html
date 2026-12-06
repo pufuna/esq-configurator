@@ -318,7 +318,10 @@
     function extPick(e) {
       const m = model(), A = amps(), P = kw();
       if (e.needNoBrake && ser().brake(m, variantKey())) return null;
-      return e.by === 'kW' ? e.list.find(x => x[2] >= P - 1e-9) : e.list.find(x => x[3] >= A - 1e-9);
+      if (e.by !== 'kW') return e.list.find(x => x[3] >= A - 1e-9);
+      const top = e.list[e.list.length - 1][2], n = Math.ceil(P / top - 1e-9);              // мощнее старшего прерывателя — несколько параллельно
+      const x = e.list.find(x => x[2] >= P / n - 1e-9);
+      return x && (n > 1 ? x.slice(0, 4).concat([n]) : x);
     }
     /* расчёт тормозного резистора по циклу: останов инерционной массы или опускание груза */
     const BRCALC = `
@@ -383,23 +386,32 @@
     const snMark = (P, R) => 'SN-' + P + 'W' + String(+R.toFixed(2)).replace('.', 'R') + (/\./.test(String(+R.toFixed(2))) ? '' : 'R') + (R < 1 ? 'K' : 'J');
     function brBase() {                                    // → { r: Rмин, n: кол-во по руководству, src } или null
       const m = model(), s = ser(), t = BRES[val('series')], net = val('net');
-      const row = t && (t.r[net] || []).find(x => Math.abs(x[0] - m.kw[0]) < 1e-6);
-      if (s.brake(m, variantKey())) return row ? { r: row[1], n: row[2] || 1, src: t.src } : null;
-      const dbmE = EXT.find(e => e.id === 'dbm'), d = extChosen(dbmE) || extPick(dbmE);   // внешний прерыватель
-      return d ? { r: Math.max(d[3], row ? row[1] : 0), n: row && row[2] || 1, src: (row ? t.src + ', ' : '') + 'Rмин ' + d[0], dbm: d[0] } : null;
+      const tab = t && t.r[net] || [];
+      let row = tab.find(x => Math.abs(x[0] - m.kw[0]) < 1e-6), src = t && t.src;
+      if (!row && tab.length && m.kw[0] < tab[0][0]) {                  // модель меньше первой строки таблицы: R ~ 1/P, округление вверх — с запасом
+        const r0 = tab[0]; row = [m.kw[0], Math.ceil(r0[1] * r0[0] / m.kw[0] / 10) * 10]; src += ' (пересчёт от ' + fmt(r0[0]) + ' кВт)';
+      }
+      if (s.brake(m, variantKey())) return row ? { r: row[1], n: row[2] || 1, src } : null;
+      const dbmE = EXT.find(e => e.id === 'dbm'), d = extChosen(dbmE) || extPick(dbmE);   // внешний прерыватель (или несколько — у каждого свой резистор)
+      const dn = d && d[4] || 1;
+      return d ? { r: Math.max(d[3] / dn, row ? row[1] : 0), n: Math.max(dn, row && row[2] || 1), src: (row ? src + ', ' : '') + 'Rмин ' + d[0], dbm: d[0], dn } : null;
     }
+    const brPer = x => { const dn = x[3].b.dn || 1, k = x[4] / dn;          // как включать несколько резисторов
+      return dn > 1 ? ' (' + (k > 1 ? 'по ' + k + ' параллельно' : 'по одному') + ' на каждый из ' + dn + ' прерывателей)' : ' параллельно'; };
     function brOpts() {
       const b = brBase(), P = kw(); if (!b || !P) return [];
       const c = brCycle(), rows = BR_DUTY.map(([d, label]) => [d * P * 1000, label, { d }]);
       if (c) rows.push([brNeed(c), 'По расчёту цикла торможения', { d: c.pv, c }]);
       return rows.map(([W, label, x]) => {
-        const n = Math.max(b.n, Math.ceil(W / SNP[SNP.length - 1] - 1e-9)), Pu = SNP.find(v => v >= W / n - 1e-9) || SNP[SNP.length - 1], Ru = b.r * n;
+        const dn = b.dn || 1, n = Math.ceil(Math.max(b.n, Math.ceil(W / SNP[SNP.length - 1] - 1e-9)) / dn) * dn,   // при нескольких прерывателях — поровну на каждый
+          Pu = SNP.find(v => v >= W / n - 1e-9) || SNP[SNP.length - 1], Ru = b.r * n;
         return [snMark(Pu, Ru), '', label, Object.assign({ W, n, Pu, Ru, b }, x), n];
       });
     }
     function extOpts(e) {
       if (e.duty) return brOpts();
       const p = extPick(e); if (!p) return [];
+      if (p[4] > 1) return [p];                                          // несколько прерывателей — один вариант
       const i = e.list.indexOf(p); return e.list.slice(i, i + 3);
     }
     function extChosen(e) {
@@ -414,22 +426,22 @@
         const sel = $('ext_' + e.id), row = $('extRow_' + e.id), info = $('extPick_' + e.id), keep = sel.value;
         const hide = (e.needNoBrake && ser().brake(model(), variantKey()));
         row.style.display = hide ? 'none' : '';
-        const opts = one && !e.duty ? [] : extOpts(e), lab = (x, k) => e.duty ? x[2] + ': ' + (x[4] > 1 ? x[4] + ' × ' : '') + x[0] : x[0] + ' — ' + STEP[k];
+        const opts = one && !e.duty ? [] : extOpts(e), lab = (x, k) => e.duty ? x[2] + ': ' + (x[4] > 1 ? x[4] + ' × ' : '') + x[0] : (x[4] > 1 ? x[4] + ' × ' + x[0] + ' параллельно' : x[0] + ' — ' + STEP[k]);
         sel.innerHTML = '<option value="">Нет</option>' + opts.map((x, k) => `<option value="s${k}">${esc(lab(x, k))}</option>`).join('');
         sel.value = opts[+String(keep).slice(1)] ? keep : '';
         sel.disabled = !opts.length;
         const k = sel.value ? +sel.value[1] : 0, x = opts[k], on = !!sel.value;
         if (e.duty) {
           info.textContent = !x ? (ser().brake(model(), variantKey()) ? 'Нет таблицы резисторов для этой модели в руководстве — по запросу.' : 'Сначала нужен внешний тормозной прерыватель — для этой мощности по запросу.')
-            : (on ? '✓ ' : '') + (x[4] > 1 ? x[4] + ' шт. ' + x[0] + ' параллельно' : x[0]) + ': ' + fmtR(x[3].Ru) + ' Ом, ' + fmt(x[3].Pu / 1000) + ' кВт' + (x[4] > 1 ? ' каждый' : '')
+            : (on ? '✓ ' : '') + (x[4] > 1 ? x[4] + ' шт. ' + x[0] + brPer(x) : x[0]) + ': ' + fmtR(x[3].Ru) + ' Ом, ' + fmt(x[3].Pu / 1000) + ' кВт' + (x[4] > 1 ? ' каждый' : '')
               + (x[3].c ? ' (по циклу: ' + x[3].c.text + '; средняя мощность ' + fmt(Math.round(x[3].c.Pav / 10) / 100) + ' кВт + 20 %, пик ' + fmt(Math.round(x[3].c.Ppk / 100) / 10) + ' кВт / ' + fmt(brK(x[3].c.tb)) + ' (кратковременная перегрузка резистора)'
-                : ' (ПВ ' + Math.round(x[3].d * 100) + ' % × ' + fmt(kw()) + ' кВт = ' + fmt(x[3].W / 1000) + ' кВт') + '; R не ниже ' + fmtR(x[3].b.r) + ' Ом — ' + x[3].b.src + '). '
+                : ' (ПВ ' + Math.round(x[3].d * 100) + ' % × ' + fmt(kw()) + ' кВт = ' + fmt(Math.round(x[3].W) / 1000) + ' кВт') + '; R не ниже ' + fmtR(x[3].b.r) + ' Ом — ' + x[3].b.src + '). '
               + 'ПВ 20 % — насосы, вентиляторы, редкие остановы; ПВ 50 % — частые остановы, краны, лебёдки, центрифуги.';
           return;
         }
-        info.textContent = one ? 'Для сети 380 В.' : x ? (on ? '✓ ' : '') + x[0] + (x[1] ? ' (арт. ' + x[1] + ')' : '') + ' — ' + e.hint
+        info.textContent = one ? 'Для сети 380 В.' : x ? (on ? '✓ ' : '') + (x[4] > 1 ? x[4] + ' шт. ' : '') + x[0] + (x[1] ? ' (арт. ' + x[1] + ')' : '') + ' — ' + e.hint
             + (k > 0 ? '. Номинал выше расчётного (' + opts[0][0] + ') — допустимо, если расчётного нет в наличии' + (e.by === 'A' ? ': ток с запасом' + (/^(acl|ocl)$/.test(e.id) ? ', индуктивность немного ниже — эффект чуть слабее' : '') : ': резистор — не ниже Rмин выбранного прерывателя и ПЧ') + '.' : '')
-          : e.id === 'dbm' ? 'Для мощности свыше 300 кВт — несколько прерывателей, по запросу.' : 'Нет подходящего номинала в каталоге — по запросу.';
+          : 'Нет подходящего номинала в каталоге — по запросу.';
       });
     }
     function chosenExt() {
@@ -608,7 +620,7 @@
       const name = 'Преобразователь частоты ' + m.name + ', ' + NET_SHORT[m.u] + ', ' + fmt(kw()) + ' кВт' + (gp ? ' (режим ' + val('mode') + ')' : '') + ', ' + fmt(amps()) + ' А, ' +
         s.ip(m, v).replace(/ .*/, '') + (m.art ? '. Арт. ' + m.art : '') + (zip ? '. В комплекте ЗИП: ' + zip + '.' : '');
       const rows = chosenCards().map(c => ({ name: c.name + (c.art ? '. Арт. ' + c.art : ''), qty, unit: 'шт', price: 0 }))
-        .concat(chosenExt().map(x => ({ name: x.e.name + ' ' + x.p[0] + (x.e.duty ? ', ' + fmtR(x.p[3].Ru) + ' Ом, ' + fmt(x.p[3].Pu / 1000) + ' кВт (' + x.p[2].replace(' — ', ', ') + (x.p[4] > 1 ? '; включаются параллельно' : '') + ')' : '') + (x.p[1] ? '. Арт. ' + x.p[1] : ''), qty: qty * (x.p[4] || 1), unit: 'шт', price: 0 })));
+        .concat(chosenExt().map(x => ({ name: x.e.name + ' ' + x.p[0] + (x.e.duty ? ', ' + fmtR(x.p[3].Ru) + ' Ом, ' + fmt(x.p[3].Pu / 1000) + ' кВт (' + x.p[2].replace(' — ', ', ') + (x.p[4] > 1 ? '; ' + brPer(x.p).trim().replace(/^\(|\)$/g, '') : '') + ')' : '') + (x.p[1] ? '. Арт. ' + x.p[1] : ''), qty: qty * (x.p[4] || 1), unit: 'шт', price: 0 })));
       const d = decodeSeg();
       return {
         kind: 'pch', mark: m.name, art: m.art, series: val('series'), title: v === 'ip54' ? 'ESQ F 770' : s.title, product: 'Преобразователь частоты',
