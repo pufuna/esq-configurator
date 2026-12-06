@@ -117,12 +117,14 @@ const TURN = {
 const PAINT = [
   [/^ESQ-230/, { base: '#5b5c5a', map: { '0.44,0.51,0.59': '#5b5c5a' }, names: [[/^(WJ762|221300003|2242005)/, '#3f9a52']] }],   // силовые клеммники — зелёные   // тёмно-серый корпус, как на фото
   [/^ESQ-770-(2S|4t)-0\.7/, { base: '#2f3236' }],
+  [/^ESQ-770-4t-(37|45|75|90|132|200|280)/, { base: '#43484d', keys: '#1d2023', metal: '#c3c7ca' }],   // от 37 кВт: боковые и задняя стенки — оцинкованная сталь, как у крупных ESQ-230
   [/^ESQ-770/, { base: '#43484d', keys: '#1d2023' }],
   [/^ESQ_F790/, { base: '#6d757d', keys: '#1d2023' }],
+  [/^ESQ_F190s/, { map: { '1.00,1.00,0.89': '#2a2e31' } }],   // кремовый внутренний блок (CA100…) виден в щелях корпуса — тёмный
   [/^ESQ_F770_IP54/, { base: '#6f7275' }],   // серый металлический корпус, как на фото изделия
-  [/^ESQ-GS7/, { base: '#464b51', all: true, buttons: '#e8892b', lcd: '#2c5a9e', face: '#1e2226',
+  [/^ESQ-GS7/, { base: '#7d7e83', all: true, buttons: '#e8892b', lcd: '#2c5a9e', face: '#1e2226',
     map: { '0.00,0.13,0.13': '#1e2226', '0.32,0.03,0.13': '#2c5a9e', '0.32,0.13,0.03': '#1e2226' } }],
-  [/^ESQ-GS9_/, { base: '#26292c', panel: '#d9cdae', keys: '#b9a47f' }],   // рамка пульта — в тон бежевой панели (фото)
+  [/^ESQ-GS9_/, { base: '#656c74', all: true, panel: '#d9cdae', keys: '#b9a47f' }],   // рамка пульта — в тон бежевой панели (фото)
   // GS9mini: клеммники в STEP условно сине-зелёные — на фото все зелёные
   [/^ESQ-GS9mini/, { map: { '0.00,1.00,0.00': '#3f9a52', '0.05,0.12,1.00': '#3f9a52' } }],
 ];
@@ -157,6 +159,7 @@ function paint(name, meshes, M) {
       const P = box[panel];
       if (b.mn[2] > P.mn[2] + 0.5 * (P.mx[2] - P.mn[2]) && b.mn[0] >= P.mn[0] - 1 && b.mx[0] <= P.mx[0] + 1 && b.mn[1] >= P.mn[1] - 1 && b.mx[1] <= P.mx[1] + 1) { m.color = lin(rule.keys); return; }
     } else if (rule.keys && b.mn[2] > hi[2] - 0.12 * S[2] && d[0] < 0.45 * S[0] && d[1] < 0.4 * S[1] && isGray(m.color)) { m.color = lin(rule.keys); return; }
+    if (rule.metal && isGray(m.color) && d[2] > 0.6 * S[2] && b.mn[2] < lo[2] + 0.1 * S[2] && (d[0] > 0.6 * S[0] || d[1] > 0.6 * S[1]) || rule.metal && isGray(m.color) && b.mn[2] < lo[2] + 0.05 * S[2] && b.mx[2] < lo[2] + 0.6 * S[2] && d[0] > 0.6 * S[0] && d[1] > 0.1 * S[1]) { m.color = lin(rule.metal); m.based = true; return; }   // шасси: бока и задняя стенка
     if (rule.base && (isGray(m.color) || rule.all && !(rule.map && rule.map[key]) && d[0] > 0.3 * S[0] && d[1] > 0.3 * S[1])) { m.color = lin(rule.base); m.based = true; }
   });
 }
@@ -179,7 +182,12 @@ function gs7Bars(name, meshes, M) {
   let nb = 0;
   for (const c of comps) { const tri = c.map(k => out[k / 3]); const zs = tri.flatMap(t => [V(I[t])[2], V(I[t + 1])[2], V(I[t + 2])[2]]), z0 = Math.min(...zs), z1 = Math.max(...zs);
     if ((z0 + z1) / 2 - B.mn[2] < 0.12 * D) { keepBack.push(...tri); continue; }                      // уши крепления у задней стенки
-    const bar = sub(tri); bar.color = lin(INNER.cu); bar.keep = true; bar.name = 'Шина'; meshes.push(bar); nb++; }
+    // продолжение шины в углублении верха/низа корпуса — треугольники в её плане (X×Z) на глубину до 60 мм
+    const vs = tri.flatMap(t => [V(I[t]), V(I[t + 1]), V(I[t + 2])]), x0 = Math.min(...vs.map(q => q[0])) - 0.3, x1 = Math.max(...vs.map(q => q[0])) + 0.3, zz0 = z0 - 0.3, zz1 = z1 + 0.3;
+    const up = vs[0][1] > yTop, more = [];
+    for (let k = keepT.length - 1; k >= 0; k--) { const t = keepT[k], q = [V(I[t]), V(I[t + 1]), V(I[t + 2])];
+      if (q.every(p_ => p_[0] >= x0 && p_[0] <= x1 && p_[2] >= zz0 && p_[2] <= zz1 && (up ? p_[1] > yTop - 60 : p_[1] < yBot + 60))) { more.push(t); keepT.splice(k, 1); } }
+    const bar = sub(tri.concat(more)); bar.color = lin(INNER.cu); bar.keep = true; bar.name = 'Шина'; meshes.push(bar); nb++; }
   m.index = { array: sub(keepT.concat(keepBack)).index.array };
   if (process.env.VERBOSE) console.log('  шины GS7', name, nb);
 }
@@ -289,6 +297,9 @@ function interior(name, meshes, M) {
   const R = Rof(M), bx = meshes.map(m => sceneBox(m, R)), sz = b => b.mx.map((v, k) => v - b.mn[k]);
   for (let i = meshes.length - 1; i >= 0; i--) { const d = sz(bx[i]); if (Math.min(...d) > 0.05 || meshes[i].keep) continue;   // плоские листы-двойники
     if (meshes.some((m, j) => j !== i && !m.keep && bx[j].mn.every((v, k) => Math.abs(v - bx[i].mn[k]) < 0.5) && bx[j].mx.every((v, k) => Math.abs(v - bx[i].mx[k]) < 0.5) && (j < i || Math.min(...sz(bx[j])) > 0.05))) { meshes.splice(i, 1); bx.splice(i, 1); } }
+  let nz = 0; for (let i = meshes.length - 1; i >= 0; i--) { const d = sz(bx[i]).slice().sort((x, y) => x - y);   // плоскость нулевой толщины (вспомогательная поверхность STEP), серая, крупная — не деталь
+    if (!meshes[i].keep && d[0] < 0.005 && d[1] > 20 && isGray(meshes[i].color)) { meshes.splice(i, 1); bx.splice(i, 1); nz++; } }
+  if (nz && process.env.VERBOSE) console.log('  убраны плоскости нулевой толщины', name, nz);
   for (let i = meshes.length - 1; i >= 0; i--) { if (meshes[i].keep) continue;                       // точные двойники деталей в STEP (одна снаружи, другая «внутри» — красится сталью и просвечивает)
     if (meshes.some((m, j) => j < i && !m.keep && m.index.array.length === meshes[i].index.array.length && bx[j].mn.every((v, k) => Math.abs(v - bx[i].mn[k]) < 0.05) && bx[j].mx.every((v, k) => Math.abs(v - bx[i].mx[k]) < 0.05))) { meshes.splice(i, 1); bx.splice(i, 1); } }
   const lo = [0, 1, 2].map(k => Math.min(...bx.map(b => b.mn[k]))), hi = [0, 1, 2].map(k => Math.max(...bx.map(b => b.mx[k]))), S = Math.max(...hi.map((v, k) => v - lo[k]));
