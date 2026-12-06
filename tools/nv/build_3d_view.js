@@ -183,6 +183,78 @@ function gs7Bars(name, meshes, M) {
   m.index = { array: sub(keepT.concat(keepBack)).index.array };
   if (process.env.VERBOSE) console.log('  шины GS7', name, nb);
 }
+/* ---------- гравировка (надписи иероглифами на платах и кожухах в STEP производителя): неглубокие (до 0,6 мм) впадины и выступы
+   на больших плоских гранях детали выравниваются по грани — надпись исчезает, форма детали не меняется ---------- */
+function flattenText(name, meshes, M) {
+  if (process.env.NOFLAT) return;
+  const R = Rof(M); let nt = 0;
+  meshes.forEach(m => {
+    if (m.keep || !m.index || m.index.array.length < 300) return;
+    const p = m.attributes.position.array, n = p.length / 3, V = new Float64Array(p.length);
+    let I = Array.from(m.index.array);
+    for (let j = 0; j < n; j++) { const q = toScene(R, [p[3 * j], p[3 * j + 1], p[3 * j + 2]]); V[3 * j] = q[0]; V[3 * j + 1] = q[1]; V[3 * j + 2] = q[2]; }
+    const lo = [0, 1, 2].map(k => { let v = 1e9; for (let j = 0; j < n; j++) v = Math.min(v, V[3 * j + k]); return v; }), hi = [0, 1, 2].map(k => { let v = -1e9; for (let j = 0; j < n; j++) v = Math.max(v, V[3 * j + k]); return v; });
+    const caps = [];
+    for (let k = 0; k < 3; k++) {
+      if (hi[k] - lo[k] < 2) continue;                                 // тонкий лист — не трогать
+      const u = (k + 1) % 3, w = (k + 2) % 3, faceA = (hi[u] - lo[u]) * (hi[w] - lo[w]);
+      const planes = { 1: [new Map(), new Map()], '-1': [new Map(), new Map()] };   // [площадь, протяжённость] по координате грани
+      for (let t = 0; t < I.length; t += 3) { const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2];
+        const e1 = [V[b] - V[a], V[b + 1] - V[a + 1], V[b + 2] - V[a + 2]], e2 = [V[c] - V[a], V[c + 1] - V[a + 1], V[c + 2] - V[a + 2]];
+        const nn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], l = Math.hypot(...nn);
+        if (!l || Math.abs(nn[k]) < 0.999 * l) continue;
+        const [area, ext] = planes[nn[k] > 0 ? 1 : -1], key = Math.round(V[a + k] * 20); area.set(key, (area.get(key) || 0) + l / 2);
+        const e = ext.get(key) || [1e9, 1e9, -1e9, -1e9]; for (const q of [a, b, c]) { e[0] = Math.min(e[0], V[q + u]); e[1] = Math.min(e[1], V[q + w]); e[2] = Math.max(e[2], V[q + u]); e[3] = Math.max(e[3], V[q + w]); } ext.set(key, e); }
+      for (const sg of [1, -1]) {
+        const [area, ext] = planes[sg], back = [...planes[-sg][0]].filter(([, A]) => A > 0.1 * faceA).map(([q]) => q / 20);   // обратная сторона листа — не трогать
+        for (const [key, A] of area) { if (A < 0.2 * faceA) continue;
+          const c0 = key / 20, e = ext.get(key), inE = j => V[3 * j + u] > e[0] + 1.5 && V[3 * j + u] < e[2] - 1.5 && V[3 * j + w] > e[1] + 1.5 && V[3 * j + w] < e[3] - 1.5;
+          const tb = [1e9, 1e9, -1e9, -1e9]; let cnt = 0;                // область надписи: вершины на глубине 0,02–1,05 мм под гранью
+          for (let j = 0; j < n; j++) { const x = V[3 * j + k], d = sg * (c0 - x);
+            if (d > 0.02 && d <= 1.05 && !back.some(q => Math.abs(q - x) < 0.05) && inE(j)) { cnt++; tb[0] = Math.min(tb[0], V[3 * j + u]); tb[1] = Math.min(tb[1], V[3 * j + w]); tb[2] = Math.max(tb[2], V[3 * j + u]); tb[3] = Math.max(tb[3], V[3 * j + w]); } }
+          if (cnt < 24) continue;
+          const g = 0.3, inside = j => { const d = sg * (c0 - V[3 * j + k]); return d >= -0.02 && d <= 1.1 && V[3 * j + u] >= tb[0] - g && V[3 * j + u] <= tb[2] + g && V[3 * j + w] >= tb[1] - g && V[3 * j + w] <= tb[3] + g; };
+          const keepI = []; for (let t = 0; t < I.length; t += 3) if (!(inside(I[t]) && inside(I[t + 1]) && inside(I[t + 2]))) keepI.push(I[t], I[t + 1], I[t + 2]);
+          I = keepI; caps.push({ k, u, w, sg, c0, r: [tb[0] - g, tb[1] - g, tb[2] + g, tb[3] + g] }); nt++;
+        }
+      }
+    }
+    if (!caps.length) return;
+    const P = Array.from(p), N = m.attributes.normal ? Array.from(m.attributes.normal.array) : null;
+    for (const c of caps) { const b = P.length / 3, pt = (a, b2) => { const v = [0, 0, 0]; v[c.k] = c.c0; v[c.u] = a; v[c.w] = b2; return toStep(R, v); }, nn = [0, 0, 0]; nn[c.k] = c.sg;
+      [[c.r[0], c.r[1]], [c.r[2], c.r[1]], [c.r[2], c.r[3]], [c.r[0], c.r[3]]].forEach(([a, b2]) => { P.push(...pt(a, b2)); if (N) N.push(...toStep(R, nn)); });
+      I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+    m.attributes.position.array = new Float32Array(P); if (N) m.attributes.normal.array = new Float32Array(N); m.index.array = new Uint32Array(I);
+  });
+  if (process.env.VERBOSE && nt) console.log('  гравировка закрыта', name, nt);
+}
+/* ---------- наложение граней: плоские грани разных деталей разного цвета в одной плоскости (мерцают при вращении) —
+   меньшая деталь отодвигается от грани на 0,12 мм ---------- */
+function zfight(name, meshes, M) {
+  const R = Rof(M), map = new Map(); let moved = 0;
+  meshes.forEach((m, mi) => {
+    if (!m.index || !m.color) return;
+    const p = m.attributes.position.array, I = m.index.array, loc = new Map();
+    for (let t = 0; t < I.length; t += 3) {
+      const a = toScene(R, [p[3 * I[t]], p[3 * I[t] + 1], p[3 * I[t] + 2]]), b = toScene(R, [p[3 * I[t + 1]], p[3 * I[t + 1] + 1], p[3 * I[t + 1] + 2]]), c = toScene(R, [p[3 * I[t + 2]], p[3 * I[t + 2] + 1], p[3 * I[t + 2] + 2]]);
+      const e1 = b.map((q, k) => q - a[k]), e2 = c.map((q, k) => q - a[k]), nn = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]], l = Math.hypot(...nn);
+      if (!l) continue; const k = [0, 1, 2].find(q => Math.abs(nn[q]) > 0.999 * l); if (k === undefined) continue;
+      const u = (k + 1) % 3, w = (k + 2) % 3, key = k + ':' + Math.sign(nn[k]) + ':' + Math.round(a[k] * 20);
+      const g = loc.get(key) || { A: 0, r: [1e9, 1e9, -1e9, -1e9] }; g.A += l / 2;
+      for (const q of [a, b, c]) { g.r[0] = Math.min(g.r[0], q[u]); g.r[1] = Math.min(g.r[1], q[w]); g.r[2] = Math.max(g.r[2], q[u]); g.r[3] = Math.max(g.r[3], q[w]); }
+      loc.set(key, g); }
+    for (const [key, g] of loc) if (g.A > 4) { if (!map.has(key)) map.set(key, []); map.get(key).push({ mi, A: g.A, r: g.r }); }
+  });
+  const done = new Set();
+  for (const [key, list] of map) { if (list.length < 2) continue; const [k, sg] = key.split(':').map(Number);
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) { const A = list[i], B = list[j]; if (A.mi === B.mi) continue;
+      const ca = meshes[A.mi].color, cb = meshes[B.mi].color; if (ca.every((q, z) => Math.abs(q - cb[z]) < 0.02)) continue;   // один цвет — не видно
+      const ov = Math.max(0, Math.min(A.r[2], B.r[2]) - Math.max(A.r[0], B.r[0])) * Math.max(0, Math.min(A.r[3], B.r[3]) - Math.max(A.r[1], B.r[1])); if (ov < 1) continue;
+      const S = A.A < B.A ? A : B, id = S.mi + ':' + k; if (done.has(id)) continue; done.add(id);
+      const d = [0, 0, 0]; d[k] = 0.12 * sg; const ds = toStep(R, d), pa = meshes[S.mi].attributes.position.array;
+      for (let q = 0; q < pa.length; q += 3) { pa[q] += ds[0]; pa[q + 1] += ds[1]; pa[q + 2] += ds[2]; } moved++; } }
+  if (process.env.VERBOSE && moved) console.log('  наложение граней устранено', name, moved);
+}
 /* ---------- внутренности — правдоподобные цвета: что не видно снаружи (лучи с шести сторон), красится по форме детали:
    платы — зелёные, силовые шины — медь (и видимые снаружи тоже), электролитические конденсаторы — тёмно-синие гильзы,
    радиатор — алюминий, прочее железо — оцинковка. Толщина пластины — 2·объём/площадь. Совпадающие плоские листы
@@ -227,7 +299,7 @@ function interior(name, meshes, M) {
     if (process.env.VERBOSE === '2' && d[2] > 40) console.log('   ', i, (m.name || '').slice(0, 24), d.map(Math.round).join('×'), 'th', th.toFixed(1), 'fill', fill.toFixed(2), 'tri', I.length / 3, out.has(i) ? 'снаружи' : 'внутри', m.color ? m.color.map(x => x.toFixed(2)).join(',') : '-');
     // силовая шина: медная полоса 2,2–12 мм, плоская и вытянутая (не стойка), не больше 0,6 корпуса; белые в STEP — тоже медь
     const strip = d[0] <= 8 && d[1] >= 3 * d[0] && d[2] >= 2.5 * d[1] && th <= 1.25 * d[0] && d[2] <= 0.6 * S;   // прямая сплошная полоса (шина без изгибов)
-    if (th >= 2.2 && th <= 12 && d[2] >= 25 && d[2] <= (fill < 0.35 ? 0.95 : 0.6) * S && d[1] <= 0.25 * S && d[2] >= 2.2 * d[1] * 0.5 && d[1] >= 1.35 * d[0] && (fill < 0.75 || strip) && (!colored || Math.min(...m.color) > 0.8) && (d[0] <= 14 || fill < 0.35) && I.length / 3 < 6000) c = 'cu';
+    if (th >= 2.2 && th <= 12 && d[2] >= 25 && d[2] <= (fill < 0.35 ? 0.95 : 0.6) * S && d[1] <= 0.25 * S && d[2] >= 2.2 * d[1] * 0.5 && (d[1] >= 1.35 * d[0] || (fill < 0.08 && th <= 4 && d[2] >= 4 * d[1])) && (fill < 0.75 || strip) && (!colored || Math.min(...m.color) > 0.8) && (d[0] <= 14 || fill < 0.35) && I.length / 3 < 6000 && !(A / (2 * d[1] * d[2]) > 1.3 || (d[0] >= 32 && A / (2 * d[1] * d[2]) > 1.1))) c = 'cu';   // коробчатый кожух (площадь больше, чем у полосы) — не шина
     else if (!out.has(i)) {
       if (colored) return;
       if (d[0] <= 2.6 && d[1] >= 20 && th <= 2.2) c = 'pcb';                                         // плата
@@ -236,6 +308,7 @@ function interior(name, meshes, M) {
       else if (m.color && !m.based && Math.max(...m.color) < 0.08) c = 'dark';                                     // чёрное (вентилятор, пластик)
       else c = 'steel';
     } else return;
+    if (process.env.CU && c === 'cu') console.log('   медь', i, m.name, d.map(Math.round).join('×'), 'ar', (A / (2 * d[1] * d[2])).toFixed(2), 'th', th.toFixed(1), 'fill', fill.toFixed(2), 'tri', I.length / 3);
     m.color = lin(INNER[c]); stat[c] = (stat[c] || 0) + 1;
   });
   if (process.env.VERBOSE) console.log('  внутренности', name, JSON.stringify(stat), 'снаружи', out.size, 'из', meshes.length);
@@ -621,27 +694,34 @@ function keypadGS7(name, meshes, M) {
   for (const [fx, fy, col, lab, k] of keys) { const cx = X0 + fx * W, cy = Yt - fy * H;
     add.push(diskMesh(R, cx, cy, r, Z1, Z1 + 1.6, col, 32), textMesh(R, lab, cx, cy, r * (lab.length > 1 ? 0.42 : 0.7) * k * (lab.length > 1 ? 1.6 : 1), Z1 + 1.65, '#ffffff')); }
   add.forEach((m, i) => { m.part = i ? 'Пульт:' + i : 'Пульт'; }); meshes.push(...add);
-  // клеммник: полоса между низом корпуса и низом лицевой крышки
+  // клеммник — как на фото: внизу лицевой крышки, в тёмной нише над её нижним краем (в STEP корпус ниже крышки не продолжается)
   const lo = [0, 1, 2].map(k => Math.min(...bx.map(b => b.mn[k]))), hi = [0, 1, 2].map(k => Math.max(...bx.map(b => b.mx[k]))), BW = hi[0] - lo[0];
   const cover = bx.filter(b => sz(b)[0] > 0.8 * BW && sz(b)[1] > 0.5 * (hi[1] - lo[1])).sort((a, b) => b.mx[2] - a.mx[2])[0];
-  if (!cover || cover.mn[1] - lo[1] < 8) { console.log('  место клеммника GS7 не найдено', name); return; }
-  const y0 = lo[1] + 2, y1 = Math.min(cover.mn[1] - 1, y0 + 18), x0 = lo[0] + BW * .1, x1 = hi[0] - BW * .1;
-  const surf = surfaceFn(R, meshes.filter(m => !m.keep), x0, x1, y0, y1, cover.mx[2]);
-  let zb = -1e9; for (let i = 0; i <= 8; i++) for (const y of [y0 + 1, (y0 + y1) / 2, y1 - 1]) { const h = surf(x0 + (x1 - x0) * i / 8, y); if (h) zb = Math.max(zb, h.z); }
-  if (zb < -1e8) { console.log('  поверхность под клеммником GS7 не найдена', name); return; }
-  const surf2 = surfaceFn(R, meshes.filter(m => !m.keep), x0, x1, cover.mn[1], cover.mn[1] + 6, cover.mx[2]); let zc = -1e9;
-  for (let i = 0; i <= 8; i++) { const h = surf2(x0 + (x1 - x0) * i / 8, cover.mn[1] + 3); if (h) zc = Math.max(zc, h.z); }
-  const zfront = zc > zb + 20 ? zc - 8 : zb + 14;                          // клеммы — почти вровень с низом крышки, как на фото
-  const sup = boxMesh(R, x0 - 2, x1 + 2, y0, y1, zb, zfront - 13, '#202224'); sup.part = 'Клеммник'; meshes.push(sup);   // колодка-основание
-  zb = zfront - 14;
-  if (process.env.VERBOSE) console.log('  клеммник GS7', [x0, x1, y0, y1, zb, cover.mn[1], cover.mx[2], lo[1], lo[2], hi[2]].map(Math.round).join(' '));
-  const tb = [], hh = y1 - y0, dz = Math.min(14, hh * 0.9), n = Math.max(8, Math.round((x1 - x0) / 5.08 / 2)), gap = (x1 - x0) * .04, gw = (x1 - x0 - gap) / 2;
+  if (!cover) { console.log('  место клеммника GS7 не найдено', name); return; }
+  const x0 = lo[0] + BW * .12, x1 = hi[0] - BW * .12;
+  // низ лицевой стороны: снизу вверх — первая высота, где поверхность спереди близко к лицу крышки (у крупных корпусов в габарит входят шины снизу)
+  const sf = surfaceFn(R, meshes.filter(m => !m.keep), x0, x1, cover.mn[1], cover.mn[1] + 0.4 * (cover.mx[1] - cover.mn[1]), cover.mx[2] + 1);
+  const sm = surfaceFn(R, meshes.filter(m => !m.keep), x0, x1, Yb - 30, Yb - 2, cover.mx[2] + 1), zs = [.15, .3, .7, .85].map(f => sm(x0 + (x1 - x0) * f, Yb - 15)).filter(Boolean).map(h => h.z);
+  const zface = zs.length ? Math.min(...zs) : cover.mx[2];                  // лицо крышки под пультом
+  let yf = cover.mn[1]; for (let y = cover.mn[1]; y < cover.mn[1] + 0.4 * (cover.mx[1] - cover.mn[1]); y += 1) { let ok = 0; for (const f of [.2, .5, .8]) { const h = sf(x0 + (x1 - x0) * f, y); if (h && h.z > zface - 8) ok++; } if (ok === 3) { yf = y; break; } }
+  const y0 = yf + 5, y1 = y0 + 13, yl = y1 + 9;   // yl — верх полосы с подписями
+  if (yl > Yb - 4) { console.log('  клеммник GS7 не помещается под пультом', name); return; }
+  const surf = surfaceFn(R, meshes.filter(m => !m.keep), x0 - 3, x1 + 3, y0 - 3, yl + 1, cover.mx[2] + 1);
+  let zc = -1e9; for (let i = 0; i <= 10; i++) for (const y of [y0, (y0 + yl) / 2, yl]) { const h = surf(x0 + (x1 - x0) * i / 10, y); if (h) zc = Math.max(zc, h.z); }
+  if (zc < -1e8) { console.log('  поверхность под клеммником GS7 не найдена', name); return; }
+  const tb = [];
+  tb.push(boxMesh(R, x0 - 3, x1 + 3, y0 - 3, yl + 1, zc - 0.4, zc + 0.3, '#17191b'));                                  // тёмная ниша
+  const hh = y1 - y0, dz = 7, zb = zc + 0.3, n = Math.max(8, Math.round((x1 - x0) / 5.08 / 2)), gap = (x1 - x0) * .04, gw = (x1 - x0 - gap) / 2;
   for (let g = 0; g < 2; g++) { const a = x0 + g * (gw + gap), pitch = gw / n;
     tb.push(boxMesh(R, a, a + gw, y0, y1, zb, zb + dz * .55, '#2f8f4a'), boxMesh(R, a, a + gw, y0 + hh * .45, y1, zb + dz * .55, zb + dz, '#2f8f4a'));   // ступенчатый корпус
     for (let i = 0; i < n; i++) { const cx = a + pitch * (i + .5);
       tb.push(diskMesh(R, cx, y0 + hh * .72, pitch * .32, zb + dz, zb + dz + .4, '#b8bcc0', 16),                     // винт
-              boxMesh(R, cx - pitch * .3, cx + pitch * .3, y0 + hh * .08, y0 + hh * .36, zb + dz * .55, zb + dz * .55 + .3, '#101112')); }   // ввод провода
+              boxMesh(R, cx - pitch * .3, cx + pitch * .3, y0 + hh * .08, y0 + hh * .36, zb + dz * .55, zb + dz * .55 + .3, '#101112'),   // ввод провода
+              diskMesh(R, cx, y1 + 3.2, pitch * .28, zb, zb + .15, '#d9dcde', 12)); }                                       // номер клеммы (кружок)
   }
+  const lab = (t, f) => tb.push(textMesh(R, t, x0 + (x1 - x0) * f, y1 + 6.6, 1.5, zb + .05, '#d9dcde'));
+  lab('Старт Стоп Сброс Общий', .2); lab('Выход 4–20 мА', .47); lab('Программир. реле', .7); lab('Реле аварии', .9);
+  if (process.env.VERBOSE) console.log('  клеммник GS7', [x0, x1, y0, yl, zc].map(Math.round).join(' '));
   tb.forEach(m => { m.part = 'Клеммник'; }); meshes.push(...tb);
 }
 function keypadGS9(name, meshes, M) {
@@ -650,7 +730,10 @@ function keypadGS9(name, meshes, M) {
   const fi = meshes.findIndex((m, i) => { const d = [0, 1].map(k => bx[i].mx[k] - bx[i].mn[k]); return /^6000-/.test(m.name || '') && d[0] > 65 && d[0] < 80 && d[1] > 88 && d[1] < 105; });
   if (fi < 0) { console.log('  плёнка пульта GS9 не найдена', name); return; }
   const P = bx[fi], X0 = P.mn[0], X1 = P.mx[0], Y0 = P.mn[1], Y1 = P.mx[1], W = X1 - X0, H = Y1 - Y0, zf = P.mx[2];
-  const film = meshes.splice(fi, 1)[0];
+  const filmRef = meshes[fi], inner = [];                                         // корпус, плата, кнопки и дисплей пульта из STEP — снимаются вместе с ним
+  for (let i = meshes.length - 1; i >= 0; i--) { const b = bx[i];
+    if (i !== fi && b.mn[0] >= X0 - 3 && b.mx[0] <= X1 + 3 && b.mn[1] >= Y0 - 3 && b.mx[1] <= Y1 + 3 && b.mn[2] > zf - 30) inner.push(meshes.splice(i, 1)[0]); }
+  const film = meshes.splice(meshes.indexOf(filmRef), 1)[0];
   const u = f => X0 + f * W, v = f => Y1 - f * H, Z1 = zf + 0.3, Zk = Z1 + 1.4, add = [];
   const box = (a, b, c, d, z0, z1, col) => add.push(boxMesh(R, u(a), u(b), v(d), v(c), z0, z1, col));
   film.color = lin('#c3aa82'); film.keep = true; add.push(film);             // бежево-коричневое поле кнопок — сама плёнка STEP: контур точно по нише
@@ -664,7 +747,7 @@ function keypadGS9(name, meshes, M) {
   const t = (s_, x, y, h, col = '#ffffff', z = Zk + .45) => add.push(textMesh(R, s_, u(x), v(y), h, z, col));
   t('▲', .5, .795 - .085, H * .03); t('▼', .5, .795 + .085, H * .03); t('◀', .5 - .125, .795, H * .03); t('▶', .5 + .125, .795, H * .03);
   t('ВЫХОД', .17, .68, H * .028, '#ffffff', Zk + .1); t('МЕНЮ', .83, .68, H * .028, '#ffffff', Zk + .1); t('ПУСК', .17, .9, H * .03, '#ffffff', Zk + .1); t('СТОП', .83, .9, H * .03, '#ffffff', Zk + .1);
-  add.forEach((m, i) => { m.part = i ? 'Пульт:' + i : 'Пульт'; }); meshes.push(...add);
+  add.push(...inner); add.forEach((m, i) => { m.part = i ? 'Пульт:' + i : 'Пульт'; }); meshes.push(...add);
 }
 /* пульт ESQ F 790 — как на фото каталога: чёрная панель, дисплей «50.00», индикаторы, кнопки ВЫХОД/МЕНЮ, ▲, ВВОД/ДАННЫЕ,
    зелёная ПУСК, ▼, красная СТОП/СБРОС; у большого пульта (LED16-D, 60×102 мм) ниже — потенциометр. Место — плёнка из STEP (…F000000100/200). */
@@ -827,12 +910,12 @@ const LOGO = [
   [/^ESQ_F190s_2S_5\.5/, { x: 0.22, y: 0.64, w: 0.17, badge: '#f2f2f0' }],          // под кнопками (крышка пульта ниже, чем у малых)
   [/^ESQ_F190s/, { x: 0.22, y: 0.56, w: 0.19, badge: '#f2f2f0', keepW: true }],   // на месте логотипа STEP, если он есть; ширина — своя
   [/^ESQ-GS7/, { x: 0.5, y: 0.17, w: 0.1 }],
-  [/^ESQ-GS9_/, { x: 0.5, y: 0.185, w: 0.17 }],                         // вверху по центру бежевой панели
+  [/^ESQ-GS9_/, { x: 0.5, y: 0.185, w: 0.17, on: '#d9cdae', py: 0.1, pw: 0.3 }],   // вверху по центру бежевой панели (on — цвет панели, py/pw — доли панели)
   [/^ESQ_F770_IP54/, { old: true, x: 0.5, y: 0.14, w: 0.2 }],          // старый логотип STEP заменяется; где его нет — над пультом по центру
 ];
 /* таблички «ВНИМАНИЕ» по фото: x, y — центр (доли), w, h — доли ширины и высоты лицевой стороны; bg — подложка, fg — рамка и текст */
 const LABEL = [
-  [/^ESQ-GS9_/, { x: 0.5, y: 0.72, w: 0.2, h: 0.075, bg: '#d6a43a', fg: '#3b2a12' }],   // жёлтая табличка под пультом
+  [/^ESQ-GS9_/, { x: 0.5, y: 0.72, w: 0.2, h: 0.075, bg: '#d6a43a', fg: '#3b2a12', flat: true }],   // жёлтая табличка под пультом
   [/^ESQ-770-4T-400/, { x: 0.2, y: 0.77, w: 0.17, h: 0.06 }],
   [/^ESQ-770-4T-630/, [{ x: 0.27, y: 0.52, w: 0.12, h: 0.045 }, { x: 0.73, y: 0.52, w: 0.12, h: 0.045 }]],
   [/^ESQ-230_4T_18/, { x: 0.5, y: 0.85, w: 0.36, ar: 0.55, bg: '#f1f1ef', fg: '#2a2b2d' }],   // фото: внизу по центру
@@ -851,13 +934,26 @@ function logos(name, meshes, M) {
   const lo = [0, 1, 2].map(k => Math.min(...bx.map(b => b.mn[k]))), hi = [0, 1, 2].map(k => Math.max(...bx.map(b => b.mx[k]))), S = hi.map((v, k) => v - lo[k]);
   const big = bx.filter(b => [0, 1].every(k => b.mx[k] - b.mn[k] >= 0.5 * S[k]));
   const blo = [0, 1].map(k => Math.min(...big.map(b => b.mn[k]))), bhi = [0, 1].map(k => Math.max(...big.map(b => b.mx[k])));
-  let cx, cy, w;
+  let cx, cy, w, pan = null;
+  if (rule.on) { const c = lin(rule.on); let best = 0; meshes.forEach((m, i) => { const b = bx[i], a = (b.mx[0] - b.mn[0]) * (b.mx[1] - b.mn[1]); if (m.color && m.color.every((q, k) => Math.abs(q - c[k]) < 1e-3) && a > best) { best = a; pan = b; } }); }
   const pi = rule.plate ? meshes.findIndex(m => rule.plate.test(m.name || '')) : -1;
   if (old) { cx = (old.mn[0] + old.mx[0]) / 2; cy = (old.mn[1] + old.mx[1]) / 2; w = rule.keepW ? rule.w * (bhi[0] - blo[0]) : (old.mx[0] - old.mn[0]) * 1.05; }
   else if (pi >= 0) { const b = bx[pi]; cx = (b.mn[0] + b.mx[0]) / 2; cy = (b.mn[1] + b.mx[1]) / 2; w = (b.mx[0] - b.mn[0]) * 0.95; }
   else if (rule.old && rule.x == null) return;
+  else if (pan) { w = rule.pw * (pan.mx[0] - pan.mn[0]); cx = (pan.mn[0] + pan.mx[0]) / 2; cy = pan.mx[1] - rule.py * (pan.mx[1] - pan.mn[1]); }   // по лицевой панели
   else { w = rule.w * (bhi[0] - blo[0]); cx = blo[0] + rule.x * (bhi[0] - blo[0]); cy = bhi[1] - rule.y * (bhi[1] - blo[1]); }
   const h = w * logoRings().h / logoRings().w;
+  if (!old && !rule.badge) {                                     // крутой изгиб под логотипом (верх панели GS9) растягивает его — ниже, на ровное место
+    const zt = hi[2] + 1, surf = surfaceFn(R, meshes, cx - w / 2 - 1, cx + w / 2 + 1, cy - 4 * h, cy + 4 * h, zt);
+    const pc = rule.on ? lin(rule.on) : null, isPan = m => m && m.color && pc && m.color.every((q, i) => Math.abs(q - pc[i]) < 1e-3);
+    const kp = meshes.map((m, i) => /^Пульт/.test(m.part || '') || (m.color && m.color.every((q, i2) => Math.abs(q - lin('#c3aa82')[i2]) < 1e-3)) ? bx[i].mx[1] : -1e9).reduce((a, v) => Math.max(a, v), -1e9);
+    const score = y => { let n = 0; for (let i = 0; i <= 16; i++) for (let j = 0; j <= 10; j++) { const q = surf(cx - w / 2 + i * w / 16, y - h / 2 - 1 + j * (h + 2) / 10); if (q && (q.t.n[2] < 0.94 || (pc && !isPan(q.t.m)))) n++; } return n; };
+    let k = 0, best = [score(cy), 0];
+    if (best[0]) for (let j = -12; j <= 12; j++) { const y = cy + j * h * 0.25; if (y - h / 2 < kp + 2 && j < 0) continue; if (pan && y + h / 2 > pan.mx[1] - 2) continue;
+      const sc = score(y); if (sc < best[0] || (sc === best[0] && Math.abs(j) < Math.abs(best[1]))) best = [sc, j]; }
+    k = best[1]; cy += k * h * 0.25;
+    if (k && process.env.VERBOSE) console.log('  логотип сдвинут с изгиба на', (k * h * 0.25).toFixed(1), 'мм, неровных точек', best[0], name);
+  }
   const over = bx.filter(b => b.mn[0] < cx + w / 2 && b.mx[0] > cx - w / 2 && b.mn[1] < cy + h / 2 && b.mx[1] > cy - h / 2);
   let z = (old ? old.mx[2] : Math.max(...over.map(b => b.mx[2]))) + 0.3;
   const add = [];
@@ -870,6 +966,15 @@ function logos(name, meshes, M) {
     let lw = lr.w * (bhi[0] - blo[0]), lh = lr.ar ? lw * lr.ar : lr.h * (bhi[1] - blo[1]), lx = blo[0] + lr.x * (bhi[0] - blo[0]), ly = bhi[1] - lr.y * (bhi[1] - blo[1]);
     const kp = bx.filter((b, i) => /^Пульт/.test(meshes[i].part || '')).map(b => b.mn[1]);
     if (lr.below && kp.length) { const kb = Math.min(...kp), gap = kb - blo[1], nh = Math.min(lh, 0.62 * gap); lw *= nh / lh; lh = nh; ly = blo[1] + gap * 0.47; }
+    if (lr.flat && kp.length && pan) {                         // под пультом — на ровное место панели, не на ступеньку или проём
+      const kb = Math.min(...kp), pc = lin(rule.on), surf = surfaceFn(R, meshes, lx - lw / 2 - 1, lx + lw / 2 + 1, pan.mn[1], kb, hi[2] + 1);
+      const sc = y => { let n = 0; for (let i = 0; i <= 12; i++) for (let j = 0; j <= 8; j++) { const q = surf(lx - lw / 2 + i * lw / 12, y - lh / 2 - 1 + j * (lh + 2) / 8);
+        if (!q || q.t.n[2] < 0.94 || !(q.t.m.color && q.t.m.color.every((c, k) => Math.abs(c - pc[k]) < 1e-3))) n++; } return n; };
+      let best = [1e9, ly];
+      for (let y = kb - lh / 2 - 3; y > pan.mn[1] + lh / 2 + 2; y -= 1.5) { const v = sc(y); if (v < best[0] || (v === best[0] && Math.abs(y - ly) < Math.abs(best[1] - ly))) best = [v, y]; }
+      if (best[0] > 6) { if (process.env.VERBOSE) console.log('  табличка под пультом не ставится: нет ровного места', name); continue; }
+      if (best[0] < 1e9) { if (process.env.VERBOSE) console.log('  табличка под пультом: сдвиг', (best[1] - ly).toFixed(1), 'мм, неровных точек', best[0], name); ly = best[1]; }
+    }
     const ov = bx.filter(b => b.mn[0] < lx + lw / 2 && b.mx[0] > lx - lw / 2 && b.mn[1] < ly + lh / 2 && b.mx[1] > ly - lh / 2);
     const lz = Math.max(...ov.map(b => b.mx[2])) + 0.3, lab = []; warnLabel(R, lx, ly, lw, lh, lz, lab, lr.bg, lr.fg); drape(R, meshes, lab, lz); add.push(...lab);
   }
@@ -934,6 +1039,13 @@ function fit(name, meshes, M, dims, all) {
   else if (dims) { console.log('  габариты 3D-модели', body.map(Math.round).join('×'), '≠ документации', dims.join('×'), name); dims = null; }
   const diag = Math.hypot(...S);
   meshes.forEach((m, i) => { const b = bx[i]; if (!m.part && Math.hypot(...b.mx.map((v, k) => v - b.mn[k])) > 0.12 * diag) m.part = 'Деталь ' + (i + 1); });
+  // мелкие детали на лицевой стороне снимаемой детали (кнопки, плёнка, дисплей пульта) снимаются вместе с ней
+  const parts = meshes.map((m, i) => m.part && !m.drape ? i : -1).filter(i => i >= 0);
+  meshes.forEach((m, i) => { if (m.part || m.drape) return; const b = bx[i]; let best = -1, ba = 1e18;
+    for (const j of parts) { const P = bx[j]; if (b.mn[0] < P.mn[0] - 1 || b.mx[0] > P.mx[0] + 1 || b.mn[1] < P.mn[1] - 1 || b.mx[1] > P.mx[1] + 1) continue;
+      if (b.mx[2] < P.mx[2] - 2 || b.mn[2] < P.mn[2] + 0.5 * (P.mx[2] - P.mn[2])) continue;
+      const a = (P.mx[0] - P.mn[0]) * (P.mx[1] - P.mn[1]); if (a < ba) { ba = a; best = j; } }
+    if (best >= 0) { m.drape = true; m.on = meshes[best]; } });
   let dn = 0; meshes.forEach(m => { if (m.drape) m.part = m.on && m.on.part ? m.on.part + ' н' + (++dn) : undefined; });   // наклейка снимается вместе с деталью под ней
   const M2 = M.slice(); for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) M2[c * 4 + r] *= sc[r];
   const cen = [0, 1, 2].map(k => (blo[k] + bhi[k]) / 2 * sc[k] / 1000);
@@ -1042,7 +1154,7 @@ function orient(ext, dims, name) {
     const t0 = Date.now();
     if (job.src.startsWith('gen:')) {                              // по габаритному рисунку (genHousing)
       const g = genHousing(job.src.slice(4), job.dimv), M = [0.001, 0, 0, 0, 0, 0.001, 0, 0, 0, 0, 0.001, 0, 0, 0, 0, 1];
-      paint(name, g.meshes, M); interior(name, g.meshes, M); logos(name, g.meshes, M); const info = fit(name, g.meshes, M, job.dims, job.all);
+      paint(name, g.meshes, M); interior(name, g.meshes, M); logos(name, g.meshes, M); zfight(name, g.meshes, M); const info = fit(name, g.meshes, M, job.dims, job.all);
       info.meta.holes = [];                                         // диаметры отверстий по рисунку точно не известны — в окне 3D не показываются
       const raw = path.join(os.tmpdir(), name + '.raw.glb'), tri = g.meshes.reduce((a, m) => a + m.index.array.length / 3, 0);
       fs.writeFileSync(raw, glb(g.meshes, info.M)); fs.writeFileSync(out.replace(/\.glb$/, '.json'), JSON.stringify(info.meta));
@@ -1060,7 +1172,7 @@ function orient(ext, dims, name) {
     }
     if (tmp) fs.rmSync(tmp, { recursive: true });
     if (!r.success) { console.log('НЕ ПРОЧИТАН', name); continue; }
-    r.meshes = r.meshes.filter(m => !PACKING.test(m.name || ''));
+    r.meshes = r.meshes.filter(m => !PACKING.test(m.name || '') && (!process.env.ONLY || new RegExp(process.env.ONLY).test(m.name || '')));   // ONLY — отладка: только эти детали
     const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; let tri = 0;
     for (const m of r.meshes) { const p = m.attributes.position.array; tri += m.index.array.length / 3;
       for (let i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], p[i + k]); mx[k] = Math.max(mx[k], p[i + k]); } }
@@ -1075,7 +1187,7 @@ function orient(ext, dims, name) {
       fs.writeFileSync(path.join(process.env.DUMP, name + '.json'), JSON.stringify({ ext, min: mn, max: mx, parts }, null, 1));
       console.log(name, r.meshes.length, 'деталей'); continue;
     }
-    const raw = path.join(os.tmpdir(), name + '.raw.glb'); let M = orient(ext, job.dims, name); keypad(name, r.meshes, M); keypad230(name, r.meshes, M); keypadGS7(name, r.meshes, M); keypadGS9(name, r.meshes, M); keypad790(name, r.meshes, M); keypad190(name, r.meshes, M); miniKeypad(name, r.meshes, M); paint(name, r.meshes, M); gs7Bars(name, r.meshes, M); interior(name, r.meshes, M); logos(name, r.meshes, M); const info = fit(name, r.meshes, M, job.dims, job.all); M = info.M;
+    const raw = path.join(os.tmpdir(), name + '.raw.glb'); let M = orient(ext, job.dims, name); keypad(name, r.meshes, M); keypad230(name, r.meshes, M); keypadGS7(name, r.meshes, M); keypadGS9(name, r.meshes, M); keypad790(name, r.meshes, M); keypad190(name, r.meshes, M); miniKeypad(name, r.meshes, M); paint(name, r.meshes, M); flattenText(name, r.meshes, M); gs7Bars(name, r.meshes, M); interior(name, r.meshes, M); logos(name, r.meshes, M); zfight(name, r.meshes, M); const info = fit(name, r.meshes, M, job.dims, job.all); M = info.M;
     info.meta.holes = holesMeta(r.meshes, M);
     fs.writeFileSync(raw, glb(r.meshes, M)); fs.writeFileSync(out.replace(/\.glb$/, '.json'), JSON.stringify(info.meta));
     execFileSync('node', [gltfpack, '-i', raw, '-o', out, '-cc', '-vp', '16', '-kn', '-km', '-si', '0.25', '-slb', '-se', process.env.SE || '0.004'], { stdio: 'ignore' });

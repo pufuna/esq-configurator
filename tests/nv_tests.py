@@ -261,10 +261,10 @@ async def run(page, base, check, tkp, word, last_pdf):
                     await page.mouse.move(p['x'], p['y']); await page.wait_for_timeout(60)
                     t = await page.evaluate(tip)
                     if t: seen.add(t.split(' мм')[0])
-                await page.mouse.move(bb['x'] + 5, bb['y'] + 5); await page.wait_for_timeout(60)
+                await page.mouse.move(bb['x'] + 5, bb['y'] + 5); await page.wait_for_timeout(300)
                 fill = await page.evaluate("getComputedStyle(document.getElementById('v3dHoles')).backgroundColor")
-                check(n >= 5 and not pts0 and 'Ø 6,5' in seen and fill == 'rgb(255, 255, 255)' and not await page.evaluate(tip),
-                      f'НВ ПЧ: окно 3D — отверстия: диаметр при наведении в режиме «Отверстия» ({n} шт., видно: {", ".join(sorted(seen))}; кнопка {fill})')
+                check(n >= 5 and not pts0 and 'Ø 6,5' in seen and fill == 'rgb(213, 236, 238)' and not await page.evaluate(tip),
+                      f'НВ ПЧ: окно 3D — отверстия: диаметр при наведении в режиме «Отверстия» ({n} шт., видно: {", ".join(sorted(seen))}; нажатая кнопка выделена: {fill})')
                 await page.click('#v3dHoles')
             await page.keyboard.press('Escape')
             check(await page.evaluate("document.querySelector('.v3d-back').hidden"), 'НВ ПЧ: окно 3D закрывается по Esc')
