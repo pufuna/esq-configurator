@@ -289,6 +289,8 @@ function interior(name, meshes, M) {
   const R = Rof(M), bx = meshes.map(m => sceneBox(m, R)), sz = b => b.mx.map((v, k) => v - b.mn[k]);
   for (let i = meshes.length - 1; i >= 0; i--) { const d = sz(bx[i]); if (Math.min(...d) > 0.05 || meshes[i].keep) continue;   // плоские листы-двойники
     if (meshes.some((m, j) => j !== i && !m.keep && bx[j].mn.every((v, k) => Math.abs(v - bx[i].mn[k]) < 0.5) && bx[j].mx.every((v, k) => Math.abs(v - bx[i].mx[k]) < 0.5) && (j < i || Math.min(...sz(bx[j])) > 0.05))) { meshes.splice(i, 1); bx.splice(i, 1); } }
+  for (let i = meshes.length - 1; i >= 0; i--) { if (meshes[i].keep) continue;                       // точные двойники деталей в STEP (одна снаружи, другая «внутри» — красится сталью и просвечивает)
+    if (meshes.some((m, j) => j < i && !m.keep && m.index.array.length === meshes[i].index.array.length && bx[j].mn.every((v, k) => Math.abs(v - bx[i].mn[k]) < 0.05) && bx[j].mx.every((v, k) => Math.abs(v - bx[i].mx[k]) < 0.05))) { meshes.splice(i, 1); bx.splice(i, 1); } }
   const lo = [0, 1, 2].map(k => Math.min(...bx.map(b => b.mn[k]))), hi = [0, 1, 2].map(k => Math.max(...bx.map(b => b.mx[k]))), S = Math.max(...hi.map((v, k) => v - lo[k]));
   const out = outerSet(meshes, R), stat = {};
   meshes.forEach((m, i) => {
