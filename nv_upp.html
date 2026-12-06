@@ -61,7 +61,7 @@
             <option value="gen" selected>Компрессор, конвейер, мешалка</option>
             <option value="heavy">Тяжёлый пуск: дробилка, мельница, большая инерция</option>
           </select></div>
-          <label class="mp-check"><input type="checkbox" id="mpDelta"> У двигателя 6 выводов обмоток (можно «внутри треугольника»)</label>
+          <label class="mp-check" id="mpDeltaRow"><input type="checkbox" id="mpDelta"> У двигателя 6 выводов обмоток (можно «внутри треугольника»)</label>
           <button type="button" class="btn btn-line" onclick="pickByMotor()">Подобрать</button>
         </div>
         <div class="note" id="mpNote">Конфигуратор выберет серию и модель с током не меньше тока двигателя. Если серия, выбранная выше, подходит, она сохраняется.</div>
@@ -82,20 +82,21 @@
         <div class="note" id="wiringNote"></div>
       </div>
       <div class="param">
-        <label for="power">4. Мощность УПП, кВт</label>
+        <label for="power">3. Мощность УПП, кВт</label>
         <select id="power"></select>
       </div>
       <div class="param">
-        <label for="current">5. Номинальный ток УПП, А</label>
+        <label for="current">4. Номинальный ток УПП, А</label>
         <input type="text" id="current" readonly>
         <div class="note" id="sizeNote"></div>
       </div>
       <div class="param" id="ctlRow">
-        <label for="ctl">6. Питание цепей управления</label>
+        <label for="ctl">5. Питание цепей управления</label>
         <select id="ctl">
           <option value="int">От силовой сети (штатно)</option>
-          <option value="ext">Внешнее питание цепей управления (опция)</option>
+          <option value="ext">Внешнее — исполнение на заказ</option>
         </select>
+        <div class="note">Модель с внешним питанием цепей управления изготавливается на заказ — срок и стоимость уточняйте у ООО «Элком».</div>
       </div>
     </section>
 
@@ -266,7 +267,7 @@
         ['Мощность двигателя', fmt(m.kw[0]) + ' кВт' + (delta() ? ' (линейное подключение); до ' + fmt(motorKw(m)) + ' кВт — внутри треугольника' : '')],
         ['Номинальный ток УПП', fmt(m.a[0]) + ' А' + (delta() ? ' (ток двигателя до ' + motorA(m) + ' А внутри треугольника)' : '')],
         ['Схема подключения в данном предложении', delta() ? 'Внутри треугольника обмоток двигателя' : 'Линейная'],
-        ...(val('ctl') === 'ext' ? [['Питание цепей управления', 'Внешнее (опция)']] : []),
+        ...(val('ctl') === 'ext' ? [['Питание цепей управления', 'Внешнее (исполнение на заказ)']] : []),
         ['Габариты (Ш×В×Г)', m.dims ? dimsText(m) + ' мм' : 'по запросу']
       ].concat(s.spec(m));
     }
@@ -338,7 +339,7 @@
       const m = model(), s = ser(), qty = Math.max(1, parseInt(val('tkpQty'), 10) || 1);
       const zip = val('tkpZip').replace(/\s+/g, ' ').trim().replace(/[.;,]+$/, '');
       const name = 'Устройство плавного пуска ' + m.name + ', ' + NET[m.u].replace('фазы', 'ф') + ', ' + fmt(m.kw[0]) + ' кВт, ' + fmt(m.a[0]) + ' А' +
-        (delta() ? ', подключение внутри треугольника' : '') + (val('ctl') === 'ext' ? ', внешнее питание цепей управления' : '') + (m.art ? '. Арт. ' + m.art : '') + (zip ? '. В комплекте ЗИП: ' + zip + '.' : '');
+        (delta() ? ', подключение внутри треугольника' : '') + (val('ctl') === 'ext' ? ', исполнение с внешним питанием цепей управления (на заказ)' : '') + (m.art ? '. Арт. ' + m.art : '') + (zip ? '. В комплекте ЗИП: ' + zip + '.' : '');
       const d = decodeSeg();
       return {
         kind: 'upp', mark: m.name, art: m.art, series: val('series'), title: s.title, product: 'Устройство плавного пуска',
@@ -350,6 +351,8 @@
     };
 
     document.addEventListener('DOMContentLoaded', () => {
+      // «внутри треугольника» — только если какая-то серия его предлагает (у ESQ-GS9 поле убрано)
+      if (!Object.values(UPP).some(x => x.delta)) { $('mpDeltaRow').hidden = true; $('mpDelta').checked = false; }
       $('seriesTabs').innerHTML = ['gs9mini', 'gs9', 'gs7'].map(k => `<button type="button" data-s="${k}">${esc(UPP[k].title)}<small>${esc(UPP[k].range.replace(/ \(.*$/, ''))}</small></button>`).join('');
       $('seriesTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('series').value = b.dataset.s; $('series').dispatchEvent(new Event('change', { bubbles: true })); });
       $('series').value = 'gs9';

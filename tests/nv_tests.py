@@ -67,16 +67,16 @@ async def run(page, base, check, tkp, word, last_pdf):
     print('НВ УПП: подбор по двигателю')
     await page.goto(base + 'nv_upp.html'); await page.wait_for_timeout(500)
     await page.evaluate("document.getElementById('motorPick').open = true")
-    async def ump(kw, a, u, load, dl=False):
+    async def ump(kw, a, u, load):
         await page.fill('#mpKw', kw); await page.fill('#mpA', a); await page.select_option('#mpU', u); await page.select_option('#mpLoad', load)
-        await page.set_checked('#mpDelta', dl); await page.click('#motorPick .btn')
+        await page.click('#motorPick .btn')
         return [await page.input_value(i) for i in ('#series', '#wiring', '#power')], await page.text_content('#mpNote')
     r, t = await ump('55', '105', '4T', 'pump')
-    check(r == ['gs9', 'line', 'ESQ-GS9-055'] and 'гидроудар' in t and 'GS9-037' in t, f'УПП: насос 55 кВт → {r[2]}, подсказки о плавном останове и «треугольнике»')
+    check(r == ['gs9', 'line', 'ESQ-GS9-055'] and 'гидроудар' in t and 'треугольник' not in t, f'УПП: насос 55 кВт → {r[2]}, подсказка о плавном останове, без «треугольника»')
     r, t = await ump('90', '170', '4T', 'heavy')
     check(r[2] == 'ESQ-GS9-110' and 'ступень выше' in t and '30 в час' in t, f'УПП: тяжёлый пуск 90 кВт → {r[2]}')
-    r, t = await ump('160', '300', '4T', 'gen', True)
-    check(r == ['gs9', 'delta', 'ESQ-GS9-110'] and '√3' in t, f'УПП: 160 кВт, 6 выводов → {r[2]} внутри треугольника')
+    hid = await page.evaluate("[getComputedStyle(document.getElementById('wiringRow')).display, document.getElementById('mpDeltaRow').hidden, document.querySelector('#ctlRow .note').textContent]")
+    check(hid[0] == 'none' and hid[1] and 'на заказ' in hid[2], f'УПП GS9: поля «Схема подключения» нет, внешнее питание цепей управления — исполнение на заказ: {hid}')
     r, t = await ump('400', '', '7T', 'gen')
     check(r[0] == 'gs7' and '7T' in r[2] and 'внешний' in t, f'УПП: 690 В 400 кВт → {r[2]}, внешний байпас')
 
@@ -163,6 +163,18 @@ async def run(page, base, check, tkp, word, last_pdf):
         await page.evaluate(sel + '(' + json.dumps(a) + ')'); await page.wait_for_timeout(100)
         src = await page.get_attribute('#heroPhoto', 'src')
         check(src.endswith('/' + ph + '.webp'), f'фото в шапке для {a[-1][1]}: {ph} ({src})')
+    # ---------- НВ: «Сбросить» оставляет выбранную серию ----------
+    print('НВ: сброс конфигурации')
+    await page.evaluate(sel + "([['series', '230'], ['net', '4T']])"); await page.wait_for_timeout(200)
+    last = await page.evaluate("[...document.getElementById('power').options].pop().value")
+    await page.select_option('#power', last); await page.wait_for_timeout(300)
+    await page.evaluate("window.confirm = () => true")
+    async with page.expect_navigation(): await page.click('.fs-reset')
+    await page.wait_for_timeout(600)
+    r = [await page.input_value(i) for i in ('#series', '#power')]
+    check(r[0] == '230' and r[1] != last, f'НВ ПЧ: «Сбросить» — серия 230 осталась, остальное по умолчанию: {r}')
+    await page.evaluate("localStorage.clear()")
+
     # ---------- НВ ПЧ: подбор по двигателю ----------
     print('НВ ПЧ: подбор по двигателю')
     await page.goto(base + 'nv_pch.html'); await page.wait_for_timeout(500)
@@ -236,8 +248,24 @@ async def run(page, base, check, tkp, word, last_pdf):
                 await page.click('#v3dUndo'); back = await page.evaluate("document.getElementById('v3dUndo').disabled")
                 check(took and back, 'НВ ПЧ: окно 3D — деталь снимается щелчком и возвращается')
                 await page.click('#v3dDims'); await page.wait_for_timeout(200)
-                dims = await page.evaluate("[...document.querySelectorAll('.v3d-dim')].filter(e=>e.style.display!=='none').map(e=>e.textContent)")
+                dims = await page.evaluate("[...document.querySelectorAll('.v3d-dim:not(.v3d-hole)')].filter(e=>e.style.display!=='none').map(e=>e.textContent)")
                 check(len(dims) == 3 and 'Ш 176 мм' in dims and 'В 295 мм' in dims, 'НВ ПЧ: окно 3D — габариты по документации: ' + ', '.join(dims))
+                # круглые отверстия (tools/nv/holes3d.js): диаметр — только в режиме «Отверстия» при наведении на отверстие
+                await page.click('#v3dDims')
+                tip = "(()=>{const t=document.querySelector('.v3d-hole');return t&&!t.hidden?t.textContent:''})()"
+                pts0 = await page.evaluate("document.querySelector('.v3d-back').holePts()")
+                await page.click('#v3dHoles'); await page.wait_for_timeout(300)
+                n = int(await page.evaluate("document.querySelector('.v3d-back').dataset.holes") or 0)
+                seen = set()
+                for p in await page.evaluate("document.querySelector('.v3d-back').holePts()"):
+                    await page.mouse.move(p['x'], p['y']); await page.wait_for_timeout(60)
+                    t = await page.evaluate(tip)
+                    if t: seen.add(t.split(' мм')[0])
+                await page.mouse.move(bb['x'] + 5, bb['y'] + 5); await page.wait_for_timeout(60)
+                fill = await page.evaluate("getComputedStyle(document.getElementById('v3dHoles')).backgroundColor")
+                check(n >= 5 and not pts0 and 'Ø 6,5' in seen and fill == 'rgb(255, 255, 255)' and not await page.evaluate(tip),
+                      f'НВ ПЧ: окно 3D — отверстия: диаметр при наведении в режиме «Отверстия» ({n} шт., видно: {", ".join(sorted(seen))}; кнопка {fill})')
+                await page.click('#v3dHoles')
             await page.keyboard.press('Escape')
             check(await page.evaluate("document.querySelector('.v3d-back').hidden"), 'НВ ПЧ: окно 3D закрывается по Esc')
             # у каждого корпуса есть файл предпросмотра (GLB), у ZIP-моделей — сам ZIP на сайте

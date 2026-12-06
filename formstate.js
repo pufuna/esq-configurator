@@ -4,13 +4,14 @@
      и восстанавливается при следующем открытии страницы.
    • «Скопировать ссылку» — адрес страницы с параметрами конфигурации (?cfg=1&voltage=…).
      В ссылку не попадают составитель, цена, количество и доп. строки ТКП — только сама конфигурация.
-   • «Сбросить» — забыть сохранённое и открыть страницу с настройками по умолчанию.
+   • «Сбросить» — забыть сохранённое и открыть страницу с настройками по умолчанию; выбранная серия (модель) остаётся.
 
    Значения восстанавливаются в порядке полей на странице с событием change —
    так срабатывают те же пересчёты, что и при ручном выборе (модель → напряжение → мощность → …). */
 (function () {
   'use strict';
   const PRIVATE = ['tkpAuthor', 'tkpPrice', 'tkpQty'];             // не передаются по ссылке
+  const KEEP = ['series', 'model'];                                // «Сбросить» оставляет выбранную серию / модель
 
   window.FormState = function (key) {
     const scope = document.querySelector('.form-col');
@@ -115,8 +116,10 @@
     });
     row.querySelector('.fs-reset').addEventListener('click', e => {
       e.preventDefault();
-      if (!confirm('Сбросить конфигурацию и данные для ТКП к значениям по умолчанию?')) return;
-      store.del();
+      if (!confirm('Сбросить конфигурацию и данные для ТКП к значениям по умолчанию? Выбранная серия останется.')) return;
+      const keep = {};                                                // выбранная серия (модель) остаётся — сбрасывается остальное
+      KEEP.forEach(id => { const el = document.getElementById(id); if (el && scope.contains(el)) keep[id] = el.value; });
+      store.del(); if (Object.keys(keep).length) store.set({ v: keep });
       clearTimeout(t); restoring = true;                              // не пересохранять при уходе со страницы
       location.href = location.pathname;
     });

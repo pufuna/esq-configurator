@@ -24,7 +24,7 @@ python3 tools/nv/sync_config.py ../esq-config --check  # сверка: код 1,
 |---|---|---|
 | `assets` | вырезки из каталога и руководств (`assets/docs_nv`), затем сжатие PDF | `assets/nv/cat.pdf`, `fig/`, `sch/`, `dim.pdf`, `dim/`, `pwr.pdf` |
 | `3d` | STEP корпусов с облака ESQ → по ZIP на корпус | `assets/nv/3d/*.zip` |
-| `view` | STEP → лёгкий GLB для окна 3D (окраска, пульты, логотипы) | `assets/nv/3d/view/` |
+| `view` | STEP → лёгкий GLB для окна 3D (окраска корпуса и внутренностей, пульты, клеммник GS7, логотипы и таблички по поверхности детали — снимаются вместе с ней) и JSON: габариты, круглые отверстия с диаметрами (`holes3d.js`) | `assets/nv/3d/view/` |
 | `photos` | фото 1600–2000 px с elcomspb.ru и облака ESQ, фон убран, новый логотип в перспективе корпуса | `assets/nv/photo/` |
 | `three` | библиотека окна 3D (только при смене версии three.js) | `assets/vendor/three3d.min.js` |
 | `test` | автотесты НВ | `tests/nv_tests.py` |

@@ -217,10 +217,11 @@
         <div class="v3d-stage" id="v3dStage"><div class="v3d-msg" id="v3dMsg">Загрузка модели…</div>
           <div class="v3d-tools" id="v3dTools" hidden>
             <button type="button" class="v3d-tool" id="v3dDims" aria-pressed="false">Габариты</button>
+            <button type="button" class="v3d-tool" id="v3dHoles" aria-pressed="false" hidden>Отверстия</button>
             <button type="button" class="v3d-tool" id="v3dUndo" disabled>Вернуть деталь</button>
             <button type="button" class="v3d-tool" id="v3dAll" disabled>Вернуть все</button>
           </div><div class="v3d-toast" id="v3dToast" hidden></div></div>
-        <div class="v3d-foot"><span class="v3d-hint">Вращение — мышью или пальцем, масштаб — колесом, сдвиг — правой кнопкой. Нажмите на крышку или другую деталь — она снимется, внутренности станут видны.</span>
+        <div class="v3d-foot"><span class="v3d-hint">Вращение — мышью или пальцем, масштаб — колесом, сдвиг — правой кнопкой. Нажмите на крышку или другую деталь — она снимется, внутренности станут видны. «Отверстия» — наведите на отверстие, будут диаметр и глубина.</span>
           <div class="v3d-btns"><button type="button" class="btn btn-line" id="v3dReset">Исходный вид</button><a class="btn btn-primary" id="v3dDl">Скачать STEP</a></div></div>
       </div>`;
       document.body.appendChild(box);
@@ -228,6 +229,7 @@
       box.querySelector('.v3d-x').addEventListener('click', close);
       box.querySelector('#v3dReset').addEventListener('click', () => ctx && ctx.reset());
       box.querySelector('#v3dDims').addEventListener('click', () => ctx && ctx.dims && ctx.dims());
+      box.querySelector('#v3dHoles').addEventListener('click', () => ctx && ctx.holes && ctx.holes());
       box.querySelector('#v3dUndo').addEventListener('click', () => ctx && ctx.undo && ctx.undo());
       box.querySelector('#v3dAll').addEventListener('click', () => ctx && ctx.all && ctx.all());
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) close(); });
@@ -243,8 +245,8 @@
       dl.href = d.url; dl.textContent = 'Скачать STEP' + (d.zip ? ' (ZIP, ' : ' (') + d.mb + ' МБ)';
       if (d.zip) { dl.setAttribute('download', ''); dl.removeAttribute('target'); } else { dl.removeAttribute('download'); dl.target = '_blank'; dl.rel = 'noopener'; }
       stage.querySelectorAll('canvas, .v3d-dim').forEach(c => c.remove()); msg.textContent = 'Загрузка модели…'; msg.hidden = false;
-      const tools = box.querySelector('#v3dTools'), bDims = box.querySelector('#v3dDims'), bUndo = box.querySelector('#v3dUndo'), bAll = box.querySelector('#v3dAll'), toast = box.querySelector('#v3dToast');
-      tools.hidden = true; toast.hidden = true; bDims.setAttribute('aria-pressed', 'false'); bUndo.disabled = bAll.disabled = true;
+      const tools = box.querySelector('#v3dTools'), bDims = box.querySelector('#v3dDims'), bHoles = box.querySelector('#v3dHoles'), bUndo = box.querySelector('#v3dUndo'), bAll = box.querySelector('#v3dAll'), toast = box.querySelector('#v3dToast');
+      tools.hidden = true; toast.hidden = true; bDims.setAttribute('aria-pressed', 'false'); bHoles.setAttribute('aria-pressed', 'false'); bHoles.textContent = 'Отверстия'; bHoles.hidden = true; bUndo.disabled = bAll.disabled = true;
       box.hidden = false; document.documentElement.classList.add('v3d-lock'); box.querySelector('.v3d-x').focus();
       const my = {}; if (ctx) ctx.stop(); ctx = my;
       try {
@@ -282,23 +284,27 @@
         /* снятие деталей: крупные детали в GLB — именованные узлы (tools/nv/build_3d_view.js); «Пульт…» — части одного пульта
            (GLTFLoader убирает из имён «:» и пробелы: «Пульт:3» → «Пульт3») */
         const groups = new Map(), meshes = [], removed = [];
-        o.traverse(n => { if (/^(Деталь|Пульт)/.test(n.name)) { const k = /^Пульт/.test(n.name) ? 'Пульт' : n.name; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(n); } if (n.isMesh) meshes.push(n); });
+        const gk = nm => /^Пульт/.test(nm) ? 'Пульт' : nm.replace(/_н\d+$/, '');     // «Деталь_7_н2» — наклейка на детали 7, снимается с ней
+        o.traverse(n => { if (/^(Деталь|Пульт)/.test(n.name)) { const k = gk(n.name); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(n); } if (n.isMesh) meshes.push(n); });
         const vis = m => { for (let n = m; n; n = n.parent) if (!n.visible) return false; return true; };
-        const keyOf = m => { for (let n = m; n && n !== o; n = n.parent) if (n.name && groups.has(/^Пульт/.test(n.name) ? 'Пульт' : n.name)) return /^Пульт/.test(n.name) ? 'Пульт' : n.name; return null; };
+        const keyOf = m => { for (let n = m; n && n !== o; n = n.parent) if (n.name && groups.has(gk(n.name))) return gk(n.name); return null; };
         const ray = new T.Raycaster(), pt = new T.Vector2();
         const pick = e => { const r = ren.domElement.getBoundingClientRect(); pt.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
           ray.setFromCamera(pt, cam); const h = ray.intersectObjects(meshes.filter(vis), false)[0]; return h ? h.object : null; };
         const say = t => { toast.textContent = t; toast.hidden = false; clearTimeout(my.tt); my.tt = setTimeout(() => { toast.hidden = true; }, 2200); };
-        const sync = () => { bUndo.disabled = bAll.disabled = !removed.length; box.dataset.removed = removed.join('|'); };
+        const holeSync = { f: () => {} };
+        const sync = () => { bUndo.disabled = bAll.disabled = !removed.length; box.dataset.removed = removed.join('|'); holeSync.f(); };
         let lit = null;
         const light = k => { if (k === lit) return; const set = (key, v) => key && groups.get(key).forEach(n => n.traverse(m => { if (m.isMesh) m.material.emissive.setHex(v); }));
           set(lit, 0x000000); set(k, 0x1f6b70); lit = k; ren.domElement.style.cursor = k ? 'pointer' : ''; };
         let down = null;
         ren.domElement.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY, e.button]; });
-        ren.domElement.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') return; const m = pick(e); light(m && keyOf(m)); });
+        ren.domElement.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') return;
+          if (holeSync.hover && holeSync.hover(e)) { light(null); ren.domElement.style.cursor = 'pointer'; return; } const m = pick(e); light(m && keyOf(m)); });
         ren.domElement.addEventListener('pointerleave', () => light(null));
         ren.domElement.addEventListener('pointerup', e => {
           if (!down || down[2] !== 0 || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
+          if (holeSync.click && holeSync.click(e)) return;
           const m = pick(e); if (!m) return; const k = keyOf(m);
           if (!k) { say('Эта мелкая деталь не снимается'); return; }
           light(null); groups.get(k).forEach(n => { n.visible = false; }); removed.push(k); sync();
@@ -329,6 +335,46 @@
           lab.forEach(x => { x[0].style.display = 'none'; });
           bDims.hidden = false;
         } else bDims.hidden = true;
+        /* круглые отверстия (кабельные вводы, крепёж — tools/nv/holes3d.js): ровная кромка поверх сетки GLB, где окружность —
+           многоугольник; кнопка «Отверстия» — при наведении на отверстие его диаметр и глубина */
+        if (meta && meta.holes && meta.holes.length) {
+          const fmt = v => String(v).replace('.', ',');
+          const san = n => n.replace(/\s/g, '_').replace(/[\[\]\.:\/]/g, '');          // имя узла так, как его оставляет GLTFLoader
+          const rimMat = new T.MeshBasicMaterial({ color: 0x23292c, side: 2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+          const pickMat = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: 2 });   // невидимый диск — наводить можно на всё отверстие
+          const hotMat = new T.MeshBasicMaterial({ color: 0xe8711a, side: 2, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+          const lift = r * 0.0006, holes = meta.holes.map((h, i) => {
+            const R = h.d / 2000, n = new T.Vector3(...h.n), c = new T.Vector3(...h.c), grp = new T.Group(), rims = [], picks = [];
+            const rim = (at, dir) => { const m = new T.Mesh(new T.RingGeometry(R * (1 - (h.d < 8 ? 0.16 : h.d < 20 ? 0.1 : 0.06)), R, 64), rimMat); m.position.copy(at).addScaledVector(dir, lift);
+              m.quaternion.setFromUnitVectors(new T.Vector3(0, 0, 1), dir); m.renderOrder = 2; grp.add(m);
+              const d = new T.Mesh(new T.CircleGeometry(R, 32), pickMat); d.position.copy(m.position); d.quaternion.copy(m.quaternion); d.userData.hole = i; grp.add(d); rims.push(m); picks.push(d); };
+            rim(c, n); if (h.b) rim(c.clone().addScaledVector(n, -h.h / 1000), n.clone().negate());
+            o.add(grp);
+            return { h, grp, rims, picks, part: h.p ? san(h.p) : null };
+          });
+          const tip = document.createElement('div'); tip.className = 'v3d-dim v3d-hole'; tip.hidden = true; stage.appendChild(tip);
+          let on = false, hot = null;
+          holeSync.f = () => { holes.forEach(x => { x.grp.visible = on && (!x.part || !removed.includes(x.part)); }); };   // ободки — только в режиме «Отверстия»
+          const hitHole = e => { const b = ren.domElement.getBoundingClientRect(); pt.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1);
+            ray.setFromCamera(pt, cam); const hr = ray.intersectObjects(holes.filter(x => x.grp.visible).flatMap(x => x.picks), false)[0]; if (!hr) return null;
+            const hm = ray.intersectObjects(meshes.filter(vis), false)[0];
+            return !hm || hr.distance <= hm.distance + r * 0.01 ? holes[hr.object.userData.hole] : null; };
+          const heat = x => { if (x === hot) return; if (hot) hot.rims.forEach(m => { m.material = rimMat; }); if (x) x.rims.forEach(m => { m.material = hotMat; }); hot = x; };
+          /* диаметр — только в режиме «Отверстия» и только у отверстия под курсором */
+          holeSync.hover = e => { const x = on ? hitHole(e) : null; heat(x);
+            if (!x) { tip.hidden = true; return false; }
+            const b = stage.getBoundingClientRect(); tip.textContent = 'Ø ' + fmt(x.h.d) + ' мм' + (x.h.h >= 0.5 ? ' · глубина ' + fmt(x.h.h) + ' мм' : '');
+            tip.style.left = (e.clientX - b.left) + 'px'; tip.style.top = (e.clientY - b.top - 22) + 'px'; tip.hidden = false; return true; };
+          holeSync.click = e => on && !!hitHole(e);                    // в режиме «Отверстия» щелчок по отверстию деталь не снимает
+          ren.domElement.addEventListener('pointerleave', () => { heat(null); tip.hidden = true; });
+          ctl.addEventListener('change', () => { if (!tip.hidden) { tip.hidden = true; heat(null); } });
+          my.holes = () => { on = !on; bHoles.setAttribute('aria-pressed', String(on)); holeSync.f();
+            if (on) say('Наведите курсор на отверстие — будут диаметр и глубина'); else { heat(null); tip.hidden = true; } };
+          holeSync.f();
+          box.holePts = () => holes.filter(x => x.grp.visible).map(x => { const v = x.rims[0].getWorldPosition(new T.Vector3()).project(cam), b = ren.domElement.getBoundingClientRect();
+            return { d: x.h.d, x: b.left + (v.x + 1) / 2 * b.width, y: b.top + (1 - v.y) / 2 * b.height }; });   // для автотестов: где на экране отверстия
+          box.dataset.holes = String(holes.length); bHoles.hidden = false;
+        }
         tools.hidden = false;
         msg.hidden = true; box.dataset.ready = '1';
       } catch (err) {
