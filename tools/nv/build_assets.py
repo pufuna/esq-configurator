@@ -37,8 +37,6 @@ SCH = {
     '770': (35, [20, 78, 392, 566]), '790': (53, [20, 78, 392, 560]), 'gs7': (68, [25, 78, 396, 560]),
     'gs9': (73, [20, 78, 392, 560]), 'gs9mini': (77, [20, 78, 392, 560]),
 }
-PHOTO = {'f190s': (10, 1, 2), '230': (18, 0, 1), '770': (28, 0, 1), '770s': (28, 2, 3), '790': (48, 1, 2),
-         'gs7': (66, 0, 1), 'gs9': (72, 1, 2), 'gs9mini': (76, 0, 1)}
 
 # Габаритные рисунки из руководств по эксплуатации (assets/docs_nv) → assets/nv/dim.pdf и assets/nv/dim/<id>.webp.
 # DIM_PAGES — листы руководств в порядке листов dim.pdf; DIM — id: (лист dim.pdf, [x0, y0, x1, y1] pt от левого верхнего угла).
@@ -175,14 +173,7 @@ def main():
     # габаритные рисунки для сайта — из cat.pdf, уже без серых подложек
     for k, (p, b) in FIG.items(): render(PAGES.index(p) + 1, b, os.path.join(OUT, 'fig', k + '.webp'), 160, cat)
     for k, (p, b) in SCH.items(): render(p, b, os.path.join(OUT, 'sch', k + '.webp'), 170)
-    with tempfile.TemporaryDirectory() as t:
-        for k, (p, a, m) in PHOTO.items():
-            subprocess.run(['pdfimages', '-q', '-png', '-f', str(p), '-l', str(p), SRC, t + '/p%d' % p], check=True)
-            im = Image.open(t + '/p%d-%03d.png' % (p, a)).convert('RGB'); im.putalpha(Image.open(t + '/p%d-%03d.png' % (p, m)).convert('L'))
-            bb = im.getbbox(); im = im.crop(bb)
-            im = im.resize((im.width * 2, im.height * 2), Image.LANCZOS)
-            im.save(os.path.join(OUT, 'photo', k + '.png'), optimize=True)
-            im.save(os.path.join(OUT, 'photo', k + '.webp'), 'WEBP', quality=90, method=6)
+    # фото изделий (assets/nv/photo) — не из каталога (там они 120–340 px и размыты), а tools/nv/build_photos.py
     # габаритные рисунки из руководств по эксплуатации
     import pymupdf
     docs = os.path.join(OUT, '..', 'docs_nv'); dim = os.path.join(OUT, 'dim.pdf'); d = pymupdf.open()

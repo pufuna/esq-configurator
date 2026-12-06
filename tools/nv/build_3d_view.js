@@ -24,6 +24,8 @@ const FLIP = new Set([
   'ESQ_F790_4T_45-55_kW',
   'ESQ_F790_4T_5_5-7_5_kW',
   'ESQ_F790_4T_75-90_kW',
+  'ESQ_F790_4T_200-220_kW',   // рис. 2-4 (d): пульт вверху справа, решётка и колёса внизу
+  'ESQ_F790_4T_250-315_kW',
   'ESQ-770-4t-22-30kw',
   'ESQ-770-4t-37kw',
   'ESQ-770-4t-45-55kw',
@@ -116,7 +118,7 @@ const PAINT = [
   [/^ESQ_F770_IP54/, { base: '#6f7275' }],   // серый металлический корпус, как на фото изделия
   [/^ESQ-GS7/, { base: '#464b51', all: true, buttons: '#e8892b', lcd: '#2c5a9e', face: '#1e2226',
     map: { '0.00,0.13,0.13': '#1e2226', '0.32,0.03,0.13': '#2c5a9e', '0.32,0.13,0.03': '#1e2226' } }],
-  [/^ESQ-GS9_/, { base: '#26292c', panel: '#d9cdae', keys: '#80868b' }],
+  [/^ESQ-GS9_/, { base: '#26292c', panel: '#d9cdae', keys: '#b9a47f' }],   // рамка пульта — в тон бежевой панели (фото)
   // GS9mini: клеммники в STEP условно сине-зелёные — на фото все зелёные
   [/^ESQ-GS9mini/, { map: { '0.00,1.00,0.00': '#3f9a52', '0.05,0.12,1.00': '#3f9a52' } }],
 ];
@@ -177,12 +179,19 @@ const KEYPAD = {
   'ESQ-770-4t-37kw': { clips: true }, 'ESQ-770-4t-45-55kw': { clips: true }, 'ESQ-770-4t-75kw': { clips: true },
   'ESQ-770-4t-90-110kw': { clips: true }, 'ESQ-770-4t-200-250kw': { clips: true }, 'ESQ-770-4t-280-350kw': { clips: true },
   'ESQ-770-4t-132-185kw': { x: [95, 167], top: [77, 199] },
+  // шкафы 400–560 и 630–710 кВт: в STEP пульта нет — по рис. 2-9 / 2-10 руководства, на левой двери вверху
+  'ESQ-770-4T-400-500kW': { x: [-235, -161], top: [175, 297] }, 'ESQ-770-4T-630-710kW': { x: [-255, -181], top: [330, 452] },
   // ESQ F 770 IP54 0,75–37 кВт: в STEP только ниша пульта (≈89×109 мм); пульт — LED-пульт ESQ-770 по рис. 2-11 руководства
   // (рамка 79×128,2 мм, раскладка как на чертеже), по центру ниши
   // ESQ F 770 IP54 0,75–37 кВт: в STEP только ниша пульта (≈89×109 мм); пульт — как на фото изделия: чёрная панель, индикаторы,
   // два дисплея, ПРОГ / ВВОД, ромб ▲ S ▶ ▼, зелёная ПУСК, красная СТОП/СБРОС
   'ESQ_F770_IP54_4T_0.75-5.5kW': { win: true, ip54: true }, 'ESQ_F770_IP54_4T_7.5kW': { win: true, ip54: true },
   'ESQ_F770_IP54_4T_11-22kW': { win: true, ip54: true }, 'ESQ_F770_IP54_4T_30-37kW': { win: true, ip54: true },
+  // 45–400 кВт: в STEP пульта нет — место по рис. 2-11 (45–110 кВт: по центру верхней крышки) и 2-12 (шкафы: на двери слева вверху);
+  // fx — центр (доля ширины корпуса), fy — верх (доля высоты), fw — ширина пульта (доля ширины, не больше 78 мм)
+  'ESQ_F770_IP54_4T_45-55kW': { frac: [0.5, 0.2, 0.17], ip54: true }, 'ESQ_F770_IP54_4T_75-110kW': { frac: [0.5, 0.2, 0.17], ip54: true },
+  'ESQ_F770_IP54_4T_132-185kW': { frac: [0.22, 0.08, 0.12], ip54: true }, 'ESQ_F770_IP54_4T_200-250kW': { frac: [0.22, 0.08, 0.12], ip54: true },
+  'ESQ_F770_IP54_4T_280-400kW': { frac: [0.2, 0.08, 0.1], ip54: true },
 };
 const KCOL = { frame: '#17191b', glass: '#0a0c0f', led: '#d8322c', white: '#eceeee', grey: '#9aa0a5', green: '#2f9a4a', red: '#cf2b2b', dark: '#3a3d40',
   bezel: '#26292d', knob: '#2b2e31', key: '#5b6166', teal: '#1f8a96' };
@@ -271,12 +280,12 @@ function ledKeypad(R, x0, yTop, zf, add) {
 }
 /* пульт ESQ F 770 IP54 — по фото изделия: доли ширины / высоты панели от левого верхнего угла */
 const IP54K = { w: 78, h: 128 };
-function ip54Keypad(R, x0, yTop, zf, add) {
-  const W = IP54K.w, H = IP54K.h, u = f => x0 + f * W, v = f => yTop - f * H, Z1 = zf + 1.2, Zk = Z1 + 1.4;
+function ip54Keypad(R, x0, yTop, zf, add, k = 1) {               // k — масштаб (крупные корпуса по чертежу)
+  const W = IP54K.w * k, H = IP54K.h * k, u = f => x0 + f * W, v = f => yTop - f * H, Z1 = zf + 1.2, Zk = Z1 + 1.4;
   const box = (a, b, c, d, z0, z1, col) => add.push(boxMesh(R, u(a), u(b), v(d), v(c), z0, z1, col));
   box(0, 1, 0, 1, zf - 1, Z1, '#141518');                                                   // чёрная панель
-  const txt = (t, x, y, h, col = '#d9dcde', z = Z1) => add.push(textMesh(R, t, u(x), v(y), h, z + 0.05, col));
-  [['ПРОГ/НАСТР', .17], ['ВПЕР/НАЗАД', .39], ['МЕСТ/ДИСТ', .61], ['АВАРИЯ', .83]].forEach(([t, x]) => { txt(t, x, .1, 1.25); add.push(diskMesh(R, u(x), v(.145), .7, Z1, Z1 + .2, '#8a8f93', 12)); });
+  const txt = (t, x, y, h, col = '#d9dcde', z = Z1) => add.push(textMesh(R, t, u(x), v(y), h * k, z + 0.05, col));
+  [['ПРОГ/НАСТР', .17], ['ВПЕР/НАЗАД', .39], ['МЕСТ/ДИСТ', .61], ['АВАРИЯ', .83]].forEach(([t, x]) => { txt(t, x, .1, 1.25); add.push(diskMesh(R, u(x), v(.145), .7 * k, Z1, Z1 + .2, '#8a8f93', 12)); });
   for (const [a, b] of [[.21, .395], [.415, .6]]) {                                        // два дисплея в рамках
     box(.17, .79, a, b, Z1, Z1 + .15, '#6a6f74'); box(.185, .775, a + .012, b - .012, Z1 + .15, Z1 + .3, '#050607');
     if (a < .3) add.push(textMesh(R, '50.00', u(.48), v((a + b) / 2), (b - a) * H * .55, Z1 + .35, '#e0362e'));   // «50.00»
@@ -287,7 +296,7 @@ function ip54Keypad(R, x0, yTop, zf, add) {
   rk(.15, .845, .2, .085, '#2f9a4a'); rk(.85, .845, .2, .085, '#cf2b2b');                     // ПУСК, СТОП/СБРОС
   const d = (cx, cy) => add.push(diskMesh(R, u(cx), v(cy), W * .085, Z1, Zk, key, 28));
   d(.5, .7); d(.5, .885); d(.36, .79); d(.64, .79);                                           // ▲ ▼ S ▶
-  const lab = (t, x, y, h) => add.push(textMesh(R, t, u(x), v(y), h, Zk + 0.1, '#ffffff'));
+  const lab = (t, x, y, h) => add.push(textMesh(R, t, u(x), v(y), h * k, Zk + 0.1, '#ffffff'));
   lab('ПРОГ', .15, .705, 1.9); lab('ВВОД', .85, .705, 1.9); lab('ПУСК', .15, .845, 1.9); lab('СТОП\nСБРОС', .85, .845, 1.5);
   lab('▲', .5, .7, 3); lab('▼', .5, .885, 3); lab('S', .36, .79, 2.6); lab('▶', .64, .79, 3);
 }
@@ -334,7 +343,9 @@ function keypadGS9(name, meshes, M) {
   meshes.splice(fi, 1);
   const u = f => X0 + f * W, v = f => Y1 - f * H, Z1 = zf + 0.3, Zk = Z1 + 1.4, add = [];
   const box = (a, b, c, d, z0, z1, col) => add.push(boxMesh(R, u(a), u(b), v(d), v(c), z0, z1, col));
-  box(0, 1, .5, 1, zf - 0.5, Z1, '#c3aa82');                                    // бежево-коричневое поле кнопок
+  const rr = W * .09, ry = rr / H, beige = '#c3aa82';                           // бежево-коричневое поле кнопок; низ скруглён — по нише
+  box(0, 1, .5, .91 - ry, zf - 0.5, Z1, beige); box(rr / W, 1 - rr / W, .5, .91, zf - 0.5, Z1, beige);
+  add.push(diskMesh(R, u(rr / W), v(.91 - ry), rr, zf - 0.5, Z1, beige, 24), diskMesh(R, u(1 - rr / W), v(.91 - ry), rr, zf - 0.5, Z1, beige, 24));
   box(0, 1, 0, .5, zf - 0.5, Z1 + .2, '#1a1b1d');                               // рамка дисплея
   box(.13, .87, .07, .43, Z1 + .2, Z1 + .4, '#9fa996');                         // LCD
   add.push(textMesh(R, '0.0 А', u(.5), v(.2), H * .07, Z1 + .45, '#2a2f2a'), textMesh(R, 'ГОТОВ', u(.5), v(.33), H * .035, Z1 + .45, '#2a2f2a'));
@@ -374,6 +385,29 @@ function keypad790(name, meshes, M) {
   if (big) add.push(diskMesh(R, u(.5), v(.8), W * .17, Z1, Zk + 2, '#2b2e31', 40), diskMesh(R, u(.5), v(.8 - .06), W * .02, Zk + 2, Zk + 2.3, '#c9ccce', 12));   // потенциометр
   add.forEach((m, i) => { m.part = i ? 'Пульт:' + i : 'Пульт'; }); meshes.push(...add);
 }
+/* пульт ESQ F 190s — как на фото каталога: кнопки ПРОГ, ПК (справа — ручка потенциометра) / зелёная ПУСК, >>, красная СТОП/СБРОС;
+   дисплей «50.00». Место — чёрная плата кнопок из STEP (≈65×33 мм) и окно индикатора (≈37×14 мм). */
+function keypad190(name, meshes, M) {
+  if (!/^ESQ_F190s/.test(name)) return;
+  const R = Rof(M), bx = meshes.map(m => sceneBox(m, R)), dk = c => c && Math.max(...c) < 0.12;
+  const zmax = Math.max(...bx.map(b => b.mx[2])), sz = b => [0, 1].map(k => b.mx[k] - b.mn[k]);
+  const ki = bx.findIndex((b, i) => { const d = sz(b); return dk(meshes[i].color) && d[0] > 58 && d[0] < 70 && d[1] > 30 && d[1] < 40 && b.mx[2] > zmax - 20; });
+  if (ki < 0) { console.log('  плата кнопок F190s не найдена', name); return; }
+  const P = bx[ki], X0 = P.mn[0], X1 = P.mx[0], Y0 = P.mn[1], Y1 = P.mx[1], W = X1 - X0, H = Y1 - Y0;
+  const u = f => X0 + f * W, v = f => Y1 - f * H;
+  const cov = bx.filter(b => b.mn[0] < u(.4) && b.mx[0] > u(.6) && b.mn[1] < v(.6) && b.mx[1] > v(.4));   // крышка поверх платы (F190s 5,5–15 кВт)
+  const zf = Math.max(P.mx[2], ...cov.map(b => b.mx[2])) + 0.2, Zk = zf + 1.4, add = [];
+  add.push(boxMesh(R, X0, X1, Y0, Y1, zf - 0.4, zf, '#141517'));
+  const keys = [[['ПРОГ', '#2c2f33'], ['ПК', '#2c2f33'], null], [['ПУСК', '#2f9a4a'], ['>>', '#2c2f33'], ['СТОП\nСБРОС', '#d12f2a']]];
+  keys.forEach((row, r) => row.forEach((k, c) => { if (!k) return;
+    const cx = u([.17, .5, .83][c]), cy = v([.28, .74][r]), kw = W * .27, kh = H * .34;
+    add.push(boxMesh(R, cx - kw / 2, cx + kw / 2, cy - kh / 2, cy + kh / 2, zf, Zk, k[1]), textMesh(R, k[0], cx, cy, k[0].includes('\n') ? kh * .2 : kh * .3, Zk + .1, '#ffffff')); }));
+  meshes.forEach((m, i) => { const d = sz(bx[i]); if (/^DWQ/.test(m.name || '') || (d[0] > 12 && d[0] < 18 && d[1] > 12 && d[1] < 18 && bx[i].mn[0] > X0 + .6 * W && bx[i].mn[1] > Y0 + .3 * H && bx[i].mx[1] < Y1 + 2 && bx[i].mx[2] > zf)) { m.color = lin('#2b2e31'); m.keep = true; } });   // ручка
+  const li = bx.findIndex((b, i) => { const d = sz(b); return d[0] > 34 && d[0] < 39 && d[1] > 12 && d[1] < 16 && b.mn[1] > Y1 - 2; });   // окно индикатора
+  if (li >= 0) { const L = bx[li], z = Math.max(L.mx[2], zf - 0.4) + 0.2;
+    add.push(boxMesh(R, L.mn[0], L.mx[0], L.mn[1], L.mx[1], z - 0.3, z, '#050607'), textMesh(R, '50.00', (L.mn[0] + L.mx[0]) / 2, (L.mn[1] + L.mx[1]) / 2, (L.mx[1] - L.mn[1]) * .6, z + .05, '#e0362e')); }
+  add.forEach((m, i) => { m.part = i ? 'Пульт:' + i : 'Пульт'; }); meshes.push(...add);
+}
 function keypad(name, meshes, M) {
   const cfg = KEYPAD[name]; if (!cfg) return;
   const R = Rof(M), bx = meshes.map(m => sceneBox(m, R));
@@ -396,6 +430,11 @@ function keypad(name, meshes, M) {
     X0 = Math.min(...wn.map(b => b.mn[0])) + 2; X1 = Math.max(...wn.map(b => b.mx[0])) - 2; Y0 = Math.min(...wn.map(b => b.mn[1])) + 2; Y1 = Math.max(...wn.map(b => b.mx[1])) - 2;
     if (cfg.led) { const xc = (X0 + X1) / 2; Y1 += 2; X0 = xc - LEDK.w / 2; X1 = xc + LEDK.w / 2; Y0 = Y1 - LEDK.h; }   // верх пульта — по верху ниши (как на чертеже)
     if (cfg.ip54) { const xc = (X0 + X1) / 2; Y1 += 4; X0 = xc - IP54K.w / 2; X1 = xc + IP54K.w / 2; Y0 = Y1 - IP54K.h; }
+  } else if (cfg.frac) {                                       // по долям корпуса (крупные детали — без рым-болтов и вводов)
+    const big = bx.filter(b => [0, 1].every(k => b.mx[k] - b.mn[k] >= 0.5 * S[k]));
+    const blo = [0, 1].map(k => Math.min(...big.map(b => b.mn[k]))), bhi = [0, 1].map(k => Math.max(...big.map(b => b.mx[k])));
+    const [fx, fy, fw] = cfg.frac, w = Math.min(IP54K.w, fw * (bhi[0] - blo[0])), h = w * IP54K.h / IP54K.w, xc = blo[0] + fx * (bhi[0] - blo[0]);
+    X0 = xc - w / 2; X1 = xc + w / 2; Y1 = bhi[1] - fy * (bhi[1] - blo[1]); Y0 = Y1 - h;
   } else { X0 = cx + cfg.x[0]; X1 = cx + cfg.x[1]; Y1 = hi[1] - cfg.top[0]; Y0 = hi[1] - cfg.top[1]; }
   // убрать старые детали пульта внутри прямоугольника (спереди)
   const inside = b => b.mn[0] >= X0 - 3 && b.mx[0] <= X1 + 3 && b.mn[1] >= Y0 - 3 && b.mx[1] <= Y1 + 3 && b.mn[2] > hi[2] - 45;
@@ -404,7 +443,7 @@ function keypad(name, meshes, M) {
   const zf = over.length ? Math.max(...over.map(b => b.mx[2])) : hi[2];
   const w = X1 - X0, h = Y1 - Y0, u = v => X0 + v * w, v_ = t => Y1 - t * h, Z0 = zf - 6, Z1 = zf + (cfg.big ? 1.5 : 2.5);
   const add = [];
-  if (cfg.ip54) { ip54Keypad(R, X0, Y1, zf, add); add.forEach((m, i) => { m.part = i ? 'Пульт:' + i : 'Пульт'; }); meshes.push(...add); return; }
+  if (cfg.ip54) { ip54Keypad(R, X0, Y1, zf, add, (X1 - X0) / IP54K.w); add.forEach((m, i) => { m.part = i ? 'Пульт:' + i : 'Пульт'; }); meshes.push(...add); return; }
   if (cfg.led) { ledKeypad(R, X0, Y1, zf, add); add.forEach((m, i) => { m.part = i ? 'Пульт:' + i : 'Пульт'; }); meshes.push(...add); return; }
   add.push(boxMesh(R, X0, X1, Y0, Y1, Z0, Z1, KCOL.frame));
   const gl = cfg.big ? [0.08, 0.92, 0.04, 0.46] : [0.1, 0.9, 0.1, 0.42];          // дисплей
@@ -470,10 +509,13 @@ function logoMeshes(R, cx, cy, w, z, light) {                   // light — с�
    badge — подложка (цвет), как на фото; старый логотип из STEP (детали ESQ-LOGO) убирается, новый — на его место */
 const LOGO = [
   [/^ESQ-230/, { x: 0.68, y: 0.6, w: 0.24 }],
-  [/^ESQ-770-(2S-0\.7|4t-0\.7)/, { x: 0.5, y: 0.635, w: 0.22 }],     // малый корпус с крупным пультом — под пультом
+  [/^ESQ-770-(2S-0\.7|4t-0\.7)/, { x: 0.5, y: 0.635, w: 0.22 }],
+  [/^ESQ-770-4T-400/, { x: 0.74, y: 0.13, w: 0.11 }],                                // рис. 2-9: на правой двери вверху
+  [/^ESQ-770-4T-630/, { x: 0.27, y: 0.09, w: 0.09, more: [{ x: 0.75, y: 0.09 }] }],     // рис. 2-10: на обеих дверях     // малый корпус с крупным пультом — под пультом
   [/^ESQ-770/, { x: 0.2, y: 0.12, w: 0.2 }],
   [/^ESQ_F790/, { x: 0.62, y: 0.4, w: 0.17, light: true, plate: /^RM25\d\dJ000000300/ }],   // на овальной плашке под пультом (где её нет — по долям)
-  [/^ESQ_F190s/, { x: 0.22, y: 0.56, w: 0.19, badge: '#f2f2f0' }],
+  [/^ESQ_F190s_2S_5\.5/, { x: 0.22, y: 0.64, w: 0.17, badge: '#f2f2f0' }],          // под кнопками (крышка пульта ниже, чем у малых)
+  [/^ESQ_F190s/, { x: 0.22, y: 0.56, w: 0.19, badge: '#f2f2f0', keepW: true }],   // на месте логотипа STEP, если он есть; ширина — своя
   [/^ESQ-GS7/, { x: 0.5, y: 0.17, w: 0.1 }],
   [/^ESQ-GS9_/, { x: 0.5, y: 0.185, w: 0.17 }],                         // вверху по центру бежевой панели
   [/^ESQ_F770_IP54/, { old: true, x: 0.5, y: 0.14, w: 0.2 }],          // старый логотип STEP заменяется; где его нет — над пультом по центру
@@ -481,6 +523,8 @@ const LOGO = [
 /* таблички «ВНИМАНИЕ» по фото: x, y — центр (доли), w, h — доли ширины и высоты лицевой стороны; bg — подложка, fg — рамка и текст */
 const LABEL = [
   [/^ESQ-GS9_/, { x: 0.5, y: 0.72, w: 0.2, h: 0.075, bg: '#d6a43a', fg: '#3b2a12' }],   // жёлтая табличка под пультом
+  [/^ESQ-770-4T-400/, { x: 0.2, y: 0.77, w: 0.17, h: 0.06 }],
+  [/^ESQ-770-4T-630/, [{ x: 0.27, y: 0.52, w: 0.12, h: 0.045 }, { x: 0.73, y: 0.52, w: 0.12, h: 0.045 }]],
   [/^ESQ-230/, { x: 0.3, y: 0.6, w: 0.42, h: 0.085, bg: '#f1f1ef', fg: '#2a2b2d' }],
   [/^ESQ_F770_IP54_4T_(0\.75|7\.5|11|30)/, { x: 0.5, y: 0.8, w: 0.32, h: 0.1 }],
 ];
@@ -497,7 +541,7 @@ function logos(name, meshes, M) {
   const blo = [0, 1].map(k => Math.min(...big.map(b => b.mn[k]))), bhi = [0, 1].map(k => Math.max(...big.map(b => b.mx[k])));
   let cx, cy, w;
   const pi = rule.plate ? meshes.findIndex(m => rule.plate.test(m.name || '')) : -1;
-  if (old) { cx = (old.mn[0] + old.mx[0]) / 2; cy = (old.mn[1] + old.mx[1]) / 2; w = (old.mx[0] - old.mn[0]) * 1.05; }
+  if (old) { cx = (old.mn[0] + old.mx[0]) / 2; cy = (old.mn[1] + old.mx[1]) / 2; w = rule.keepW ? rule.w * (bhi[0] - blo[0]) : (old.mx[0] - old.mn[0]) * 1.05; }
   else if (pi >= 0) { const b = bx[pi]; cx = (b.mn[0] + b.mx[0]) / 2; cy = (b.mn[1] + b.mx[1]) / 2; w = (b.mx[0] - b.mn[0]) * 0.95; }
   else if (rule.old && rule.x == null) return;
   else { w = rule.w * (bhi[0] - blo[0]); cx = blo[0] + rule.x * (bhi[0] - blo[0]); cy = bhi[1] - rule.y * (bhi[1] - blo[1]); }
@@ -508,8 +552,8 @@ function logos(name, meshes, M) {
   if (rule.light) { add.push(Object.assign(diskMesh(R, cx, cy, w * 0.62, z - 0.3, z + 0.3, '#17181a', 48, h * 0.95), { part: 'Логотип:подложка' })); z += 0.4; }   // тёмный овал, как на фото
   if (rule.badge) { add.push(Object.assign(boxMesh(R, cx - w * 0.6, cx + w * 0.6, cy - h * 0.75, cy + h * 0.75, z - 0.3, z + 0.3, rule.badge), { part: 'Логотип:подложка' })); z += 0.4; }
   add.push(...logoMeshes(R, cx, cy, w, z, rule.light));
-  const lr = (LABEL.find(([re]) => re.test(name)) || [])[1];
-  if (lr) {
+  for (const o of rule.more || []) add.push(...logoMeshes(R, blo[0] + o.x * (bhi[0] - blo[0]), bhi[1] - o.y * (bhi[1] - blo[1]), w, z, rule.light));
+  for (const lr of [].concat((LABEL.find(([re]) => re.test(name)) || [])[1] || [])) {
     const lw = lr.w * (bhi[0] - blo[0]), lh = lr.h * (bhi[1] - blo[1]), lx = blo[0] + lr.x * (bhi[0] - blo[0]), ly = bhi[1] - lr.y * (bhi[1] - blo[1]);
     const ov = bx.filter(b => b.mn[0] < lx + lw / 2 && b.mx[0] > lx - lw / 2 && b.mn[1] < ly + lh / 2 && b.mx[1] > ly - lh / 2);
     const lab = []; warnLabel(R, lx, ly, lw, lh, Math.max(...ov.map(b => b.mx[2])) + 0.3, lab, lr.bg, lr.fg); add.push(...lab);
@@ -591,7 +635,7 @@ const dimsOf = (key, m) => {
   const [s, v] = key.split(':'), d = NV.dimOf(s, m, v); return d && d.v.Ш ? [d.v.Ш, d.v.В, d.v.Г] : m.dims;
 };
 for (const key in NV.M3D) for (const r of NV.M3D[key]) {
-  const name = NV.view3d(r[3].split('/').pop());
+  const name = r[5] || NV.view3d(r[3].split('/').pop());
   const models = key.includes(':') ? NV.PCH[key.split(':')[0]].variants[key.split(':')[1]].models : NV.UPP[key].models;
   const ms = models.filter(m => m.u === r[0] && m.kw[0] >= r[1] && m.kw[0] <= r[2]), all = ms.map(m => dimsOf(key, m)).filter(Boolean);
   const dims = all[0];
@@ -691,7 +735,7 @@ function orient(ext, dims, name) {
       fs.writeFileSync(path.join(process.env.DUMP, name + '.json'), JSON.stringify({ ext, min: mn, max: mx, parts }, null, 1));
       console.log(name, r.meshes.length, 'деталей'); continue;
     }
-    const raw = path.join(os.tmpdir(), name + '.raw.glb'); let M = orient(ext, job.dims, name); keypad(name, r.meshes, M); keypad230(name, r.meshes, M); keypadGS9(name, r.meshes, M); keypad790(name, r.meshes, M); miniKeypad(name, r.meshes, M); paint(name, r.meshes, M); logos(name, r.meshes, M); const info = fit(name, r.meshes, M, job.dims, job.all); M = info.M;
+    const raw = path.join(os.tmpdir(), name + '.raw.glb'); let M = orient(ext, job.dims, name); keypad(name, r.meshes, M); keypad230(name, r.meshes, M); keypadGS9(name, r.meshes, M); keypad790(name, r.meshes, M); keypad190(name, r.meshes, M); miniKeypad(name, r.meshes, M); paint(name, r.meshes, M); logos(name, r.meshes, M); const info = fit(name, r.meshes, M, job.dims, job.all); M = info.M;
     fs.writeFileSync(raw, glb(r.meshes, M)); fs.writeFileSync(out.replace(/\.glb$/, '.json'), JSON.stringify(info.meta));
     execFileSync('node', [gltfpack, '-i', raw, '-o', out, '-cc', '-vp', '16', '-kn', '-km', '-si', '0.25', '-slb', '-se', process.env.SE || '0.004'], { stdio: 'ignore' });
     fs.unlinkSync(raw); fs.chmodSync(out, 0o644);

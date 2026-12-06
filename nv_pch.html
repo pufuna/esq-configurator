@@ -232,6 +232,8 @@
     const { $, esc, num, fmt } = window.NVC;
     const val = id => $(id).value;
     const NET = { '2S': '1 фаза 220 В', '4T': '3 фазы 380 В' };
+    // фото изделия: ESQ F 770 (IP54) — свой серый корпус; младшие ESQ-770 (до 4 кВт 380 В / 2,2 кВт 220 В) — малый корпус
+    const photoOf = (s, m, v) => v === 'ip54' ? 'f770' : s.photo === '770' && m.kw[0] <= (m.u === '2S' ? 2.2 : 4) ? '770s' : s.photo;
     const NET_SHORT = { '2S': '1ф 220 В', '4T': '3ф 380 В' };
     const GROUPS = { proto: 'optProto', enc: 'optEnc', io: 'optIo', pult: 'optPult', mount: 'optMount', plate: 'optPlate' };
     const NONE = { proto: 'Modbus RTU (RS-485) — встроенный', enc: 'Нет', io: 'Нет', pult: 'Встроенный (штатный)', mount: 'Нет', plate: 'Стандартное' };
@@ -504,7 +506,7 @@
       $('heroTitle').textContent = 'Преобразователь частоты ' + (variantKey() === 'ip54' ? 'ESQ F 770' : s.title);
       $('heroSub').textContent = s.load + ' · ' + s.range;
       $('heroHousing').textContent = dimsText(m) ? 'Габариты ' + dimsText(m) + ' мм' : 'Габариты по запросу';
-      const ph = 'assets/nv/photo/' + s.photo + '.webp'; if (!$('heroPhoto').src.endsWith(ph)) $('heroPhoto').src = ph;
+      const ph = 'assets/nv/photo/' + photoOf(s, m, variantKey()) + '.webp'; if (!$('heroPhoto').src.endsWith(ph)) $('heroPhoto').src = ph;
       fillExt(); slotCheck();
       $('old-result').textContent = summaryText();
       const d = decodeSeg(); window.nvRenderDecode(d.seg, d.sep);
@@ -637,7 +639,7 @@
         kind: 'pch', mark: m.name, art: m.art, series: val('series'), title: v === 'ip54' ? 'ESQ F 770' : s.title, product: 'Преобразователь частоты',
         lead: s.lead, advantages: s.advantages, load: s.load, range: s.range, spec: specRows(), decode: d.seg, decodeSep: d.sep,
         dims: dimsText(m), fig: m.dims ? FIG[m.fig] : null, figId: m.fig,
-        dim: (d => d ? { fig: d.fig, cells: dimRows(d).map(([k, h]) => [h, typeof d.v[k] === 'number' ? fmt(d.v[k]) : String(d.v[k])]) } : null)(dimOf(m)), sch: SCH[s.sch(m)], photo: 'assets/nv/photo/' + s.photo + '.png',
+        dim: (d => d ? { fig: d.fig, cells: dimRows(d).map(([k, h]) => [h, typeof d.v[k] === 'number' ? fmt(d.v[k]) : String(d.v[k])]) } : null)(dimOf(m)), sch: SCH[s.sch(m)], photo: 'assets/nv/photo/' + photoOf(s, m, v) + '.png',
         models: models().map(x => [x.name, gp || (s.gp && isGP(x)) ? fmt(x.kw[0]) + ' / ' + fmt(x.kw[1]) : fmt(x.kw[0]), s.gp && isGP(x) ? fmt(x.a[0]) + ' / ' + fmt(x.a[1]) : fmt(x.a[0]), x.art]),
         modelsHead: ['Обозначение', s.gp ? 'Мощность G / P, кВт' : 'Мощность, кВт', s.gp ? 'Ток G / P, А' : 'Ток, А', 'Артикул'],
         pwr: (k => k && (s.brake(m, v) || k === '770_3') ? NV.PWR[k].concat([k]) : null)(s.pwr && s.pwr(m)),   /* на рис. 2-1/2-2 есть встроенный прерыватель: для ESQ F 770 60–75 кВт без него схема рисуется */ power: { phase1: m.u === '2S', brake: s.brake(m, v), choke: s.dcChoke(m), brT: s.brT, extT: s.extT || ['(+)', '(−)'], minT: s.brake(m, v) ? s.minT : (s.extT || ['(+)', '(−)'])[1] },

@@ -18,7 +18,7 @@
   • НВ ПЧ и НВ УПП: все модели без пустых значений, ТКП в PDF и Word;
   • в консоли нет ошибок JavaScript.
 """
-import asyncio, functools, http.server, io, json, os, re, sys, threading
+import asyncio, glob, functools, http.server, io, json, os, re, sys, threading
 
 import pdfplumber
 import docx as pydocx
@@ -391,6 +391,18 @@ async def main():
         check(pr == [35000, 0, 12500], f'цены опций сохраняются с формой и идут в ТКП: {pr}')
         await page.evaluate("localStorage.clear()")
 
+        # ---------- НВ: фото изделий ----------
+        print('НВ: фото изделий')
+        from PIL import Image as _I
+        for f in sorted(glob.glob(os.path.join(ROOT, 'assets', 'nv', 'photo', '*.webp'))):
+            check(_I.open(f).height >= 600, f'фото {os.path.basename(f)}: высота ≥ 600 px (чётко на HiDPI)')
+        await page.goto(base + 'nv_pch.html'); await page.wait_for_timeout(500)
+        sel = "((a)=>{for(const [i,v] of a){const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))}})"
+        for a, ph in [([['series', '770'], ['variant', 'ip54']], 'f770'), ([['series', '770'], ['variant', 'std'], ['net', '4T'], ['power', 'ESQ-770-4T-0022']], '770s'),
+                      ([['series', '770'], ['variant', 'std'], ['net', '4T'], ['power', 'ESQ-770-4T0185G/0220P']], '770'), ([['series', '790']], '790')]:
+            await page.evaluate(sel + '(' + json.dumps(a) + ')'); await page.wait_for_timeout(100)
+            src = await page.get_attribute('#heroPhoto', 'src')
+            check(src.endswith('/' + ph + '.webp'), f'фото в шапке для {a[-1][1]}: {ph} ({src})')
         # ---------- НВ ПЧ: подбор по двигателю ----------
         print('НВ ПЧ: подбор по двигателю')
         await page.goto(base + 'nv_pch.html'); await page.wait_for_timeout(500)
@@ -452,7 +464,7 @@ async def main():
                 await page.click('.v3d-open')
                 await page.wait_for_function("(()=>{const b=document.querySelector('.v3d-back');return b&&!b.hidden&&(b.dataset.ready||!document.getElementById('v3dMsg').textContent.startsWith('Загрузка'))})()", timeout=90000)
                 v = await page.evaluate("({sub:document.getElementById('v3dSub').textContent,dl:document.getElementById('v3dDl').href,msg:document.getElementById('v3dMsg').hidden?'':document.getElementById('v3dMsg').textContent})")
-                check(mark in v['sub'] and '15-18_5kw.stp' in v['dl'], f"НВ ПЧ: окно 3D — {v['sub']}, STEP выбранного корпуса" + (f" (WebGL недоступен: {v['msg']})" if v['msg'] else ''))
+                check(mark in v['sub'] and '15-18_5kw.zip' in v['dl'], f"НВ ПЧ: окно 3D — {v['sub']}, STEP выбранного корпуса" + (f" (WebGL недоступен: {v['msg']})" if v['msg'] else ''))
                 if not v['msg']:
                     # снятие детали щелчком (центр окна — лицевая крышка), возврат; размерные линии Ш, В, Г
                     st = await page.query_selector('#v3dStage canvas'); bb = await st.bounding_box()

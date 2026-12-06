@@ -1,7 +1,8 @@
 """3D-модели корпусов НВ ПЧ/УПП, которые на облаке ESQ лежат только архивом на всю серию, — по одной модели в ZIP (assets/nv/3d/).
    python3 tools/nv/build_3d.py [папка_с_архивами]   (нужен 7z; без папки архивы скачиваются с облака)
    Имя файла — по серии и мощностям, к которым относится корпус (как в NV.model3d, nv_data.js).
-   ESQ-770 (IP20) и ESQ F 790 сюда не входят: у них на облаке отдельный файл на корпус — ссылка прямо на него. """
+   ESQ-770 (IP20) и ESQ F 790: на облаке отдельный STEP на корпус без сжатия (до 74 МБ) — здесь каждый упаковывается в ZIP (в 4–5 раз меньше);
+   одинаковые файлы облака (ESQ-770 2S и 4T в одном корпусе) — один ZIP. """
 import os, sys, subprocess, zipfile, glob, tempfile, urllib.parse
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, 'assets', 'nv', '3d')
@@ -30,6 +31,17 @@ ARCH = {   # архив на облаке: {файл в архиве: имя н�
         'ESQ-GS7 250-320кВт (встроенный байпас).stp': 'ESQ-GS7_250-320kW', 'ESQ-GS7 400-450кВт (без встроенного байпаса).stp': 'ESQ-GS7_400-450kW',
         'ESQ-GS7 500-630кВт (без встроенного байпаса).stp': 'ESQ-GS7_500-630kW'},
 }
+D770, D790 = 'Преобразователь частоты 770/3D Модели/', 'Преобразователь частоты F 790/3D модели/'
+SINGLE = {D770 + f: f[:-4] for f in ['ESQ-770-4t-0.7-4kw.stp', 'ESQ-770-4t-5_5kw.stp', 'ESQ-770-4t-7_5kw.stp', 'ESQ-770-4t-11kw.stp',
+            'ESQ-770-4t-15-18_5kw.stp', 'ESQ-770-4t-22-30kw.stp', 'ESQ-770-4t-37kw.stp', 'ESQ-770-4t-45-55kw.stp', 'ESQ-770-4t-75kw.stp',
+            'ESQ-770-4t-90-110kw.stp', 'ESQ-770-4t-132-185kw.stp', 'ESQ-770-4t-200-250kw.stp', 'ESQ-770-4t-280-350kw.stp',
+            'ESQ-770-4T-400-500kW.stp', 'ESQ-770-4T-630-710kW.stp']}   # 2S 0,7–2,2 / 4 / 5,5 кВт = 4T 0,7–4 / 7,5 / 11 кВт (файлы совпадают побайтно)
+for f in ['ESQ F790 (2S - 0,4 - 1,5 кВт) и (4T -  0,7 - 2,2 кВт).stp', 'ESQ F790 (2S - 2,2 кВт) и (4T - 3,7  кВт).stp', 'ESQ F790 4T 5,5 - 7,5 кВт.stp',
+          'ESQ F790 4T 11 - 15 кВт.stp', 'ESQ F790 4T 18,5 - 22 кВт.stp', 'ESQ F790 4T 30 - 37 кВт.stp', 'ESQ F790 4T 45 - 55 кВт.stp', 'ESQ F790 4T 75 - 90 кВт.stp',
+          'ESQ F790 4T 110 кВт.stp', 'ESQ F790 4T 132 кВт.stp', 'ESQ F790 4T 160 кВт.stp', 'ESQ F790 4T 200 - 220 кВт.stp', 'ESQ F790 4T 250 - 315 кВт.stp',
+          'ESQ F790 4T 355 - 450 кВт.stp']:   # имя — как у файла предпросмотра (NV.view3d)
+    import re
+    SINGLE[D790 + f] = re.sub(r'^_+|_+$', '', re.sub(r'_-_', '-', re.sub(r'[^A-Za-z0-9.\-]+', '_', f[:-4].replace('кВт', 'kW'))))
 src = sys.argv[1] if len(sys.argv) > 1 else None
 os.makedirs(OUT, exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
@@ -46,3 +58,10 @@ with tempfile.TemporaryDirectory() as tmp:
             with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z: z.write(f, name + '.stp')
             os.chmod(out, 0o644); print(out, os.path.getsize(out) // 1024, 'КБ')
         subprocess.run(['rm', '-rf', x])
+    for path_, name in SINGLE.items():
+        local = os.path.join(src, os.path.basename(path_)) if src else None
+        if not local or not os.path.exists(local):
+            local = os.path.join(tmp, 's.stp'); subprocess.run(['curl', '-sf', '--retry', '5', '-o', local, CLOUD + urllib.parse.quote(path_)], check=True)
+        out = os.path.join(OUT, name + '.zip')
+        with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z: z.write(local, os.path.basename(path_))
+        os.chmod(out, 0o644); print(out, os.path.getsize(out) // 1024, 'КБ')
