@@ -22,6 +22,7 @@ import asyncio, functools, http.server, io, json, os, re, sys, threading
 
 import pdfplumber
 import docx as pydocx
+import openpyxl, tempfile
 from playwright.async_api import async_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -332,6 +333,38 @@ async def main():
         await page.click('#brCalc .btn')
         rows = await page.evaluate("nvState().optRows.map(r=>r.name)")
         check(any('SN-3000W27RJ' in r and 'цикла' in r for r in rows), f'опускание 5 т / 0,15 м/с → резистор в ТКП: {rows}')
+
+        # ---------- НВ: несколько позиций в одном ТКП и спецификация Excel ----------
+        print('НВ: несколько позиций в одном ТКП, спецификация Excel')
+        CHN = "(a)=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};a.forEach(x=>c(x[0],x[1]))}"
+        for pg_, first, second in [('nv_pch.html', [['series', '770'], ['variant', 'std'], ['net', '4T'], ['power', 'ESQ-770-4T0185G/0220P'], ['optProto', 'dp']], [['series', '230'], ['net', '4T']]),
+                                   ('nv_upp.html', [], None)]:
+            await page.goto(base + pg_); await page.wait_for_timeout(500)
+            await page.evaluate("localStorage.clear()"); await page.reload(); await page.wait_for_timeout(500)
+            marks = []
+            for i, cfg in enumerate([first, second]):
+                if cfg is None: await page.evaluate(CHN, [['power', await page.evaluate("[...document.querySelectorAll('#power option')].pop().value")]])
+                elif cfg: await page.evaluate(CHN, cfg)
+                marks.append(await page.evaluate("result.textContent.trim()"))
+                await page.fill('#tkpQty', str(i + 2)); await page.fill('#tkpPrice', '150000' if i == 0 else ''); await page.click('.md-add')
+            await page.evaluate("addExtraRow({name:'Кабель силовой', qty:10, unit:'м', price:500}, true)")
+            check(await page.evaluate("getTkpModels().length") == 2 and marks[0] != marks[1], f'{pg_}: в списке ТКП две позиции — ' + ', '.join(marks))
+            n, t = await tkp()
+            check(n >= 14 and marks[0] in t(0) and marks[1] in t(0), f'{pg_}: ТКП на две позиции — {n} листов, на обложке обе маркировки')
+            check('2. ' + marks[0] in t(2) and '3. ' + marks[1] in t(2) and '4. Наши клиенты' in t(2), f'{pg_}: в содержании разделы по позициям')
+            check(marks[0] in t(3) and marks[1] in t(3) and 'Кабель силовой' in t(3), f'{pg_}: в таблице предложения обе позиции и прочее оборудование')
+            check(await page.evaluate("result.textContent.trim()") == marks[1], f'{pg_}: после ТКП форма вернулась к текущей позиции')
+            w, secs = await word()
+            check(marks[0] in w.replace('А', 'A') and marks[1] in w.replace('А', 'A') and 'Кабель силовой' in w, f'{pg_}: ТКП на две позиции в Word ({secs} разделов)')
+            async with page.expect_download() as dl:
+                await page.click('.btn-xlsx')
+            d = await dl.value; fx = os.path.join(tempfile.mkdtemp(), d.suggested_filename); await d.save_as(fx)
+            ws = openpyxl.load_workbook(fx).active; rws = [r for r in ws.iter_rows(min_row=5, values_only=True)]
+            body = [r for r in rws if r[0]]
+            check(d.suggested_filename.endswith('.xlsx') and len(body) >= 3 and body[0][3] == 2 and body[0][5] == 150000 and body[0][6] == '=IF(F5="","",D5*F5)'
+                  and body[0][2] and any(r[1] == 'Кабель силовой' and r[3] == 10 and r[4] == 'м' for r in body) and rws[-1][1] == 'Итого' and str(rws[-1][6]).startswith('=SUM('),
+                  f'{pg_}: спецификация Excel — {len(body)} строк, артикулы, количество, цена, формулы суммы и итога')
+            await page.evaluate("document.querySelectorAll('#tkpModels .md-del').forEach(b => b.click()); document.querySelectorAll('#tkpExtras .ex-del').forEach(b => b.click())")
 
         # ---------- НВ ПЧ: подбор по двигателю ----------
         print('НВ ПЧ: подбор по двигателю')

@@ -63,7 +63,7 @@
     ' с даты продажи при условии соблюдения Покупателем правил монтажа и эксплуатации изделия, изложенных в руководстве по эксплуатации. ' +
     'Информация о ценах, содержащихся в данном документе, является конфиденциальной и действительна только при заказе оборудования и услуг. ' +
     'Данное предложение носит информационный характер и не является публичной офертой (согласно ст. 435 ГК РФ).';
-  const offerRows = s => [{ name: s.name, qty: s.qty, unit: 'шт', price: s.price }].concat(s.optRows || [], s.extra || []);
+  const offerRows = s => s.rowsAll || [{ name: s.name, qty: s.qty, unit: 'шт', price: s.price }].concat(s.optRows || [], s.extra || []);   // rowsAll — ТКП на несколько позиций
   const offerTotal = rows => {
     const allPriced = rows.every(r => r.price > 0), sum = rows.reduce((a, r) => a + (r.price || 0) * r.qty, 0);
     return 'Всего позиций: ' + rows.length + ', на сумму ' + (allPriced ? money(sum) : '______________') + ' рублей, включая НДС 22 %';
@@ -202,13 +202,20 @@
     if (ev) ev.preventDefault();
     const btn = ev && ev.currentTarget; if (btn) btn.style.opacity = .6;
     try {
-      const s = window.nvState();
-      s.extra = (window.getTkpExtras ? window.getTkpExtras() : []).filter(r => r.name);
+      const extra = (window.getTkpExtras ? window.getTkpExtras() : []).filter(r => r.name);
       const get = u => fetch(u).then(r => { if (!r.ok) throw new Error('Не найден файл ' + u); return r; });
       const [shellBuf, catBuf, F] = await Promise.all([get('assets/upp/shell.pdf?v=2').then(r => r.arrayBuffer()), get('assets/nv/cat.pdf?v=2').then(r => r.arrayBuffer()), window.TkpFonts.load()]);
       const shell = await PDFDocument.load(shellBuf), cat = await PDFDocument.load(catBuf);
-      const pwr = s.pwr ? await PDFDocument.load(await get('assets/nv/pwr.pdf?v=1').then(r => r.arrayBuffer())) : null;   // силовые схемы ESQ-770 из руководства
-      const dimDoc = s.dim ? await PDFDocument.load(await get('assets/nv/dim.pdf?v=1').then(r => r.arrayBuffer())) : null;   // габаритные рисунки из руководств
+      let pwrP = null, dimP = null;
+      const pwrDoc = () => pwrP || (pwrP = get('assets/nv/pwr.pdf?v=1').then(r => r.arrayBuffer()).then(b => PDFDocument.load(b)));   // силовые схемы ESQ-770 из руководства
+      const dimDocOf = () => dimP || (dimP = get('assets/nv/dim.pdf?v=1').then(r => r.arrayBuffer()).then(b => PDFDocument.load(b)));   // габаритные рисунки из руководств
+      const list = window.getTkpModels ? window.getTkpModels() : [];
+      /* Сборка ТКП по состоянию s. o (для ТКП на несколько позиций): sec — номер раздела описания позиции (листы описания,
+         расшифровки, схем, чертежа и характеристик), pageBase — номер листа описания в общем документе, clientsNo, clientsPage —
+         номер раздела и листа «Наши клиенты», front — { coverMark, toc } для общих листов. Возвращает { out, plan, rows, titles }. */
+      const build = async (s, o = {}) => {
+      const pwr = s.pwr ? await pwrDoc() : null;
+      const dimDoc = s.dim ? await dimDocOf() : null;
       /* ---------- текстовые помощники ---------- */
       const W = (str, f, size) => F[f].width(String(str), size);
       const LOG = window.__tkpLog = [];                                    // что выведено на листы — для автопроверки (tests/)
@@ -278,10 +285,11 @@
       LOG.pages = pg;
       const M = prepareMasks(doc, pg);
       const put = (i, ...a) => putOn(pg[i], ...a);
+      const iD0 = at('desc'), PN = i => String(plan[i][0] === 'clients' && o.clientsPage ? o.clientsPage : o.pageBase && i >= iD0 ? o.pageBase + i - iD0 : i);
       plan.forEach(([kind], i) => {
-        if (['titled', 'plain'].includes(kind)) { M.add(pg[i], 532, 44.5, 562, 60); put(i, String(i), 535.0, 57.0, 12.7, { f: 'R', c: TEAL }); }
-        else if (kind === 'frame') { M.add(pg[i], 526, 34, 562, 66); put(i, String(i), 535.0, 57.0, 12.7, { f: 'R', c: TEAL }); }   // номер без кружка шаблона, как на остальных листах
-        else if (kind === 'clients') { M.add(pg[i], 532, 42, 562, 57.5); put(i, String(i), 535.0, 54.5, 12.7, { f: 'R', c: TEAL }); }
+        if (['titled', 'plain'].includes(kind)) { M.add(pg[i], 532, 44.5, 562, 60); put(i, PN(i), 535.0, 57.0, 12.7, { f: 'R', c: TEAL }); }
+        else if (kind === 'frame') { M.add(pg[i], 526, 34, 562, 66); put(i, PN(i), 535.0, 57.0, 12.7, { f: 'R', c: TEAL }); }   // номер без кружка шаблона, как на остальных листах
+        else if (kind === 'clients') { M.add(pg[i], 532, 42, 562, 57.5); put(i, PN(i), 535.0, 54.5, 12.7, { f: 'R', c: TEAL }); }
       });
       const title = (i, str) => { M.add(pg[i], 52, 104, 562, 130.5); put(i, str, TX0, 122, 13, { f: 'S', c: ORANGE, maxW: TX1 - TX0 }); };
       const frameTitle = (i, str) => { M.add(pg[i], 84, 127, 520, 150); put(i, str, 302.2, 144.25, 14.8, { f: 'R', c: TEAL, a: 'c', maxW: 420 }); };
@@ -291,7 +299,7 @@
       const bw = Math.max(300, W(s.product, 'R', 20) + 12);
       pg[0].drawRectangle({ x: 36, y: pg[0].getHeight() - 708, width: bw, height: 26, color: BAND, borderWidth: 0 });
       put(0, s.product, 39.2, 699.8, 20, { f: 'R', c: WHITE });
-      put(0, s.mark, 38.6, 727.5, 15.5, { f: 'R', c: WHITE, maxW: 518 });
+      put(0, o.front && o.front.coverMark || s.mark, 38.6, 727.5, 15.5, { f: 'R', c: WHITE, maxW: 518 });
       if (s.who) put(0, s.who, 37.6 + W('Составил:', 'R', 12.5) + 7, 758.7, 12.5, { f: 'R', c: WHITE, maxW: 330 });
       else pg[0].drawRectangle({ x: 36, y: pg[0].getHeight() - 763.5, width: W('Составил:', 'R', 12.5) + 6, height: 16, color: BAND, borderWidth: 0 });   // без ФИО строку «Составил:» не показываем
       put(0, new Date().toLocaleDateString('ru-RU'), 443.5 + W('ДАТА:', 'R', 12.5) + 6, 758.7, 12.5, { f: 'R', c: WHITE });
@@ -306,12 +314,16 @@
       // подразделы описания нумеруются по порядку: 2.1, 2.2, …
       const SUB = [['decode', 'Расшифровка обозначения'], ['models', 'Модельный ряд ' + s.title], ['power', 'Силовая схема'], ['scheme', 'Схема подключения'], ['draw', 'Габаритный чертёж']]
         .filter(([k]) => at(k) >= 0), NUM = {};
-      SUB.forEach(([k], i) => { NUM[k] = '2.' + (i + 1); });
-      const toc = [['1. Технико-коммерческое предложение', at('offer')], ['2. Описание ' + WHAT, at('desc')]]
+      const SEC = o.sec || 2;
+      SUB.forEach(([k], i) => { NUM[k] = SEC + '.' + (i + 1); });
+      const T_DESC = o.sec ? SEC + '. ' + s.mark + ' — описание ' + WHAT + ' ' + s.title : '2. Описание ' + WHAT + ' ' + s.title;
+      const T_TECH = o.sec ? SEC + '.' + (SUB.length + 1) + ' Технические характеристики ' + s.mark : '3. Основные технические характеристики предлагаемого оборудования';
+      const toc = o.front && o.front.toc ? o.front.toc : [['1. Технико-коммерческое предложение', at('offer')], ['2. Описание ' + WHAT, at('desc')]]
         .concat(SUB.map(([k, t]) => [NUM[k] + ' ' + t, at(k)]),
           [['3. Основные технические характеристики предлагаемого оборудования', at('tech0')], ['4. Наши клиенты', at('clients')]]);
+      const tStep = Math.min(28.95, 430 / Math.max(1, toc.length));
       toc.forEach(([t, n], k) => {
-        const y = 174.0 + k * 28.95, num = String(n), nw = W(num, 'L', 9.6), tw = put(2, t, 74, y, 9.6);
+        const y = 174.0 + k * tStep, num = String(n), nw = W(num, 'L', 9.6), tw = put(2, t, 74, y, 9.6);
         const x0 = 74 + tw + 4, x1 = 535 - nw - 4, dw = W('.', 'L', 9.6), cnt = Math.max(0, Math.floor((x1 - x0) / dw));
         put(2, '.'.repeat(cnt), x1 - cnt * dw, y, 9.6);
         put(2, num, 535, y, 9.6, { a: 'r' });
@@ -321,7 +333,7 @@
       drawOfferTable(pg[3], s, putOn, wrap, para);
       /* ---------- описание ---------- */
       const iDesc = at('desc');
-      title(iDesc, '2. Описание ' + WHAT + ' ' + s.title);
+      title(iDesc, T_DESC);
       drawDescription(pg[iDesc], s, para, putOn, W);
       /* ---------- расшифровка обозначения и модельный ряд ---------- */
       const iDec = at('decode');
@@ -384,32 +396,94 @@
       }
       /* ---------- технические характеристики ---------- */
       const i0 = at('tech0');
-      title(i0, '3. Основные технические характеристики предлагаемого оборудования');
+      title(i0, T_TECH);
       layoutTable(rows, pg.slice(i0, i0 + tPages), W, wrap, putOn);
       /* ---------- «Наши клиенты» ---------- */
       const iK = at('clients');
-      M.add(pg[iK], 54, 104, 330, 127); put(iK, '4. Наши клиенты', 59.2, 120.0, 13, { f: 'S', c: ORANGE });
+      M.add(pg[iK], 54, 104, 330, 127); put(iK, (o.clientsNo || 4) + '. Наши клиенты', 59.2, 120.0, 13, { f: 'S', c: ORANGE });
       M.apply();
       if (window.PdfScrub) await window.PdfScrub.scrub(doc);
       const out = await doc.save({ useObjectStreams: true });
+      return { out, plan, rows, T_DESC, T_TECH, log: LOG };
+      };   // build
+      const techOf = (r, s) => ({ title: r.T_TECH, rows: r.rows.map(([k, v]) => k === '§' ? { section: v } : { label: k, value: v }) });
+      const save = (bytes, name) => {
+        const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+        const link = document.createElement('a'); link.href = url; link.download = name;
+        document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+      };
+      if (list.length) return await generateMulti(list, fmt, extra, build, techOf, save);
+      const s = window.nvState(); s.extra = extra;
+      const r = await build(s);
       if (fmt === 'docx') {
         if (!window.TkpDocx) throw new Error('не загружен модуль Word (tkp_docx.js)');
         const orows = offerRows(s);
-        await window.TkpDocx.upp({ pdf: out, s, plan,
+        await window.TkpDocx.upp({ pdf: r.out, s, plan: r.plan,
           offer: { rows: orows, money, warranty: warranty(s), total: offerTotal(orows) },
-          desc: { title: '2. Описание ' + WHAT + ' ' + s.title, blocks: descBlocks(s) },
-          tech: { title: '3. Основные технические характеристики предлагаемого оборудования',
-            rows: rows.map(([k, v]) => k === '§' ? { section: v } : { label: k, value: v }) } });
+          desc: { title: r.T_DESC, blocks: descBlocks(s) }, tech: techOf(r, s) });
         registry(s, orows, 'Word');
         return;
       }
-      const url = URL.createObjectURL(new Blob([out], { type: 'application/pdf' }));
-      const link = document.createElement('a'); link.href = url;
-      link.download = 'TKP_' + s.mark.replace(/[ /]/g, '_') + '.pdf';
-      document.body.appendChild(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+      save(r.out, 'TKP_' + s.mark.replace(/[ /]/g, '_') + '.pdf');
       registry(s, offerRows(s), 'PDF');
     } catch (e) { console.error(e); alert('Не удалось сформировать ТКП: ' + e.message); }
     finally { if (btn) btn.style.opacity = 1; }
+  }
+
+  /* ================= ТКП на несколько позиций =================
+     Список «Несколько моделей в одном ТКП» (nv_common.js): у каждой позиции — снимок формы (formstate.js), количество и цена.
+     Общие листы — обложка (все маркировки), письмо, содержание, предложение (все позиции и их опции строками, затем прочее
+     оборудование), «Наши клиенты». У каждой позиции — свой раздел: описание серии, расшифровка, схемы, чертёж, характеристики.
+     Каждая позиция собирается по своей конфигурации (форма временно переключается на неё и потом возвращается). */
+  async function generateMulti(list, fmt, extra, build, techOf, save) {
+    if (!window.FormStateSnapshot || !window.FormStateApply) throw new Error('нет модуля сохранения формы (formstate.js)');
+    const $ = id => document.getElementById(id), orig = window.FormStateSnapshot(), author = $('tkpAuthor').value;
+    const priceOf = p => parseFloat(String(p || '').replace(/\s/g, '').replace(',', '.')) || 0;
+    let S;
+    try {
+      S = list.map(md => {
+        window.FormStateApply(md.cfg); $('tkpAuthor').value = author; $('tkpQty').value = md.qty;   // опции — на количество позиции
+        const s = window.nvState();
+        if (s.mark !== md.mark) throw new Error('конфигурация ' + md.mark + ' не восстановилась (получилось ' + s.mark + ') — удалите её из списка и добавьте заново');
+        s.qty = md.qty; s.price = priceOf(md.price); s.extra = [];
+        return s;
+      });
+    } finally { window.FormStateApply(orig); $('tkpAuthor').value = author; }
+    const n = S.length, parts = [];
+    let base = 4;                                                       // обложка, письмо, содержание, предложение — листы 0–3
+    for (let k = 0; k < n; k++) {
+      const r = await build(S[k], { sec: k + 2, pageBase: base, clientsNo: n + 2 });
+      const a = r.plan.findIndex(x => x[1] === 'desc'), b = r.plan.findIndex(x => x[0] === 'clients');
+      parts.push({ r, a, b, base }); base += b - a;
+    }
+    const rowsAll = S.flatMap(s => [{ name: s.name, qty: s.qty, unit: 'шт', price: s.price }].concat(s.optRows || [])).concat(extra);
+    const marks = S.map(s => s.mark), coverMark = n <= 3 ? marks.join('; ') : marks.slice(0, 2).join('; ') + ' и ещё ' + (n - 2) + ' поз.';
+    const toc = [['1. Технико-коммерческое предложение', 3]].concat(S.map((s, k) => [(k + 2) + '. ' + s.mark, parts[k].base]),
+      [[(n + 2) + '. Наши клиенты', base]]);
+    const s0 = Object.assign({}, S[0], { rowsAll, extra });
+    const front = await build(s0, { front: { coverMark, toc }, clientsNo: n + 2, clientsPage: base });
+    const { PDFDocument } = window.PDFLib, doc = await PDFDocument.create(), plan = [];
+    const take = async (bytes, idx, tag) => {
+      const src = await PDFDocument.load(bytes), pages = await doc.copyPages(src, idx);
+      pages.forEach((p, j) => { doc.addPage(p); plan.push(tag(idx[j])); });
+    };
+    const fp = front.plan, fK = fp.findIndex(x => x[0] === 'clients');
+    await take(front.out, [0, 1, 2, 3], i => fp[i]);
+    for (let k = 0; k < n; k++) { const P = parts[k]; await take(P.r.out, [...Array(P.b - P.a).keys()].map(j => P.a + j), i => [P.r.plan[i][0], P.r.plan[i][1], k]); }
+    await take(front.out, [fK], i => fp[i]);
+    const at = (log, i) => typeof i === 'number' ? i : log.pages.indexOf(i);                          // журнал — номерами листов итогового документа
+    window.__tkpLog = [].concat(front.log.filter(([p]) => at(front.log, p) < 4).map(([p, t]) => [at(front.log, p), t]),
+      ...parts.map(P => P.r.log.map(([p, t]) => [at(P.r.log, p), t]).filter(([i]) => i >= P.a && i < P.b).map(([i, t]) => [P.base + i - P.a, t])),
+      front.log.filter(([p]) => at(front.log, p) === fK).map(([, t]) => [base, t]));
+    const out = await doc.save({ useObjectStreams: true });
+    const name = 'TKP_' + (n > 1 ? n + '_poz_' : '') + S[0].mark.replace(/[ /]/g, '_');
+    if (fmt === 'docx') {
+      if (!window.TkpDocx) throw new Error('не загружен модуль Word (tkp_docx.js)');
+      await window.TkpDocx.upp({ pdf: out, s: Object.assign({}, s0, { mark: marks.join('; ') }), plan, fileName: name,
+        offer: { rows: rowsAll, money, warranty: warranty(s0), total: offerTotal(rowsAll) },
+        desc: parts.map((P, k) => ({ title: P.r.T_DESC, blocks: descBlocks(S[k]) })), tech: parts.map((P, k) => techOf(P.r, S[k])) });
+    } else save(out, name + '.pdf');
+    registry(Object.assign({}, s0, { mark: marks.join('; '), qty: S.reduce((a, s) => a + s.qty, 0) }), rowsAll, fmt === 'docx' ? 'Word' : 'PDF');
   }
 
   /* ================= Силовая схема ПЧ (вектор): выпрямитель — ЗПТ — инвертор =================

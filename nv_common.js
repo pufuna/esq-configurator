@@ -28,6 +28,39 @@
     if (!noFocus) row.querySelector('.ex-n').focus();
   }
   window.addExtraRow = addExtraRow;
+
+  /* ===== Несколько ПЧ/УПП в одном ТКП: снимок формы (formstate.js) + количество и цена ===== */
+  function addTkpModelRow(m) {
+    const box = $('tkpModels'); if (!box) return;
+    const row = document.createElement('div');
+    row.className = 'md-row'; row.dataset.cfg = JSON.stringify(m.cfg || {}); row.dataset.mark = m.mark || ''; row.dataset.summary = m.summary || '';
+    row.innerHTML = '<div class="md-mark"></div>' +
+      '<div><small>Кол-во</small><input type="number" class="md-q" min="1" value="1"></div>' +
+      '<div><small>Цена за ед., руб.</small><input type="text" class="md-p" placeholder="Необязательно"></div>' +
+      '<div><button type="button" class="md-del" title="Убрать позицию из ТКП" aria-label="Убрать позицию из ТКП">×</button></div>';
+    row.querySelector('.md-mark').textContent = m.mark || '';
+    if (m.summary) { const sm = document.createElement('small'); sm.textContent = m.summary; row.querySelector('.md-mark').appendChild(sm); }
+    if (m.qty) row.querySelector('.md-q').value = m.qty;
+    if (m.price) row.querySelector('.md-p').value = m.price;
+    row.querySelector('.md-del').onclick = () => { row.remove(); updateModelsNote(); };
+    box.appendChild(row); updateModelsNote();
+  }
+  function updateModelsNote() {
+    const n = document.querySelectorAll('#tkpModels .md-row').length, b = document.querySelector('.md-add');
+    if (b) b.textContent = n ? '+ Добавить текущую позицию в ТКП (в списке: ' + n + ')' : '+ Добавить текущую позицию в ТКП';
+  }
+  window.addModelToTkp = function () {
+    const cfg = window.FormStateSnapshot ? window.FormStateSnapshot() : {};
+    Object.keys(cfg).forEach(k => { if (/^(tkpAuthor|tkpQty|tkpPrice|mp[A-Z]|br[A-Z])/.test(k)) delete cfg[k]; });   // составитель общий, кол-во и цена — в строке списка
+    const mark = $('result').textContent.trim();
+    if ([...document.querySelectorAll('#tkpModels .md-row')].some(r => r.dataset.mark === mark) && !confirm('Позиция ' + mark + ' уже в списке. Добавить ещё раз?')) return;
+    addTkpModelRow({ cfg, mark, qty: Math.max(1, parseInt($('tkpQty').value, 10) || 1), price: $('tkpPrice').value.trim(), summary: ($('old-result') || {}).textContent ? $('old-result').textContent.trim() : '' });
+  };
+  window.addTkpModelRow = addTkpModelRow;
+  window.getTkpModels = () => Array.from(document.querySelectorAll('#tkpModels .md-row')).map(row => ({
+    cfg: JSON.parse(row.dataset.cfg || '{}'), mark: row.dataset.mark, summary: row.dataset.summary,
+    qty: Math.max(1, parseInt(row.querySelector('.md-q').value, 10) || 1), price: String(row.querySelector('.md-p').value).trim()
+  }));
   window.getTkpExtras = () => Array.from(document.querySelectorAll('#tkpExtras .ex-row')).map(row => ({
     name: row.querySelector('.ex-n').value.replace(/\s+/g, ' ').trim(),
     qty: Math.max(1, parseInt(row.querySelector('.ex-q').value, 10) || 1),

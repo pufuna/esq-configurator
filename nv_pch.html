@@ -161,6 +161,14 @@
         <div id="tkpExtras"></div>
         <button type="button" class="btn btn-line add-row" onclick="addExtraRow()">+ Добавить строку</button>
       </div>
+      <div class="extras models">
+        <div class="extras-head">
+          <label>Несколько позиций в одном ТКП</label>
+          <span class="note">Настройте позицию и добавьте её в список, затем настройте следующую. Если список пуст — ТКП на текущую позицию.</span>
+        </div>
+        <div id="tkpModels"></div>
+        <button type="button" class="btn btn-line add-row md-add" onclick="addModelToTkp()">+ Добавить текущую позицию в ТКП</button>
+      </div>
     </section>
 
     </div>
@@ -175,7 +183,7 @@
           <div class="result-title">Комплектация</div>
           <div id="old-result"></div>
           <div class="btns">
-            <div class="tkp-row"><a href="#" class="btn btn-primary" onclick="downloadTKP(event)">Скачать ТКП (PDF)</a><a href="#" class="btn btn-word" onclick="downloadTKP(event, 'docx')" title="ТКП в Word: таблица предложения, описание и характеристики — редактируемым текстом">Word</a></div>
+            <div class="tkp-row"><a href="#" class="btn btn-primary" onclick="downloadTKP(event)">Скачать ТКП (PDF)</a><a href="#" class="btn btn-word" onclick="downloadTKP(event, 'docx')" title="ТКП в Word: таблица предложения, описание и характеристики — редактируемым текстом">Word</a><a href="#" class="btn btn-word btn-xlsx" onclick="downloadSpecXlsx(event)" title="Спецификация в Excel: позиции, опции и прочее оборудование с артикулами, количеством, ценой и суммой">Excel</a></div>
             <a href="#" class="btn btn-teal techdesc-btn" onclick="toggleTechDesc(event)">Техническое описание</a>
             <a href="#" class="btn btn-line copy-btn" onclick="copyTechDesc(event)">Копировать описание</a>
           </div>
@@ -636,6 +644,7 @@
   })();
   </script>
   <script src="formstate.js"></script>
+  <script src="spec_xlsx.js"></script>
   <script>document.addEventListener('DOMContentLoaded', () => FormState('esq.nvpch'));   // сохранение формы и ссылка на конфигурацию</script>
 </body>
 </html>

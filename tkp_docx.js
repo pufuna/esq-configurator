@@ -218,38 +218,38 @@
 
   /* ================= УПП: ESQ F HVS =================
      plan — порядок листов PDF (из tkp_upp.js); тексты — offer, desc (абзацы), tech (строки таблицы характеристик). */
-  async function upp({ pdf, s, plan, offer, desc, tech }) {
-    const D = await docxLib(), K = kit(D);
+  async function upp({ pdf, s, plan, offer, desc, tech, fileName }) {
+    // ТКП на несколько позиций (НВ): desc и tech — массивы по позициям, в plan у листов позиции третий элемент — её номер
+    const D = await docxLib(), K = kit(D), descs = [].concat(desc), techs = [].concat(tech), pos = x => x[2] || 0;
     const at = key => plan.findIndex(x => x[1] === key || x[0] === key);
-    const iOffer = at('offer'), iDesc = at('desc'), tIdx = plan.map((x, i) => /^tech\d+$/.test(x[1] || '') ? i : -1).filter(i => i >= 0);
-    const textIdx = new Set([iOffer, iDesc, ...tIdx]);
+    const iOffer = at('offer'), dIdx = plan.map((x, i) => x[1] === 'desc' ? i : -1).filter(i => i >= 0), tIdx = plan.map((x, i) => /^tech\d+$/.test(x[1] || '') ? i : -1).filter(i => i >= 0);
+    const textIdx = new Set([iOffer, ...dIdx, ...tIdx]);
     const IMG = plan.map((x, i) => i).filter(i => !textIdx.has(i));
     const [img, U] = await Promise.all([renderPages(pdf, IMG), ui()]);
 
-    const descChildren = [K.h(desc.title)];
-    desc.blocks.forEach(b => {
-      if (b.head) descChildren.push(K.p(b.head, { bold: true, before: 6, keepNext: true, color: b.teal ? TEAL : undefined }));
-      (b.paras || []).forEach(t => descChildren.push(K.p(t, { justify: true, indent: 16 })));
-      (b.bullets || []).forEach(t => descChildren.push(K.p(Array.isArray(t)                       // [заголовок полужирным, остальной текст]
-        ? [K.run('•\t', { color: b.teal ? TEAL : INK }), K.run(t[0], { bold: true }), K.run(t[1])] : [K.run('•\t'), K.run(t)], { hanging: 12, after: 2 })));
-    });
+    const descChildren = d => {
+      const out = [K.h(d.title)];
+      d.blocks.forEach(b => {
+        if (b.head) out.push(K.p(b.head, { bold: true, before: 6, keepNext: true, color: b.teal ? TEAL : undefined }));
+        (b.paras || []).forEach(t => out.push(K.p(t, { justify: true, indent: 16 })));
+        (b.bullets || []).forEach(t => out.push(K.p(Array.isArray(t)                       // [заголовок полужирным, остальной текст]
+          ? [K.run('•\t', { color: b.teal ? TEAL : INK }), K.run(t[0], { bold: true }), K.run(t[1])] : [K.run('•\t'), K.run(t)], { hanging: 12, after: 2 })));
+      });
+      return out;
+    };
+    const TW2 = [3500, 6100];
+    const techRows = t => t.rows.map(r => r.section ? K.tr([K.td(r.section, { span: 2, align: 'c', bold: true, fill: HEADBG, size: 10 })])
+      : K.tr([K.td(r.label, { w: TW2[0], align: 'c' }), K.td(Array.isArray(r.value) ? r.value : (r.value || '—'), { w: TW2[1], align: 'c' })]));
 
-    const TW2 = [3500, 6100], techRows = [];
-    tech.rows.forEach(r => {
-      if (r.section) techRows.push(K.tr([K.td(r.section, { span: 2, align: 'c', bold: true, fill: HEADBG, size: 10 })]));
-      else techRows.push(K.tr([K.td(r.label, { w: TW2[0], align: 'c' }), K.td(Array.isArray(r.value) ? r.value : (r.value || '—'), { w: TW2[1], align: 'c' })]));
-    });
-
-    const sections = [];
-    let techDone = false;
+    const sections = [], techDone = new Set();
     plan.forEach((x, i) => {
       if (i === iOffer) sections.push(K.textSection(offerBlock(K, offer, '1. Технико-коммерческое предложение'), U, i));
-      else if (i === iDesc) sections.push(K.textSection(descChildren, U, i));
-      else if (tIdx.includes(i)) { if (!techDone) { sections.push(K.textSection([K.h(tech.title), K.table(techRows, TW2)], U, i)); techDone = true; } }
+      else if (dIdx.includes(i)) sections.push(K.textSection(descChildren(descs[pos(x)] || descs[0]), U, i));
+      else if (tIdx.includes(i)) { const t = techs[pos(x)] || techs[0]; if (!techDone.has(pos(x))) { sections.push(K.textSection([K.h(t.title), K.table(techRows(t), TW2)], U, i)); techDone.add(pos(x)); } }
       else sections.push(K.imagePage(img[i]));
     });
     const doc = new D.Document({ creator: s.who || 'ООО «Элком»', title: 'ТКП ' + s.mark, styles: { default: { document: { run: { font: FONT, size: 20 } } } }, sections });
-    save(await D.Packer.toBlob(doc), fileBase(s.mark) + '.docx');
+    save(await D.Packer.toBlob(doc), (fileName || fileBase(s.mark)) + '.docx');
   }
 
   window.TkpDocx = { pch, upp };

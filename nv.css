@@ -268,3 +268,11 @@ select:disabled,input[readonly]{background-color:var(--teal-ll);color:#3c4a4d;cu
 .br-calc summary{cursor:pointer;color:var(--teal);font-weight:500;font-size:13.5px}
 .br-calc .note{color:var(--muted);font-size:12.5px;margin-top:8px}
 .br-calc .note.ok{color:var(--teal-d);font-weight:500}.br-calc .note.warn{color:#b54708;font-weight:600}
+.md-row{display:grid;grid-template-columns:minmax(0,1fr) 78px 140px 38px;gap:8px;align-items:end;padding:10px;margin-bottom:10px;background:var(--orange-l,#fff3ec);border:1px solid #f6c7ae;border-radius:12px}
+.md-row .md-mark{font-weight:600;color:var(--teal);font-size:14px;overflow-wrap:anywhere;align-self:center}
+.md-row .md-mark small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:2px}
+.md-row small{display:block;color:var(--muted);font-size:11.5px;margin:0 0 3px 2px}
+.md-row .md-del{min-height:42px;border:1.5px solid var(--line);background:#fff;border-radius:10px;color:#b42318;font-size:20px;line-height:1;cursor:pointer}
+.extras.models{margin-top:14px}
+@media (max-width:720px){.md-row{grid-template-columns:1fr 1fr 38px}.md-row .md-mark{grid-column:1 / -1}}
+.btn-xlsx{color:#1d6f42;border-color:#1d6f42}.btn-xlsx:hover{background:#edf7f0}
