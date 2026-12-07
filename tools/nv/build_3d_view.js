@@ -720,6 +720,27 @@ function keypadGS7(name, meshes, M) {
   const sm = surfaceFn(R, meshes.filter(m => !m.keep), x0, x1, Yb - 30, Yb - 2, cover.mx[2] + 1), zs = [.15, .3, .7, .85].map(f => sm(x0 + (x1 - x0) * f, Yb - 15)).filter(Boolean).map(h => h.z);
   const zface = zs.length ? Math.min(...zs) : cover.mx[2];                  // лицо крышки под пультом
   let yf = cover.mn[1]; for (let y = cover.mn[1]; y < cover.mn[1] + 0.4 * (cover.mx[1] - cover.mn[1]); y += 1) { let ok = 0; for (const f of [.2, .5, .8]) { const h = sf(x0 + (x1 - x0) * f, y); if (h && h.z > zface - 8) ok++; } if (ok === 3) { yf = y; break; } }
+  // ниша под нижним краем крышки (малый корпус, между двумя винтами): ровное дно на 35–70 мм глубже лица — клеммник ставится в неё
+  const sn = surfaceFn(R, meshes.filter(m => !m.keep), lo[0], hi[0], lo[1], yf, cover.mx[2] + 1), cxm = (lo[0] + hi[0]) / 2;
+  const dep = (x, y) => { const h = sn(x, y); return h ? zface - h.z : 1e9; };
+  const rows = []; for (let y = Math.floor(yf) - 1; y > lo[1]; y -= 0.5) { const d = [.3, .4, .5, .6, .7].map(f => dep(lo[0] + BW * f, y)); const m = d.reduce((a, b) => a + b) / 5;
+    rows.push({ y, ok: d.every(v => v > 35 && v < 70 && Math.abs(v - m) < 1.5), m }); }
+  let nb = null; for (let k = 0; k < rows.length; k++) if (rows[k].ok) { let e = k; while (e + 1 < rows.length && rows[e + 1].ok && Math.abs(rows[e + 1].m - rows[k].m) < 1.5) e++;
+    if (rows[k].y - rows[e].y >= 6) { nb = { yt: rows[k].y, yb: rows[e].y, d: rows[k].m }; break; } k = e; }
+  if (nb) {
+    const ym = (nb.yt + nb.yb) / 2, fl = d => Math.abs(d - nb.d) < 2;
+    let nx0 = cxm, nx1 = cxm; while (nx0 > lo[0] && fl(dep(nx0 - 0.5, ym))) nx0 -= 0.5; while (nx1 < hi[0] && fl(dep(nx1 + 0.5, ym))) nx1 += 0.5;
+    let ny1 = nb.yt; while (ny1 < yf && (fl(dep(cxm, ny1 + 0.5)) || dep(cxm, ny1 + 0.5) > 100)) ny1 += 0.5;   // над дном — сквозная щель, клеммник её закрывает
+    const zb = zface - nb.d, a0 = nx0 + 1.5, a1 = nx1 - 1.5, b0 = nb.yb + 0.8, b1 = Math.min(ny1, b0 + 15), hh = b1 - b0, dz = Math.min(11, nb.d - 30);
+    const n = Math.max(8, Math.round((a1 - a0) / 5.08 / 2)), gap = (a1 - a0) * .04, gw = (a1 - a0 - gap) / 2, tb = [];
+    for (let g = 0; g < 2; g++) { const a = a0 + g * (gw + gap), pitch = gw / n;
+      tb.push(boxMesh(R, a, a + gw, b0, b1, zb, zb + dz * .55, '#2f8f4a'), boxMesh(R, a, a + gw, b0 + hh * .45, b1, zb + dz * .55, zb + dz, '#2f8f4a'));
+      for (let i = 0; i < n; i++) { const cx = a + pitch * (i + .5);
+        tb.push(diskMesh(R, cx, b0 + hh * .72, pitch * .32, zb + dz, zb + dz + .4, '#b8bcc0', 16),
+                boxMesh(R, cx - pitch * .3, cx + pitch * .3, b0 + hh * .08, b0 + hh * .36, zb + dz * .55, zb + dz * .55 + .3, '#101112')); } }
+    if (process.env.VERBOSE) console.log('  клеммник GS7 в нише', [a0, a1, b0, b1, nb.d].map(Math.round).join(' '));
+    tb.forEach(m => { m.part = 'Клеммник'; }); meshes.push(...tb); return;
+  }
   const y0 = yf + 5, y1 = y0 + 13, yl = y1 + 9;   // yl — верх полосы с подписями
   if (yl > Yb - 4) { console.log('  клеммник GS7 не помещается под пультом', name); return; }
   const surf = surfaceFn(R, meshes.filter(m => !m.keep), x0 - 3, x1 + 3, y0 - 3, yl + 1, cover.mx[2] + 1);
