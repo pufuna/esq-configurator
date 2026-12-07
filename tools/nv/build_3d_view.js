@@ -847,6 +847,7 @@ function keypad190(name, meshes, M) {
     add.push(boxMesh(R, L.mn[0], L.mx[0], L.mn[1], L.mx[1], z - 0.3, z, '#050607'), textMesh(R, '50.00', (L.mn[0] + L.mx[0]) / 2, (L.mn[1] + L.mx[1]) / 2, (L.mx[1] - L.mn[1]) * .6, z + .05, '#e0362e')); }
   add.forEach((m, i) => { m.part = i ? 'Пульт:' + i : 'Пульт'; }); meshes.push(...add);
 }
+const nicheOf = (bx, hi) => bx.filter(b => b.mx[2] > hi[2] - 25 && b.mx[0] - b.mn[0] > 80 && b.mx[0] - b.mn[0] < 95 && b.mx[1] - b.mn[1] > 100 && b.mx[1] - b.mn[1] < 115);
 function keypad(name, meshes, M) {
   const cfg = KEYPAD[name]; if (!cfg) return;
   const R = Rof(M), bx = meshes.map(m => sceneBox(m, R));
@@ -863,9 +864,10 @@ function keypad(name, meshes, M) {
     if (cl.length < 2) { console.log('  защёлки пульта не найдены', name); return; }
     const xl = Math.min(...cl.map(b => b.mn[0])), ya = Math.min(...cl.map(b => b.mn[1])), yb = Math.max(...cl.map(b => b.mx[1]));
     X0 = xl - 2; X1 = X0 + 72; Y0 = ya - 12; Y1 = yb + 12;
-  } else if (cfg.win) {                                         // ниша пульта: плоская деталь спереди ≈ 89×109 мм
-    const wn = bx.filter(b => b.mx[2] > hi[2] - 25 && b.mx[0] - b.mn[0] > 80 && b.mx[0] - b.mn[0] < 95 && b.mx[1] - b.mn[1] > 100 && b.mx[1] - b.mn[1] < 115);
+  } else if (cfg.win || (cfg.frac && nicheOf(bx, hi).length)) {   // ниша пульта: плоская деталь спереди ≈ 89×109 мм (у шкафов F770 — по центру двери)
+    const wn = nicheOf(bx, hi);
     if (!wn.length) { console.log('  ниша пульта не найдена', name); return; }
+    if (cfg.frac && process.env.VERBOSE) console.log('  пульт в нише', name, wn.map(b => b.mn.map(q => q.toFixed(0)) + ' / ' + b.mx.map(q => q.toFixed(0))).join(' ; '));
     X0 = Math.min(...wn.map(b => b.mn[0])) + 2; X1 = Math.max(...wn.map(b => b.mx[0])) - 2; Y0 = Math.min(...wn.map(b => b.mn[1])) + 2; Y1 = Math.max(...wn.map(b => b.mx[1])) - 2;
     if (cfg.led) { const xc = (X0 + X1) / 2; Y1 += 2; X0 = xc - LEDK.w / 2; X1 = xc + LEDK.w / 2; Y0 = Y1 - LEDK.h; }   // верх пульта — по верху ниши (как на чертеже)
     if (cfg.ip54) {                                             // ширина — как на фото: около 0,36 ширины лицевой стороны (не больше 78 мм)
@@ -972,7 +974,7 @@ const LOGO = [
   [/^ESQ-GS7_(90|250|400|500)/, { x: 0.5, y: 0.17, w: 0.1, kpc: 0.62, kpf: 1.8, kph: 7 }],   // крупные: на скосе держателя пульта мешают винты — по центру под держателем, на ровной панели
   [/^ESQ-GS7/, { x: 0.5, y: 0.17, w: 0.1 }],
   [/^ESQ-GS9_/, { x: 0.5, y: 0.185, w: 0.17, on: '#d9cdae', py: 0.1, pw: 0.3 }],   // вверху по центру бежевой панели (on — цвет панели, py/pw — доли панели)
-  [/^ESQ_F770_IP54/, { old: true, x: 0.5, y: 0.14, w: 0.2 }],          // старый логотип STEP заменяется; где его нет — над пультом по центру
+  [/^ESQ_F770_IP54/, { old: true, x: 0.5, y: 0.14, w: 0.2, overKp: true }],          // старый логотип STEP заменяется; где его нет — над пультом по центру
 ];
 /* таблички «ВНИМАНИЕ» по фото: x, y — центр (доли), w, h — доли ширины и высоты лицевой стороны; bg — подложка, fg — рамка и текст */
 const LABEL = [
@@ -1004,6 +1006,11 @@ function logos(name, meshes, M) {
   else if (rule.old && rule.x == null) return;
   else if (pan) { w = rule.pw * (pan.mx[0] - pan.mn[0]); cx = (pan.mn[0] + pan.mx[0]) / 2; cy = pan.mx[1] - rule.py * (pan.mx[1] - pan.mn[1]); }   // по лицевой панели
   else { w = rule.w * (bhi[0] - blo[0]); cx = blo[0] + rule.x * (bhi[0] - blo[0]); cy = bhi[1] - rule.y * (bhi[1] - blo[1]); }
+  if (rule.overKp) {                                                // логотип STEP на месте пульта (шкафы F770: пульт в нише по центру двери) — по центру между верхом двери и пультом
+    const kb = bx.filter((b, i) => /^Пульт/.test(meshes[i].part || ''));
+    if (kb.length) { const k0 = Math.min(...kb.map(b => b.mn[0])), k1 = Math.max(...kb.map(b => b.mx[0])), ky1 = Math.max(...kb.map(b => b.mx[1])), hh = w * logoRings().h / logoRings().w;
+      if (cx + w / 2 > k0 && cx - w / 2 < k1 && cy - hh / 2 < ky1 + 10) { cx = (k0 + k1) / 2; cy = (ky1 + bhi[1]) / 2; if (process.env.VERBOSE) console.log('  логотип над пультом', name, cy.toFixed(1)); } }
+  }
   let badgeWH = null;
   if (rule.kp) {                                                    // по пульту: ширина подложки — доля пульта, верх — под пультом, низ — не на клеммах
     const kb = bx.filter((b, i) => /^Пульт/.test(meshes[i].part || ''));
