@@ -11,12 +11,12 @@ OUT = os.path.join(ROOT, 'assets', 'nv', 'photo')
 E = 'https://www.elcomspb.ru/upload/dev2fun.imagecompress/webp/iblock/'
 CLOUD = 'https://cloud.elcomspb.ru/public.php/dav/files/QLrkngemd48ToXR/ESQ/'
 SRC = {   # id: (адрес, обрезка сверху — доля высоты, без надписи на картинке)
-    '230': (E + '%s', 0.2), '770': (E + '%s', 0), '770s': (E + '%s', 0), 'f190s': (E + '%s', 0), 'f770': (E + '%s', 0),
+    '230': (E + '%s', 0.2), '770': (E + '%s', 0), '770s': (E + '%s', 0), 'f190s': ('https://www.elcomspb.ru/upload/dev2fun.imagecompress/webp/uf/318/1bg2tqxx6kis9los7h0vo2eixq8bxwcg.webp', 0), 'f770': (E + '%s', 0),
     'gs7': (E + '%s', 0), 'gs9': (E + '%s', 0), 'gs9mini': (E + '%s', 0),
     '790': (CLOUD + 'Преобразователь%20частоты%20F%20790/Фотографии/15кВт/08.04.305086_01%20(1).jpg', 0),
 }
 FILES = {'230': '440/3rxjddwduv192yjshyaaz6jibx3raao7.webp', '770': '91d/5c2b8px9e03g72y1j0g25f4al8f3bit2.webp',
-         '770s': '994/w5cepzrtgnns1f3d0aiyraa61ii629zn.webp', 'f190s': 'b6c/av2hn2kz7qitjwq55fb9xi20yrqeuyng.webp',
+         '770s': '994/w5cepzrtgnns1f3d0aiyraa61ii629zn.webp',
          'f770': 'e14/x45g6qb25i6ou3y5raxuebj10ysjn3j9.webp', 'gs7': '1d2/ie035f1in02lwsni5ad4mzo2dvkg9f1o.webp',
          'gs9': '1fe/fizyhfg8gnpeyp3mdrrficypvj9fwtcv.webp', 'gs9mini': '6b7/m11ye8ltw0y07ivam531fg6t0dq34giq.webp'}
 H = 640
@@ -27,7 +27,7 @@ H = 640
 # искажается тем же преобразованием. Буквы перенимают светотень корпуса и мягкость фото — логотип выглядит напечатанным, а не наклеенным.
 LOGO = {'230': dict(area=(390, 370, 467, 442), warp=True), '770': dict(area=(45, 77, 131, 140), warp=True),
         '770s': dict(area=(133, 445, 197, 488), warp=True), '790': dict(area=(143, 168, 178, 185), light=True, fill='dark', sc=0.85),
-        'f190s': dict(area=(70, 421, 165, 455), fill='light', sc=0.9), 'f770': dict(area=(142, 81, 219, 141), warp=True),
+        'f190s': dict(area=(391, 374, 466, 432), warp=True), 'f770': dict(area=(142, 81, 219, 141), warp=True),
         'gs7': dict(area=(76, 153, 114, 179)), 'gs9': dict(area=(311, 137, 371, 174), warp=True),
         'gs9mini': dict(area=(90, 157, 143, 194), light=True, fill='dark')}
 REF_AREA, REF_PAD = (45, 77, 131, 140), 12        # где старый логотип на esq_logo_old_ref.png (он вырезан с отступом REF_PAD)
