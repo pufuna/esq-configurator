@@ -200,7 +200,7 @@ function flattenText(name, meshes, M) {
     if (m.keep || !m.index || m.index.array.length < 300) return;
     if (process.env.FLATSKIP && process.env.FLATSKIP.split(',').includes(String(meshes.indexOf(m)))) return;
     const p = m.attributes.position.array, n = p.length / 3, V = new Float64Array(p.length);
-    let I = Array.from(m.index.array);
+    const I = m.index.array;
     for (let j = 0; j < n; j++) { const q = toScene(R, [p[3 * j], p[3 * j + 1], p[3 * j + 2]]); V[3 * j] = q[0]; V[3 * j + 1] = q[1]; V[3 * j + 2] = q[2]; }
     const lo = [0, 1, 2].map(k => { let v = 1e9; for (let j = 0; j < n; j++) v = Math.min(v, V[3 * j + k]); return v; }), hi = [0, 1, 2].map(k => { let v = -1e9; for (let j = 0; j < n; j++) v = Math.max(v, V[3 * j + k]); return v; });
     const hv = new Set(); if (m.brep_faces) for (const c of require('./holes3d.js').concaveCylinders(m)) for (const j of c.vs) hv.add(j);   // стенки отверстий — не надпись
@@ -225,18 +225,17 @@ function flattenText(name, meshes, M) {
           if (cnt < 24 || (tb[2] - tb[0]) * (tb[3] - tb[1]) > 0.35 * (e[2] - e[0]) * (e[3] - e[1])) continue;   // надпись — малая часть грани, а не вся она (рёбра, выдавки листа)
           const g = 0.3, inside = j => { const d = sg * (c0 - V[3 * j + k]); return d >= -0.02 && d <= 1.1 && V[3 * j + u] >= tb[0] - g && V[3 * j + u] <= tb[2] + g && V[3 * j + w] >= tb[1] - g && V[3 * j + w] <= tb[3] + g; };
           if ([...hv].some(j => inside(j))) continue;                   // в области — отверстие: крышка закрыла бы его
-          for (let t = 0; t < I.length; t += 3) if (inside(I[t]) && inside(I[t + 1]) && inside(I[t + 2])) I[t + 1] = I[t + 2] = I[t];   // вырождаются, а не удаляются: нумерация граней B-rep (поиск отверстий) не сбивается
+          for (let j = 0; j < n; j++) if (inside(j)) V[3 * j + k] = c0;   // дно и стенки букв — на уровень грани: стенки вырождаются в линию, контуров букв не остаётся (видны в прозрачном режиме)
           caps.push({ k, u, w, sg, c0, r: [tb[0] - g, tb[1] - g, tb[2] + g, tb[3] + g] }); nt++;
         }
       }
     }
     if (process.env.FLATDBG && caps.length) console.log('FL', meshes.indexOf(m), m.name, 'hv', hv.size, (m.brep_faces || []).length, JSON.stringify(caps.map(c => [c.k, c.sg, +c.c0.toFixed(2), c.r.map(v => +v.toFixed(1))])));
     if (!caps.length) return;
-    const P = Array.from(p), N = m.attributes.normal ? Array.from(m.attributes.normal.array) : null;
-    for (const c of caps) { const b = P.length / 3, pt = (a, b2) => { const v = [0, 0, 0]; v[c.k] = c.c0; v[c.u] = a; v[c.w] = b2; return toStep(R, v); }, nn = [0, 0, 0]; nn[c.k] = c.sg;
-      [[c.r[0], c.r[1]], [c.r[2], c.r[1]], [c.r[2], c.r[3]], [c.r[0], c.r[3]]].forEach(([a, b2]) => { P.push(...pt(a, b2)); if (N) N.push(...toStep(R, nn)); });
-      I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
-    m.attributes.position.array = new Float32Array(P); if (N) m.attributes.normal.array = new Float32Array(N); m.index.array = new Uint32Array(I);
+    const N = m.attributes.normal ? m.attributes.normal.array : null;
+    for (let j = 0; j < n; j++) { const q = toStep(R, [V[3 * j], V[3 * j + 1], V[3 * j + 2]]); p[3 * j] = q[0]; p[3 * j + 1] = q[1]; p[3 * j + 2] = q[2]; }
+    if (N) for (const c of caps) { const nn = [0, 0, 0]; nn[c.k] = c.sg; const ns = toStep(R, nn);   // нормали дна — как у грани
+      for (let j = 0; j < n; j++) if (Math.abs(V[3 * j + c.k] - c.c0) < 1e-6 && V[3 * j + c.u] >= c.r[0] && V[3 * j + c.u] <= c.r[2] && V[3 * j + c.w] >= c.r[1] && V[3 * j + c.w] <= c.r[3]) { N[3 * j] = ns[0]; N[3 * j + 1] = ns[1]; N[3 * j + 2] = ns[2]; } }
   });
   if (process.env.VERBOSE && nt) console.log('  гравировка закрыта', name, nt);
 }
@@ -807,13 +806,21 @@ function keypad190(name, meshes, M) {
   const P = bx[ki], X0 = P.mn[0], X1 = P.mx[0], Y0 = P.mn[1], Y1 = P.mx[1], W = X1 - X0, H = Y1 - Y0;
   const u = f => X0 + f * W, v = f => Y1 - f * H;
   const cov = bx.filter(b => b.mn[0] < u(.4) && b.mx[0] > u(.6) && b.mn[1] < v(.6) && b.mx[1] > v(.4));   // крышка поверх платы (F190s 5,5–15 кВт)
-  const zf = Math.max(P.mx[2], ...cov.map(b => b.mx[2])) + 0.2, Zk = zf + 1.4, add = [];
+  const fi = bx.findIndex((b, i) => i !== ki && dk(meshes[i].color) && b.mx[2] - b.mn[2] < 1 && b.mn[0] <= X0 + 1 && b.mx[0] >= X1 - 1 && b.mn[1] <= Y0 + 1 && b.mx[1] >= Y1 - 1);   // плёнка пульта заподлицо с крышкой
+  const film = fi >= 0 && bx[fi].mx[2] < P.mx[2] && bx[fi].mx[2] > P.mx[2] - 5 ? bx[fi] : null;
+  const zf = film ? film.mx[2] + 0.05 : Math.max(P.mx[2], ...cov.map(b => b.mx[2])) + 0.2, Zk = zf + (film ? 0.9 : 1.4), add = [];
+  if (film) { meshes.splice(ki, 1); bx.splice(ki, 1); if (process.env.VERBOSE) console.log('  пульт F190s по плёнке', name, 'было выше на', (P.mx[2] - film.mx[2]).toFixed(1), 'мм'); }   // рамка кнопок из STEP выступала из плёнки
   add.push(boxMesh(R, X0, X1, Y0, Y1, zf - 0.4, zf, '#141517'));
   const keys = [[['ПРОГ', '#2c2f33'], ['ПК', '#2c2f33'], null], [['ПУСК', '#2f9a4a'], ['>>', '#2c2f33'], ['СТОП\nСБРОС', '#d12f2a']]];
   keys.forEach((row, r) => row.forEach((k, c) => { if (!k) return;
     const cx = u([.17, .5, .83][c]), cy = v([.28, .74][r]), kw = W * .27, kh = H * .34;
     add.push(boxMesh(R, cx - kw / 2, cx + kw / 2, cy - kh / 2, cy + kh / 2, zf, Zk, k[1]), textMesh(R, k[0], cx, cy, k[0].includes('\n') ? kh * .2 : kh * .3, Zk + .1, '#ffffff')); }));
-  meshes.forEach((m, i) => { const d = sz(bx[i]); if (/^DWQ/.test(m.name || '') || (d[0] > 12 && d[0] < 18 && d[1] > 12 && d[1] < 18 && bx[i].mn[0] > X0 + .6 * W && bx[i].mn[1] > Y0 + .3 * H && bx[i].mx[1] < Y1 + 2 && bx[i].mx[2] > zf)) { m.color = lin('#2b2e31'); m.keep = true; } });   // ручка
+  meshes.forEach((m, i) => { const d = sz(bx[i]); if (/^DWQ/.test(m.name || '') || (d[0] > 12 && d[0] < 18 && d[1] > 12 && d[1] < 18 && bx[i].mn[0] > X0 + .6 * W && bx[i].mn[1] > Y0 + .3 * H && bx[i].mx[1] < Y1 + 4 && bx[i].mx[2] > zf)) { m.color = lin('#2b2e31'); m.keep = true; } });   // ручка
+  { const kn = meshes.map((m, i) => i).filter(i => meshes[i].keep && meshes[i].color && Math.abs(meshes[i].color[0] - lin('#2b2e31')[0]) < 1e-4 && bx[i].mn[0] > X0 + .5 * W);   // ручка — по центру пустого места в ряду кнопок, не выше 4,5 мм над плёнкой
+    if (kn.length) { const k0 = Math.min(...kn.map(i => bx[i].mn[0])), k1 = Math.max(...kn.map(i => bx[i].mx[0])), j0 = Math.min(...kn.map(i => bx[i].mn[1])), j1 = Math.max(...kn.map(i => bx[i].mx[1])), kz = Math.max(...kn.map(i => bx[i].mx[2]));
+      const d = [u(.83) - (k0 + k1) / 2, v(.28) - (j0 + j1) / 2, Math.min(0, zf + 4.5 - kz)], o = toStep(R, [0, 0, 0]), ds = toStep(R, d).map((q, k) => q - o[k]);
+      kn.forEach(i => { const pa = meshes[i].attributes.position.array; for (let q = 0; q < pa.length; q += 3) { pa[q] += ds[0]; pa[q + 1] += ds[1]; pa[q + 2] += ds[2]; } });
+      if (process.env.VERBOSE) console.log('  ручка F190s сдвинута', name, d.map(q => q.toFixed(1)).join(','), kn.map(i => meshes[i].name + ' ' + bx[i].mx[2].toFixed(1)).join(' | '), 'zf', zf.toFixed(1)); } }
   const li = bx.findIndex((b, i) => { const d = sz(b); return d[0] > 34 && d[0] < 39 && d[1] > 12 && d[1] < 16 && b.mn[1] > Y1 - 2; });   // окно индикатора
   if (li >= 0) { const L = bx[li], z = Math.max(L.mx[2], zf - 0.4) + 0.2;
     add.push(boxMesh(R, L.mn[0], L.mx[0], L.mn[1], L.mx[1], z - 0.3, z, '#050607'), textMesh(R, '50.00', (L.mn[0] + L.mx[0]) / 2, (L.mn[1] + L.mx[1]) / 2, (L.mx[1] - L.mn[1]) * .6, z + .05, '#e0362e')); }
@@ -852,6 +859,18 @@ function keypad(name, meshes, M) {
   // убрать старые детали пульта внутри прямоугольника (спереди)
   const inside = b => b.mn[0] >= X0 - 3 && b.mx[0] <= X1 + 3 && b.mn[1] >= Y0 - 3 && b.mx[1] <= Y1 + 3 && b.mn[2] > hi[2] - 45;
   for (let i = meshes.length - 1; i >= 0; i--) if (meshes.length > 1 && inside(bx[i])) { meshes.splice(i, 1); bx.splice(i, 1); }
+  let bez = null;
+  if (cfg.clips) {                                              // вырез под держатель пульта в крышке шире пульта — найти (глубокие точки, связные с пультом), пульт по центру, вырез — чёрная рамка
+    const g = 1, ex = 30, surf = surfaceFn(R, meshes, X0 - ex, X1 + ex, Y0 - ex, Y1 + ex, hi[2] + 1), nx = Math.round((X1 - X0 + 2 * ex) / g), ny = Math.round((Y1 - Y0 + 2 * ex) / g);
+    const deep = new Uint8Array(nx * ny); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const q = surf(X0 - ex + i * g, Y0 - ex + j * g); deep[i * ny + j] = !q || q.z < hi[2] - 4 ? 1 : 0; }
+    const seen = new Uint8Array(nx * ny), st = []; for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const x = X0 - ex + i * g, y = Y0 - ex + j * g; if (deep[i * ny + j] && x > X0 && x < X1 && y > Y0 && y < Y1) { seen[i * ny + j] = 1; st.push(i * ny + j); } }
+    const r = [X0, Y0, X1, Y1]; while (st.length) { const c = st.pop(), i = (c / ny) | 0, j = c % ny, x = X0 - ex + i * g, y = Y0 - ex + j * g; r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y);
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= ny) continue; const k = a * ny + b; if (deep[k] && !seen[k]) { seen[k] = 1; st.push(k); } } }
+    if (r[2] - r[0] < X1 - X0 + 2 * ex - 2 && r[3] - r[1] < Y1 - Y0 + 2 * ex - 2 && (r[0] < X0 - 1 || r[2] > X1 + 1 || r[1] < Y0 - 1 || r[3] > Y1 + 1)) {   // вырез найден и не «утёк» за края
+      bez = [r[0] - 1.5, r[1] - 1.5, r[2] + 1.5, r[3] + 1.5]; const dx = (bez[0] + bez[2]) / 2 - (X0 + X1) / 2, dy = (bez[1] + bez[3]) / 2 - (Y0 + Y1) / 2; X0 += dx; X1 += dx; Y0 += dy; Y1 += dy;
+      if (process.env.VERBOSE) console.log('  вырез под пульт', name, bez.map(v => v.toFixed(1)).join(','), 'пульт сдвинут', dx.toFixed(1), dy.toFixed(1));
+    }
+  }
   const over = bx.filter(b => b.mn[0] < X1 && b.mx[0] > X0 && b.mn[1] < Y1 && b.mx[1] > Y0);
   const zf = over.length ? Math.max(...over.map(b => b.mx[2])) : hi[2];
   const w = X1 - X0, h = Y1 - Y0, u = v => X0 + v * w, v_ = t => Y1 - t * h, Z0 = zf - 6, Z1 = zf + (cfg.big ? 1.5 : 2.5);
@@ -859,6 +878,7 @@ function keypad(name, meshes, M) {
   if (cfg.ip54) { ip54Keypad(R, X0, Y1, zf, add, (X1 - X0) / IP54K.w); add.forEach((m, i) => { m.part = i ? 'Пульт:' + i : 'Пульт'; }); meshes.push(...add); return; }
   if (cfg.led) { ledKeypad(R, X0, Y1, zf, add); add.forEach((m, i) => { m.part = i ? 'Пульт:' + i : 'Пульт'; }); meshes.push(...add); return; }
   add.push(boxMesh(R, X0, X1, Y0, Y1, Z0, Z1, KCOL.frame));
+  if (bez) add.push(boxMesh(R, bez[0], bez[2], bez[1], bez[3], Z0, Z1 - 0.6, KCOL.frame));   // закрывает вырез держателя
   const gl = cfg.big ? [0.08, 0.92, 0.04, 0.46] : [0.1, 0.9, 0.1, 0.42];          // дисплей
   add.push(boxMesh(R, u(gl[0]), u(gl[1]), v_(gl[3]), v_(gl[2]), Z1, Z1 + 0.4, KCOL.glass));
   add.push(textMesh(R, '50.00', u(0.5), v_((gl[2] + gl[3]) / 2), (gl[3] - gl[2]) * h * 0.28, Z1 + 0.45, KCOL.led));   // «50.00»
@@ -944,6 +964,7 @@ const LABEL = [
   [/^ESQ_F770_IP54_4T_(0\.75|7\.5|11|30)/, { x: 0.47, y: 0.8, w: 0.32, h: 0.1, below: true }],   // below — посередине между пультом и низом лицевой стороны, как на фото
 ];
 function logos(name, meshes, M) {
+  if (process.env.NOLOGO === '1') return;                                   // отладка: без логотипа (видно, что под ним в STEP)
   const rule = (LOGO.find(([re]) => re.test(name)) || [])[1]; if (!rule) return;
   const R = Rof(M);
   let bx = meshes.map(m => sceneBox(m, R)), old = null;
@@ -1015,6 +1036,36 @@ function logos(name, meshes, M) {
     k = best[1]; cy += k * h * 0.25;
     if (k && process.env.VERBOSE) console.log('  логотип сдвинут с изгиба на', (k * h * 0.25).toFixed(1), 'мм, неровных точек', best[0], name);
   }
+  if (!rule.noflat) {                                              // рельеф под логотипом и рядом (буквы завода SINOVO и т. п., выпуклые или вдавленные) — в плоскость поверхности
+    const hw = (rule.light ? 0.62 : 0.6) * w, hh0 = (rule.light ? 0.95 : 0.75) * h;
+    for (const sc of [1.9, 1.6, 1.3, 1.05]) {
+      const rx = hw * sc + 2, ry = hh0 * sc * 1.3 + 2, x0 = cx - rx, x1 = cx + rx * 1.25, surf = surfaceFn(R, meshes, x0 - 4, x1 + 4, cy - ry - 4, cy + ry + 4, hi[2] + 1);
+      const P = []; for (let i = 0; i <= 20; i++) for (const [x, y] of [[x0 + i * (x1 - x0) / 20, cy - ry], [x0 + i * (x1 - x0) / 20, cy + ry], [x0, cy - ry + i * 2 * ry / 20], [x1, cy - ry + i * 2 * ry / 20]]) { const q = surf(x, y); if (q && q.t.n[2] > 0.8) P.push([x, y, q.z]); }
+      if (P.length < 60) { if (process.env.VERBOSE) console.log('  плоскость под логотипом: мало точек', name, sc, P.length); continue; }
+      const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+      const fit = Q => { const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], B = [0, 0, 0]; for (const [x, y, z] of Q) { const r = [1, x - cx, y - cy]; for (let a = 0; a < 3; a++) { B[a] += r[a] * z; for (let b = 0; b < 3; b++) A[a][b] += r[a] * r[b]; } }
+        const D = det(A); return D ? [0, 1, 2].map(k => det(A.map((row, a) => row.map((v, b) => b === k ? B[a] : v))) / D) : null; };
+      let Q = P.slice(), cf = null; const zm = Math.max(...P.map(p => p[2])); Q = Q.filter(p => p[2] > zm - 6);   // верхняя поверхность, не край корпуса
+      for (let it = 0; it < 4 && Q.length >= 12; it++) { cf = fit(Q); if (!cf) break; const r = Q.map(([x, y, z]) => Math.abs(z - (cf[0] + cf[1] * (x - cx) + cf[2] * (y - cy)))), lim = Math.max(0.3, [...r].sort((a, b) => a - b)[Math.floor(r.length * 0.7)]); Q = Q.filter((p, k) => r[k] <= lim); }
+      if (!cf) continue; const pz = (x, y) => cf[0] + cf[1] * (x - cx) + cf[2] * (y - cy), inl = P.filter(([x, y, z]) => Math.abs(z - pz(x, y)) < 0.3).length;
+      if (process.env.VERBOSE) console.log('  плоскость под логотипом', name, sc, P.length, 'на плоскости', inl);
+      if (inl < 0.6 * P.length) continue;
+      let nv = 0; const W0 = [x0 - 2 * rx, cy - 3 * ry, x1 + 2 * rx, cy + 3 * ry], cand = [];   // вершины рельефа (0,02–1,6 мм от плоскости) в широком окне
+      meshes.forEach((m, mi) => { const b = bx[mi]; if (m.drape || /^(Пульт|Логотип|Наклейка)/.test(m.part || '') || b.mx[0] < W0[0] || b.mn[0] > W0[2] || b.mx[1] < W0[1] || b.mn[1] > W0[3]) return;
+        const pa = m.attributes.position.array; for (let q = 0; q < pa.length; q += 3) { const v = toScene(R, [pa[q], pa[q + 1], pa[q + 2]]);
+          if (v[0] > W0[0] && v[0] < W0[2] && v[1] > W0[1] && v[1] < W0[3]) { const d = v[2] - pz(v[0], v[1]); if (Math.abs(d) > 0.02 && Math.abs(d) <= 1.6) cand.push([mi, q, v]); } } });
+      const bb = [x0, cy - ry, x1, cy + ry], inb = (v, g) => v[0] > bb[0] - g && v[0] < bb[2] + g && v[1] > bb[1] - g && v[1] < bb[3] + g;
+      let sel = cand.filter(c => inb(c[2], 0));
+      if (sel.length) { bb[0] = Math.min(...sel.map(c => c[2][0])); bb[1] = Math.min(...sel.map(c => c[2][1])); bb[2] = Math.max(...sel.map(c => c[2][0])); bb[3] = Math.max(...sel.map(c => c[2][1]));
+        for (let it = 0; it < 12; it++) { const nx = cand.filter(c => inb(c[2], 4)); if (nx.length === sel.length) break; sel = nx;
+          bb[0] = Math.min(...sel.map(c => c[2][0])); bb[1] = Math.min(...sel.map(c => c[2][1])); bb[2] = Math.max(...sel.map(c => c[2][0])); bb[3] = Math.max(...sel.map(c => c[2][1])); } }
+      const touched = new Set(); for (const [mi, q, v] of sel) { v[2] = pz(v[0], v[1]); const t = toStep(R, v), pa = meshes[mi].attributes.position.array; pa[q] = t[0]; pa[q + 1] = t[1]; pa[q + 2] = t[2]; touched.add(mi); nv++; }
+      touched.forEach(mi => { bx[mi] = sceneBox(meshes[mi], R); });
+      if (nv && process.env.VERBOSE) console.log('  рельеф под логотипом прижат', name, nv, 'вершин, область ×' + sc);
+      break;
+    }
+  }
+  if (process.env.NOLOGO === '2') return;                              // отладка: рельеф прижат, логотипа нет
   const over = bx.filter(b => b.mn[0] < cx + w / 2 && b.mx[0] > cx - w / 2 && b.mn[1] < cy + h / 2 && b.mx[1] > cy - h / 2);
   let z = (old ? old.mx[2] : Math.max(...over.map(b => b.mx[2]))) + 0.3;
   if (rule.badge) {                                                  // табличка на подложке — плоская, над самой высокой точкой поверхности под ней (рельеф не протыкает)
@@ -1022,11 +1073,17 @@ function logos(name, meshes, M) {
     let zm = -1e9; for (let i = 0; i <= 16; i++) for (let j = 0; j <= 10; j++) { const q = surf(cx - bw + i * 2 * bw / 16, cy - bh + j * 2 * bh / 10); if (q) zm = Math.max(zm, q.z); }
     if (zm > -1e9) z = zm + 0.6; const qc = surf(cx, cy); var badgeOn = qc ? qc.t.m : null;
   }
+  let flatOn = null;
+  if (rule.kpc) {                                                   // по пульту — плоско над самой высокой точкой под овалом (выемки и рельеф не гнут логотип)
+    const rx = (rule.light ? 0.62 : 0.6) * w, ry = (rule.light ? 0.95 : 0.6) * h, surf = surfaceFn(R, meshes, cx - rx - 1, cx + rx + 1, cy - ry - 1, cy + ry + 1, z + 50);
+    let zm = -1e9; for (let i = 0; i <= 20; i++) for (let j = 0; j <= 12; j++) { const x = cx - rx + i * 2 * rx / 20, y = cy - ry + j * 2 * ry / 12; if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 > 1) continue; const q = surf(x, y); if (q) zm = Math.max(zm, q.z); }
+    if (zm > -1e9) z = zm + 0.4; const qc = surf(cx, cy); flatOn = qc ? qc.t.m : null;
+  }
   const add = [];
-  if (rule.light) { add.push(Object.assign(diskMesh(R, cx, cy, w * 0.62, z - 0.3, z + 0.3, '#17181a', 48, h * 0.95), { part: 'Логотип:подложка' })); z += 1.6; }   // тёмный овал, как на фото
-  if (rule.badge) { const [bw, bh] = badgeWH || [w * 0.6, rule.sq ? w * 0.6 : h * 0.75]; add.push(Object.assign(boxMesh(R, cx - bw, cx + bw, cy - bh, cy + bh, z - 0.3, z + 0.3, rule.badge), { part: 'Логотип:подложка' })); z += 1.6; }   // после укладки по поверхности зазор ×0,25 — 0,4 мм над подложкой
+  if (rule.light) { add.push(Object.assign(diskMesh(R, cx, cy, w * 0.62, z - 0.3, z + 0.3, '#17181a', 48, h * 0.95), { part: 'Логотип:подложка' })); z += rule.badge || rule.kpc ? 0.5 : 1.6; }   // тёмный овал, как на фото
+  if (rule.badge) { const [bw, bh] = badgeWH || [w * 0.6, rule.sq ? w * 0.6 : h * 0.75]; add.push(Object.assign(boxMesh(R, cx - bw, cx + bw, cy - bh, cy + bh, z - 0.3, z + 0.3, rule.badge), { part: 'Логотип:подложка' })); z += rule.badge || rule.kpc ? 0.5 : 1.6; }   // после укладки по поверхности зазор ×0,25 — 0,4 мм над подложкой
   add.push(...logoMeshes(R, cx, cy, w, z, rule.light)); if (rule.tint) add.forEach(m => { if (m.part === 'Логотип' && m.color.every((q, k) => Math.abs(q - lin('#125F72')[k]) < 1e-3)) m.color = lin(rule.tint); });
-  if (rule.badge) add.forEach(m => { m.drape = true; m.on = badgeOn; }); else drape(R, meshes, add, z);
+  if (rule.badge) add.forEach(m => { m.drape = true; m.on = badgeOn; }); else if (rule.kpc) add.forEach(m => { m.drape = true; m.on = flatOn; }); else drape(R, meshes, add, z);
   for (const o of rule.more || []) { const more = logoMeshes(R, blo[0] + o.x * (bhi[0] - blo[0]), bhi[1] - o.y * (bhi[1] - blo[1]), w, z, rule.light); drape(R, meshes, more, z); add.push(...more); }
   for (const lr of [].concat((LABEL.find(([re]) => re.test(name)) || [])[1] || [])) {
     let lw = lr.w * (bhi[0] - blo[0]), lh = lr.ar ? lw * lr.ar : lr.h * (bhi[1] - blo[1]), lx = blo[0] + lr.x * (bhi[0] - blo[0]), ly = bhi[1] - lr.y * (bhi[1] - blo[1]);
@@ -1068,7 +1125,7 @@ function miniKeypad(name, meshes, M) {
   const W = X1 - X0, H = Y1 - Y0, u = f => X0 + f * W, v = f => Y1 - f * H, Z1 = zf + 1.8, add = [];
   add.push(boxMesh(R, X0, X1, Y0, Y1, zf - 1, Z1, '#1b1d20'));                                   // панель
   add.push(boxMesh(R, u(.14), u(.86), v(.44), v(.15), Z1, Z1 + .4, '#2c3034'), boxMesh(R, u(.18), u(.82), v(.41), v(.18), Z1 + .4, Z1 + .6, '#86aabb'));   // дисплей
-  add.push(...logoMeshes(R, u(.5), v(.075), W * 0.34, Z1 + 0.1));
+  add.push(...logoMeshes(R, u(.5), v(.075), W * 0.34, Z1 + 0.1, true));
   const r = Math.min(W * .075, H * .05), kz = Z1 + 1.2, key = '#3a3e43';
   const rbox = (cx, cy, w, h, col) => add.push(boxMesh(R, cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2, Z1, kz, col));
   rbox(u(.5), v(.545), W * .13, H * .1, key); rbox(u(.75), v(.69), W * .13, H * .1, key); rbox(u(.5), v(.86), W * .13, H * .1, key);   // ▲ ▶ ▼

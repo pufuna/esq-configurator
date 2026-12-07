@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="out" content="assets/docs_nv/LIFT_ESQ-770.pdf">
+<meta name="title" content="ESQ-770 — настройка для грузоподъёмного оборудования (векторное управление без энкодера)">
+<link rel="stylesheet" href="card.css">
+<!-- Источник: «Краткая инструкция по настройке грузоподъёмного оборудования» ESQ-770 (прежний assets/docs_nv/LIFT_ESQ-770.pdf, A4).
+     Таблицы перенабраны, рисунки — из исходника (tools/nv/cards/img/lift_*.png), опечатки исправлены. -->
+<style>
+.plate { position: relative; display: inline-block; width: 92%; }
+.plate img.p { width: 100%; max-height: none; display: block; }
+.plate img.lg { position: absolute; left: 1.7%; top: 3.2%; width: 12.6%; }
+table.ms td, table.ms th { padding: 1.4pt 0; text-align: center; font-size: 6.6pt; }
+</style>
+</head>
+<body>
+<section class="cover">
+  <div class="pic" style="top:170pt;height:190pt"><img src="/assets/nv/photo/770.webp"></div>
+  <div class="ttl">Преобразователи частоты<br>ESQ-770</div>
+  <div class="sub" style="font-size:18pt;line-height:21pt">Настройка<br>для грузоподъёмного<br>оборудования</div>
+</section>
+<nav class="toc"></nav>
+
+<h1>1. Выбор преобразователя частоты для привода подъёма</h1>
+<div class="fig"><div class="plate"><img class="p" src="img/lift_plate.png"><img class="lg" src="../esq_logo.svg"></div><div class="cap">Рис. 1 Заводская табличка преобразователя частоты</div></div>
+<p>Преобразователь частоты подбирается по номинальному току электродвигателя: в отличие от общепромышленных, крановые двигатели имеют повышенное скольжение, и их номинальный ток выше. Подбор по номинальной мощности поэтому некорректен. ПЧ ESQ-770 для привода подъёма всегда подбирается по характеристикам общепромышленного исполнения с индексом «G». Для нормальной работы номинальный ток преобразователя должен быть на 40–50 % больше номинального тока электродвигателя.</p>
+<p>В преобразователях мощностью до 75 кВт тормозной прерыватель встроен в корпус; тормозной резистор подключается к клеммам «PB» и «P+». Сопротивление тормозных резисторов указано в руководстве по эксплуатации преобразователя частоты.</p>
+<p>Мощность тормозных резисторов выбирается из расчёта на цикл нагрузки 40–50 % — при стандартной продолжительности генераторного режима около 120–150 с из общего цикла 300 с. При большей продолжительности генераторного режима мощность тормозного резистора необходимо увеличить.</p>
+<p>Начиная с 90 кВт к ПЧ ESQ-770 подключается внешний тормозной прерыватель — к клеммам «P+» и «P−». Сопротивление и мощность тормозных резисторов определяются техническими характеристиками тормозного прерывателя.</p>
+<p>Для малых скоростей перемещения (1–5 Гц) с постоянным моментом или режимов с частой сменой направления движения рекомендуется регулирование с обратной связью по скорости (с энкодером). В этом случае груз удерживается с максимальным перегрузочным моментом на малых скоростях. Вместе с высокой перегрузочной способностью преобразователя это повышает точность поддержания скорости и обеспечивает постоянный момент во всём диапазоне регулирования. Плата энкодера в базовый комплект поставки ПЧ не входит и приобретается отдельно.</p>
+
+<h2>1.1 Перечень преобразователей ESQ-770</h2>
+<table class="tight">
+<thead><tr><th style="width:38%">Модель</th><th>Мощность, кВА</th><th>Выходной ток, А</th><th>Мощность двигателя, кВт</th></tr></thead>
+<tr><td colspan="4" class="c"><b>Однофазная сеть 220 В (−15…+20 %)</b></td></tr>
+<tr><td>ESQ-770-2S-0007</td><td class="c">1,5</td><td class="c">4,7/7,5</td><td class="c">0,75/1,5</td></tr>
+<tr><td>ESQ-770-2S-0015</td><td class="c">3,0</td><td class="c">7,5/10</td><td class="c">1,5/2,2</td></tr>
+<tr><td>ESQ-770-2S-0022</td><td class="c">4,0</td><td class="c">10/17</td><td class="c">2,2/4</td></tr>
+<tr><td>ESQ-770-2S-0040</td><td class="c">11</td><td class="c">17/25</td><td class="c">4/5,5</td></tr>
+<tr><td>ESQ-770-2S-0055</td><td class="c">17</td><td class="c">25/32</td><td class="c">5,5/7,5</td></tr>
+<tr><td colspan="4" class="c"><b>Трёхфазная сеть 380 В (−15…+20 %)</b></td></tr>
+<tr><td>ESQ-770-4T-0007</td><td class="c">1,5</td><td class="c">2,3/3,7</td><td class="c">0,75/1,5</td></tr>
+<tr><td>ESQ-770-4T-0015</td><td class="c">3,0</td><td class="c">3,7/5,1</td><td class="c">1,5/2,2</td></tr>
+<tr><td>ESQ-770-4T-0022</td><td class="c">4,0</td><td class="c">5,1/8,5</td><td class="c">2,2/4</td></tr>
+<tr><td>ESQ-770-4T-0040</td><td class="c">5,9</td><td class="c">8,5/13</td><td class="c">4/5,5</td></tr>
+<tr><td>ESQ-770-4T0055G/0075P</td><td class="c">8,9</td><td class="c">13/17</td><td class="c">5,5/7,5</td></tr>
+<tr><td>ESQ-770-4T0075G/0110P</td><td class="c">11</td><td class="c">17/25</td><td class="c">7,5/11</td></tr>
+<tr><td>ESQ-770-4T0110G/0150P</td><td class="c">17</td><td class="c">25/32</td><td class="c">11/15</td></tr>
+<tr><td>ESQ-770-4T0150G/0185P</td><td class="c">21</td><td class="c">32/37</td><td class="c">15/18,5</td></tr>
+<tr><td>ESQ-770-4T0185G/0220P</td><td class="c">24</td><td class="c">37/45</td><td class="c">18,5/22</td></tr>
+<tr><td>ESQ-770-4T0220G/0300P</td><td class="c">30</td><td class="c">45/60</td><td class="c">22/30</td></tr>
+<tr><td>ESQ-770-4T0300G/0370P</td><td class="c">40</td><td class="c">60/75</td><td class="c">30/37</td></tr>
+<tr><td>ESQ-770-4T0370G/0450P</td><td class="c">57</td><td class="c">75/91</td><td class="c">37/45</td></tr>
+<tr><td>ESQ-770-4T0450G/0550P</td><td class="c">69</td><td class="c">91/112</td><td class="c">45/55</td></tr>
+<tr><td>ESQ-770-4T0550G/0750P</td><td class="c">85</td><td class="c">112/150</td><td class="c">55/75</td></tr>
+<tr><td>ESQ-770-4T0750G/0900P</td><td class="c">114</td><td class="c">150/176</td><td class="c">75/90</td></tr>
+<tr><td>ESQ-770-4T0900G/1100P</td><td class="c">134</td><td class="c">176/210</td><td class="c">90/110</td></tr>
+<tr><td>ESQ-770-4T1100G/1320P</td><td class="c">160</td><td class="c">210/253</td><td class="c">110/132</td></tr>
+<tr><td>ESQ-770-4T1320G/1600P</td><td class="c">192</td><td class="c">253/304</td><td class="c">132/160</td></tr>
+<tr><td>ESQ-770-4T1600G/1850P</td><td class="c">231</td><td class="c">304/330</td><td class="c">160/185</td></tr>
+<tr><td>ESQ-770-4T1850G/2000P</td><td class="c">255</td><td class="c">330/377</td><td class="c">185/200</td></tr>
+<tr><td>ESQ-770-4T2000G/2200P</td><td class="c">287</td><td class="c">377/426</td><td class="c">200/220</td></tr>
+<tr><td>ESQ-770-4T2200G/2500P</td><td class="c">311</td><td class="c">426/465</td><td class="c">220/250</td></tr>
+<tr><td>ESQ-770-4T2500G/2800P</td><td class="c">355</td><td class="c">465/520</td><td class="c">250/280</td></tr>
+<tr><td>ESQ-770-4T2800G/3150P</td><td class="c">396</td><td class="c">520/600</td><td class="c">280/315</td></tr>
+<tr><td>ESQ-770-4T3150G/3500P</td><td class="c">439</td><td class="c">600/660</td><td class="c">315/350</td></tr>
+<tr><td>ESQ-770-4T3500G/4000P</td><td class="c">479</td><td class="c">660/725</td><td class="c">350/400</td></tr>
+<tr><td>ESQ-770-4T4000G/4500P</td><td class="c">530</td><td class="c">725/820</td><td class="c">400/450</td></tr>
+<tr><td>ESQ-770-4T4500G/5000P</td><td class="c">600</td><td class="c">800/870</td><td class="c">450/500</td></tr>
+<tr><td>ESQ-770-4T5000G/5600P</td><td class="c">660</td><td class="c">900/1060</td><td class="c">500/560</td></tr>
+</table>
+
+<h2>1.2 Тормозные резисторы для преобразователей 380 В</h2>
+<p>В таблице из руководства по эксплуатации указаны мощности тормозных резисторов для лёгкой нагрузки (ПВ 10 %). Для привода грузоподъёмного оборудования мощность тормозного резистора подбирается из расчёта цикла ПВ 40–50 %.</p>
+<p class="ni small">ПВ 100 % соответствует полной мощности преобразователя частоты, ПВ 50 % — 50 % его мощности.</p>
+<table class="tight">
+<thead><tr><th rowspan="2">Мощность ПЧ, кВт</th><th colspan="2">Тормозной прерыватель</th><th colspan="3">Тормозной резистор (ПВ 10 %)</th></tr>
+<tr><th>Исполнение</th><th>Кол-во, шт.</th><th>Сопротивление, Ом</th><th>Мощность, Вт</th><th>Кол-во, шт.</th></tr></thead>
+<tr><td class="c">0,75</td><td rowspan="15" class="c">Встроенный</td><td class="c">1</td><td class="c">750</td><td class="c">150</td><td class="c">1</td></tr>
+<tr><td class="c">1,5</td><td class="c">1</td><td class="c">400</td><td class="c">300</td><td class="c">1</td></tr>
+<tr><td class="c">2,2</td><td class="c">1</td><td class="c">250</td><td class="c">400</td><td class="c">1</td></tr>
+<tr><td class="c">4</td><td class="c">1</td><td class="c">150</td><td class="c">500</td><td class="c">1</td></tr>
+<tr><td class="c">5,5</td><td class="c">1</td><td class="c">100</td><td class="c">800</td><td class="c">1</td></tr>
+<tr><td class="c">7,5</td><td class="c">1</td><td class="c">75</td><td class="c">1000</td><td class="c">1</td></tr>
+<tr><td class="c">11</td><td class="c">1</td><td class="c">50</td><td class="c">1200</td><td class="c">1</td></tr>
+<tr><td class="c">15</td><td class="c">1</td><td class="c">40</td><td class="c">2000</td><td class="c">1</td></tr>
+<tr><td class="c">18,5</td><td class="c">1</td><td class="c">32</td><td class="c">3000</td><td class="c">1</td></tr>
+<tr><td class="c">22</td><td class="c">1</td><td class="c">27</td><td class="c">4000</td><td class="c">1</td></tr>
+<tr><td class="c">30</td><td class="c">1</td><td class="c">22</td><td class="c">5000</td><td class="c">1</td></tr>
+<tr><td class="c">37</td><td class="c">1</td><td class="c">20</td><td class="c">6000</td><td class="c">1</td></tr>
+<tr><td class="c">45</td><td class="c">1</td><td class="c">16</td><td class="c">7000</td><td class="c">1</td></tr>
+<tr><td class="c">55</td><td class="c">1</td><td class="c">13</td><td class="c">10000</td><td class="c">1</td></tr>
+<tr><td class="c">75</td><td class="c">1</td><td class="c">10</td><td class="c">14000</td><td class="c">1</td></tr>
+</table>
+<div class="note"><b>Внимание!</b> Запрещается устанавливать тормозные резисторы сопротивлением меньше указанного в таблице: это приведёт к выходу из строя встроенного тормозного модуля. Наличие встроенного тормозного прерывателя у ПЧ 75 кВт уточняйте при заказе.</div>
+<p><b>Пример.</b> Асинхронный крановый двигатель: 380 В, 11 кВт, 25,7 А, 970 об/мин, 50 Гц. Подходит ПЧ ESQ-770-4T0185G/0220P с номинальным током 37,5 А. Рекомендуемый тормозной резистор — 32 Ом, 7500 Вт (ПВ 40 % от мощности 18,5 кВт).</p>
+
+<h1 class="np">2. Схема подключения</h1>
+<ol>
+<li>Подключите проводник заземления питающего кабеля к клемме заземления преобразователя (PE) по принципу «заземление 360 градусов». Питающие кабели подключите к клеммам R, S, T.</li>
+<li>Зачистите изоляцию моторного кабеля и подключите экран к клемме заземления преобразователя. Силовые провода двигателя подключите к клеммам U, V, W.</li>
+<li>Тормозной резистор подключается так же, как силовые клеммы.</li>
+</ol>
+<div class="fig"><img src="img/lift_wiring.png" style="max-height:285pt"><div class="cap">Рис. 2 Схема подключения цепей управления</div></div>
+<h2>2.1 Подключение тормозного резистора</h2>
+<p>К преобразователю ESQ-770 мощностью до 75 кВт включительно тормозной резистор подключается по схеме на рисунке 3.</p>
+<div class="fig"><img src="img/lift_br1.png" style="width:55%"><div class="cap">Рис. 3 Подключение тормозного резистора к ПЧ мощностью до 75 кВт</div></div>
+<h2>2.2 Подключение тормозного прерывателя</h2>
+<div class="fig"><img src="img/lift_br2.png" style="width:72%"><div class="cap">Рис. 4 Подключение тормозного прерывателя</div></div>
+
+<h1 class="np">3. Настройка для привода подъёма (векторное управление без энкодера)</h1>
+<p>Если неизвестно, какие настройки были введены ранее, перед настройкой рекомендуется сбросить параметры преобразователя частоты к заводским: <b>F00.18 = 01</b>.</p>
+<h2>3.1 Пример: привод подъёма 11 кВт</h2>
+<p class="ni">Двигатель: 11 кВт, 380 В, 25,7 А, 50 Гц, 960 об/мин. Тормоз управляется через реле ПЧ. Три скорости и выбор направления вращения.</p>
+<p>Первая скорость задана постоянно на клемму DI3, клеммы DI1 и DI2 выбирают направление вращения, DI4 и DI5 задают вторую и третью скорость:</p>
+<ul>
+<li>DI1 + DI3 + COM — вращение на первой скорости;</li>
+<li>DI1 + DI3 + DI4 + COM — на второй скорости;</li>
+<li>DI1 + DI3 + DI4 + DI5 + COM — на третьей скорости;</li>
+<li>для реверса вместо DI1 замыкается DI2.</li>
+</ul>
+<div class="figs"><div class="fig"><img src="img/lift_relay.png" style="max-height:120pt"><div class="cap">Рис. 5 Управление тормозом через реле ПЧ</div></div>
+<div class="fig"><img src="img/lift_terms.png" style="max-height:120pt"><div class="cap">Рис. 6 Подключение клемм управления</div></div></div>
+<h2>3.2 Карта параметров</h2>
+<table class="tight">
+<thead><tr><th style="width:13%">Параметр</th><th style="width:11%">Значение</th><th>Название</th><th style="width:34%">Примечание</th></tr></thead>
+<tr><td class="c">F00.00</td><td class="c">1</td><td>Режим управления двигателем</td><td>1 — векторное без энкодера</td></tr>
+<tr><td class="c">F00.01</td><td class="c">1</td><td>Источник команд управления</td><td>1 — внешние клеммы (кнопка «Стоп» пульта не действует)</td></tr>
+<tr><td class="c">F00.06</td><td class="c">7</td><td>Источник задания частоты</td><td>7 — многоскоростной режим</td></tr>
+<tr><td class="c">F00.12</td><td class="c">3,0</td><td>Время разгона</td><td>с</td></tr>
+<tr><td class="c">F00.13</td><td class="c">3,0</td><td>Время торможения</td><td>с</td></tr>
+<tr><td class="c">F01.00</td><td class="c">0</td><td>Режим пуска</td><td>0 — пуск со стартовой частоты</td></tr>
+<tr><td class="c">F01.01</td><td class="c">0,50</td><td>Стартовая частота</td><td>Гц</td></tr>
+<tr><td class="c">F01.08</td><td class="c">0</td><td>Режим останова</td><td>0 — останов с замедлением</td></tr>
+<tr><td class="c">F02.02</td><td class="c">11,0</td><td>Номинальная мощность двигателя</td><td>кВт</td></tr>
+<tr><td class="c">F02.03</td><td class="c">380</td><td>Номинальное напряжение двигателя</td><td>В</td></tr>
+<tr><td class="c">F02.04</td><td class="c">25,7</td><td>Номинальный ток двигателя</td><td>А</td></tr>
+<tr><td class="c">F02.05</td><td class="c">50</td><td>Номинальная частота двигателя</td><td>Гц</td></tr>
+<tr><td class="c">F02.06</td><td class="c">960</td><td>Номинальная скорость двигателя</td><td>об/мин</td></tr>
+<tr><td class="c">F03.01</td><td class="c">6</td><td>Время интегрирования контура скорости 1</td><td>с (плавный старт без рывков)</td></tr>
+<tr><td class="c">F03.04</td><td class="c">6</td><td>Время интегрирования контура скорости 2</td><td>с (плавный старт без рывков)</td></tr>
+<tr><td class="c">F05.01</td><td class="c">1</td><td>Функция клеммы DI1</td><td>1 — вперёд</td></tr>
+<tr><td class="c">F05.02</td><td class="c">2</td><td>Функция клеммы DI2</td><td>2 — назад (реверс)</td></tr>
+<tr><td class="c">F05.03</td><td class="c">16</td><td>Функция клеммы DI3</td><td>16 — скорость 1 (многоскоростной режим)</td></tr>
+<tr><td class="c">F05.04</td><td class="c">17</td><td>Функция клеммы DI4</td><td>17 — скорость 2 (многоскоростной режим)</td></tr>
+<tr><td class="c">F05.05</td><td class="c">18</td><td>Функция клеммы DI5</td><td>18 — скорость 3 (многоскоростной режим)</td></tr>
+<tr><td class="c">F05.10</td><td class="c">0,1</td><td>Время фильтрации дребезга дискретных входов</td><td>с</td></tr>
+<tr><td class="c">F05.13</td><td class="c">0,4</td><td>Задержка срабатывания клеммы DI1</td><td>с (защита от ложного пуска вперёд)</td></tr>
+<tr><td class="c">F05.15</td><td class="c">0,4</td><td>Задержка срабатывания клеммы DI2</td><td>с (защита от ложного пуска назад)</td></tr>
+<tr><td class="c">F06.03</td><td class="c">35</td><td>Функция программируемого реле</td><td>35 — управление тормозом</td></tr>
+<tr><td class="c">F06.32</td><td class="c">1</td><td>Функция управления крановым тормозом</td><td>1 — включена</td></tr>
+<tr><td class="c">F06.33</td><td class="c">4</td><td>Частота отпускания тормоза при подъёме</td><td>Гц</td></tr>
+<tr><td class="c">F06.34</td><td class="c">30</td><td>Ток отпускания тормоза при подъёме</td><td>%</td></tr>
+<tr><td class="c">F06.35</td><td class="c">4</td><td>Частота задержки отпускания тормоза при подъёме</td><td>Гц</td></tr>
+<tr><td class="c">F06.36</td><td class="c">0,2</td><td>Время задержки отпускания тормоза при подъёме</td><td>с</td></tr>
+<tr><td class="c">F06.37</td><td class="c">5</td><td>Частота наложения тормоза при подъёме</td><td>Гц</td></tr>
+<tr><td class="c">F06.38</td><td class="c">5</td><td>Частота задержки наложения тормоза при подъёме</td><td>Гц</td></tr>
+<tr><td class="c">F06.39</td><td class="c">0,2</td><td>Время задержки наложения тормоза при подъёме</td><td>с</td></tr>
+<tr><td class="c">F06.40</td><td class="c">4</td><td>Частота отпускания тормоза при опускании</td><td>Гц</td></tr>
+<tr><td class="c">F06.41</td><td class="c">30</td><td>Ток отпускания тормоза при опускании</td><td>%</td></tr>
+<tr><td class="c">F06.42</td><td class="c">4</td><td>Частота задержки отпускания тормоза при опускании</td><td>Гц</td></tr>
+<tr><td class="c">F06.43</td><td class="c">0,2</td><td>Время задержки отпускания тормоза при опускании</td><td>с</td></tr>
+<tr><td class="c">F06.44</td><td class="c">5</td><td>Частота наложения тормоза при опускании</td><td>Гц</td></tr>
+<tr><td class="c">F06.45</td><td class="c">5</td><td>Частота задержки наложения тормоза при опускании</td><td>Гц</td></tr>
+<tr><td class="c">F06.46</td><td class="c">0,2</td><td>Время задержки наложения тормоза при опускании</td><td>с</td></tr>
+<tr><td class="c">F06.47</td><td class="c">150</td><td>Ограничение момента при наложении тормоза</td><td>%</td></tr>
+<tr><td class="c">F08.18</td><td class="c">1</td><td>Тормозной прерыватель</td><td>1 — включён</td></tr>
+<tr><td class="c">F08.19</td><td class="c">670</td><td>Напряжение включения тормозного прерывателя</td><td>В</td></tr>
+<tr><td class="c">F0B.04</td><td class="c">20</td><td>Многоскоростная частота 1</td><td>частота первой скорости, %</td></tr>
+<tr><td class="c">F0B.08</td><td class="c">60</td><td>Многоскоростная частота 3</td><td>частота второй скорости, %</td></tr>
+<tr><td class="c">F0B.16</td><td class="c">100</td><td>Многоскоростная частота 7</td><td>частота третьей скорости, %</td></tr>
+<tr><td class="c">F00.17</td><td class="c">1 или 2</td><td>Автонастройка двигателя</td><td>1 — с вращением вала; 2 — без вращения (если вращать двигатель нельзя)</td></tr>
+</table>
+<h2>3.3 Автонастройка двигателя</h2>
+<p>Для автонастройки установите F00.01 = 0 (управление с пульта) и F00.17 = 1, если вал двигателя можно вращать, или 2, если нельзя. Нажмите «Пуск» на пульте — появится надпись «Обучение». После окончания автонастройки на дисплее появится надпись «Выполнено». Верните F00.01 исходное значение.</p>
+
+<h1 class="np">4. Многоскоростной режим</h1>
+<table class="tight">
+<thead><tr><th style="width:20%">Параметр</th><th>Значение</th></tr></thead>
+<tr><td class="c">F00.01 = 1</td><td>Пуск с клемм</td></tr>
+<tr><td class="c">F00.06 = 7</td><td>Многоскоростной режим</td></tr>
+<tr><td class="c">F05.01 = 1</td><td>DI1 — пуск вперёд</td></tr>
+<tr><td class="c">F05.02 = 2</td><td>DI2 — пуск назад</td></tr>
+<tr><td class="c">F05.03 = 16</td><td>DI3 — скорость, разряд 1</td></tr>
+<tr><td class="c">F05.04 = 17</td><td>DI4 — скорость, разряд 2</td></tr>
+<tr><td class="c">F05.05 = 18</td><td>DI5 — скорость, разряд 3</td></tr>
+</table>
+<p>При замыкании только DI1 или DI2 ПЧ работает на скорости 0 (F0B.02); DI1 + DI3 — на скорости 1; DI1 + DI3 + DI4 — на скорости 3 и так далее по комбинациям входов (таблица ниже).</p>
+<table class="ms"><tr><th>DI3</th><td>OFF</td><td>ON</td><td>OFF</td><td>ON</td><td>OFF</td><td>ON</td><td>OFF</td><td>ON</td><td>OFF</td><td>ON</td><td>OFF</td><td>ON</td><td>OFF</td><td>ON</td><td>OFF</td><td>ON</td></tr>
+<tr><th>DI4</th><td>OFF</td><td>OFF</td><td>ON</td><td>ON</td><td>OFF</td><td>OFF</td><td>ON</td><td>ON</td><td>OFF</td><td>OFF</td><td>ON</td><td>ON</td><td>OFF</td><td>OFF</td><td>ON</td><td>ON</td></tr>
+<tr><th>DI5</th><td>OFF</td><td>OFF</td><td>OFF</td><td>OFF</td><td>ON</td><td>ON</td><td>ON</td><td>ON</td><td>OFF</td><td>OFF</td><td>OFF</td><td>OFF</td><td>ON</td><td>ON</td><td>ON</td><td>ON</td></tr>
+<tr><th>DI6</th><td>OFF</td><td>OFF</td><td>OFF</td><td>OFF</td><td>OFF</td><td>OFF</td><td>OFF</td><td>OFF</td><td>ON</td><td>ON</td><td>ON</td><td>ON</td><td>ON</td><td>ON</td><td>ON</td><td>ON</td></tr><tr><th>№</th><td><b>0</b></td><td><b>1</b></td><td><b>2</b></td><td><b>3</b></td><td><b>4</b></td><td><b>5</b></td><td><b>6</b></td><td><b>7</b></td><td><b>8</b></td><td><b>9</b></td><td><b>10</b></td><td><b>11</b></td><td><b>12</b></td><td><b>13</b></td><td><b>14</b></td><td><b>15</b></td></tr></table>
+<p>Скорости задаются в процентах от максимальной частоты в параметрах F0B:</p>
+<table class="tight">
+<thead><tr><th style="width:16%">Параметр</th><th>Название</th><th>Диапазон</th><th>Заводское значение</th></tr></thead>
+<tr><td class="c">F0B.02</td><td>Многоскоростной режим 0</td><td class="c">−100,0…100,0 %</td><td class="c">0,0 %</td></tr>
+<tr><td class="c">F0B.04</td><td>Многоскоростной режим 1</td><td class="c">−100,0…100,0 %</td><td class="c">0,0 %</td></tr>
+<tr><td class="c">F0B.06</td><td>Многоскоростной режим 2</td><td class="c">−100,0…100,0 %</td><td class="c">0,0 %</td></tr>
+<tr><td class="c">F0B.08</td><td>Многоскоростной режим 3</td><td class="c">−100,0…100,0 %</td><td class="c">0,0 %</td></tr>
+<tr><td class="c">F0B.10</td><td>Многоскоростной режим 4</td><td class="c">−100,0…100,0 %</td><td class="c">0,0 %</td></tr>
+<tr><td class="c">F0B.12</td><td>Многоскоростной режим 5</td><td class="c">−100,0…100,0 %</td><td class="c">0,0 %</td></tr>
+<tr><td class="c">F0B.14</td><td>Многоскоростной режим 6</td><td class="c">−100,0…100,0 %</td><td class="c">0,0 %</td></tr>
+<tr><td class="c">F0B.16</td><td>Многоскоростной режим 7</td><td class="c">−100,0…100,0 %</td><td class="c">0,0 %</td></tr>
+<tr><td class="c">F0B.18</td><td>Многоскоростной режим 8</td><td class="c">−100,0…100,0 %</td><td class="c">0,0 %</td></tr>
+<tr><td class="c">F0B.20</td><td>Многоскоростной режим 9</td><td class="c">−100,0…100,0 %</td><td class="c">0,0 %</td></tr>
+<tr><td class="c">F0B.22</td><td>Многоскоростной режим 10</td><td class="c">−100,0…100,0 %</td><td class="c">0,0 %</td></tr>
+<tr><td class="c">F0B.24</td><td>Многоскоростной режим 11</td><td class="c">−100,0…100,0 %</td><td class="c">0,0 %</td></tr>
+<tr><td class="c">F0B.26</td><td>Многоскоростной режим 12</td><td class="c">−100,0…100,0 %</td><td class="c">0,0 %</td></tr>
+<tr><td class="c">F0B.28</td><td>Многоскоростной режим 13</td><td class="c">−100,0…100,0 %</td><td class="c">0,0 %</td></tr>
+<tr><td class="c">F0B.30</td><td>Многоскоростной режим 14</td><td class="c">−100,0…100,0 %</td><td class="c">0,0 %</td></tr>
+<tr><td class="c">F0B.32</td><td>Многоскоростной режим 15</td><td class="c">−100,0…100,0 %</td><td class="c">0,0 %</td></tr>
+</table>
+
+<h1 class="np">5. Управление крановым тормозом</h1>
+<div class="fig"><img src="img/lift_brake_diag.png" style="width:92%"><div class="cap">Рис. 7 Диаграмма работы функции управления тормозом</div></div>
+<p>При подъёме, когда выходная частота достигает частоты отпускания F06.33, а выходной ток больше тока отпускания F06.34, реле выдаёт сигнал отпускания тормоза. Частота удерживается на значении F06.35 в течение времени F06.36, затем преобразователь работает в обычном режиме. При замедлении, когда частота становится меньше частоты наложения F06.37, реле выдаёт сигнал наложения тормоза; частота удерживается на значении F06.38 в течение времени F06.39 (против проскальзывания груза), затем следует останов.</p>
+<p>При опускании используются параметры F06.40–F06.46 в том же порядке: частота и ток отпускания, частота и время задержки отпускания, частота наложения, частота и время задержки наложения.</p>
+<p>По сигналу аварийного останова преобразователь останавливается немедленно и выдаёт сигнал наложения тормоза.</p>
+<div class="note"><b>Внимание!</b> На приводе перемещения и при подключении нескольких двигателей к одному ПЧ режим управления F00.00 устанавливается равным 0 (скалярное U/f), автонастройку F00.17 выполнять запрещено.<br>
+На приводе подъёма F00.00 = 1 (векторное управление), автонастройка F00.17 выполняется обязательно — иначе преобразователь может работать некорректно, а привод — не развивать необходимый момент.</div>
+<p>Порядок автонастройки — в разделе 3.3. Автонастройка занимает до 10 минут в зависимости от мощности двигателя.</p>
+</body>
+</html>

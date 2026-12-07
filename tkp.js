@@ -374,6 +374,7 @@
       M.add(2, 523.5, y - 9.5, 537.5, y + 3);
       put(pg[2], String(num), 536.0, y, 11, { a: 'r' });
     }
+    if (window.TkpManager) window.TkpManager.draw(pg[19], F);          // «Наши клиенты»: менеджер проекта (tkpmgr.js)
     M.apply();
     return { doc, VALS };
   }

@@ -11,7 +11,8 @@
 import filecmp, os, shutil, subprocess, sys
 SRC = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SHARED = ['nv_data.js', 'nv_common.js', 'nv.css', 'tkp_nv.js', 'spec_xlsx.js', 'tests/nv_tests.py', 'assets/vendor/three3d.min.js',
-          'tools/optimize_pdf.py']   # сжатие PDF — для tools/nv/build.py assets
+          'tools/optimize_pdf.py',   # сжатие PDF — для tools/nv/build.py assets
+          'tkpmgr.js']              # менеджер проекта в ТКП — общий для всех конфигураторов обоих сайтов
 SHARED_DIRS = ['assets/nv', 'assets/docs_nv', 'tools/nv']
 PAGES = ['nv_pch.html', 'nv_upp.html']
 UI = {'assets/ui/elkom.webp': 'assets/ui/elkom.png', 'assets/ui/arcs.webp': 'assets/ui/arcs.jpg',

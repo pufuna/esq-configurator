@@ -413,6 +413,7 @@
       /* ---------- «Наши клиенты» ---------- */
       const iK = at('clients');
       M.add(pg[iK], 54, 104, 330, 127); put(iK, (o.clientsNo || 4) + '. Наши клиенты', 59.2, 120.0, 13, { f: 'S', c: ORANGE });
+      if (window.TkpManager) window.TkpManager.draw(pg[iK], F, LOG);    // менеджер проекта (tkpmgr.js)
       M.apply();
       if (window.PdfScrub) await window.PdfScrub.scrub(doc);
       const out = await doc.save({ useObjectStreams: true });
