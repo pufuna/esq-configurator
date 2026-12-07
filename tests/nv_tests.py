@@ -23,7 +23,7 @@ def shared_streams(data):
 def check_nv_docs(check):
     """Все документы, на которые ссылаются серии НВ (docs: [[файл, название]] в nv_data.js), лежат в assets/docs_nv."""
     src = open(os.path.join(ROOT, 'nv_data.js'), encoding='utf-8').read()
-    files = set(re.findall(r"\['([^'\s]+\.(?:pdf|xml|gsd))',\s*'", src))
+    files = set(re.findall(r"\['([^'\s]+\.(?:pdf|xml|gsd|zip))',\s*'", src))
     miss = sorted(f for f in files if not os.path.exists(os.path.join(ROOT, 'assets', 'docs_nv', f)))
     check(len(files) >= 20 and not miss, 'НВ: документы для скачивания на месте (%d файлов)%s' % (len(files), ' — нет: ' + ', '.join(miss) if miss else ''))
 
