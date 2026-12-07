@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="out" content="assets/docs_nv/IP_ESQ-770.pdf">
+<meta name="title" content="Плата Modbus TCP SD6-TCP-01A для ESQ-770 — изменение IP-адреса">
+<link rel="stylesheet" href="card.css">
+<!-- Источник: «Изменение IP-адреса TCP-карты» (Update_IP_address, 6 листов A4). Снимки экрана — из исходника (tools/nv/cards/img/ip_*.png,
+     те же, что в разделе 8 инструкции TCP_ESQ-770.pdf). -->
+</head>
+<body>
+<section class="cover">
+  <div class="pic"><img src="img/tcp_photo.jpg"></div>
+  <div class="ttl">Плата связи<br>Modbus TCP SD6-TCP-01A</div>
+  <div class="sub">Изменение<br>IP-адреса</div>
+</section>
+<nav class="toc"></nav>
+
+<h1>1. Общие сведения</h1>
+<p>Заводской IP-адрес платы Modbus TCP SD6-TCP-01A для ESQ-770 — <b>192.168.0.59</b>, маска подсети — 255.255.255.0. Адрес меняется программой Device Assistant с компьютера, подключённого к плате сетевым кабелем.</p>
+<table>
+<thead><tr><th style="width:40%">Что нужно</th><th>Примечание</th></tr></thead>
+<tr><td>Компьютер с Windows и сетевым портом</td><td>Антивирус и брандмауэр на время настройки отключаются (раздел 2)</td></tr>
+<tr><td>Сетевой кабель (патч-корд RJ45)</td><td>Подключается к любому из двух сетевых портов платы</td></tr>
+<tr><td>Питание платы 24 В</td><td>Плата установлена в ПЧ, ПЧ включён</td></tr>
+<tr><td>Программа Device Assistant</td><td>Запрашивается у менеджера ООО «Элком»</td></tr>
+</table>
+<div class="note"><b>Внимание!</b> После изменения адреса запишите его — по нему к плате подключается система верхнего уровня (ПЛК, SCADA). IP-адреса устройств в одной сети не должны совпадать.</div>
+
+<h1>2. Подготовка компьютера</h1>
+<h2>2.1 Антивирус</h2>
+<p>Закройте (выгрузите) антивирусную программу на время настройки.</p>
+<h2>2.2 Брандмауэр Windows</h2>
+<p class="step"><b>Шаг 1.</b> Откройте «Пуск» → «Панель управления» → «Система и безопасность».</p>
+<div class="fig"><img src="img/ip_cp.png" style="width:78%"><div class="cap">Рис. 1 Панель управления — «Система и безопасность»</div></div>
+<p class="step"><b>Шаг 2.</b> Нажмите «Брандмауэр Защитника Windows».</p>
+<div class="fig"><img src="img/ip_fw1.png" style="width:78%"><div class="cap">Рис. 2 «Брандмауэр Защитника Windows»</div></div>
+<p class="step"><b>Шаг 3.</b> В окне брандмауэра нажмите «Включение и отключение брандмауэра Защитника Windows».</p>
+<div class="fig"><img src="img/ip_fw2.png" style="width:78%"><div class="cap">Рис. 3 «Включение и отключение брандмауэра»</div></div>
+<p class="step"><b>Шаг 4.</b> Выберите «Отключить брандмауэр Защитника Windows» для частной и общественной сетей и нажмите «ОК».</p>
+<div class="fig"><img src="img/ip_fw3.png" style="width:78%"><div class="cap">Рис. 4 Отключение брандмауэра для всех сетей</div></div>
+<p class="ni small">После настройки платы включите брандмауэр и антивирус обратно.</p>
+
+<h1 class="np">3. Изменение IP-адреса</h1>
+<p class="step"><b>Шаг 1.</b> Подключите один из сетевых портов платы к компьютеру и подайте на плату питание 24 В.</p>
+<p class="step"><b>Шаг 2.</b> Запустите программу Device Assistant. Нажмите кнопку настройки (1), выберите сетевой адаптер, к которому подключена плата (2), затем обновите список устройств.</p>
+<div class="fig"><img src="img/ip_da1.png" style="width:80%"><div class="cap">Рис. 5 Выбор сетевого адаптера компьютера</div></div>
+<p class="step"><b>Шаг 3.</b> В списке появится строка с IP-адресом, MAC-адресом и описанием платы. Дважды щёлкните по ней.</p>
+<div class="fig"><img src="img/ip_da2.png" style="width:80%"><div class="cap">Рис. 6 Плата найдена — строка с её IP-адресом</div></div>
+<p class="step"><b>Шаг 4.</b> В разделе «Network» введите новые IP-адрес (IP), маску подсети (Mask) и при необходимости шлюз (Gateway). Пример: IP — 192.168.0.20, маска — 255.255.255.0.</p>
+<div class="figs"><div class="fig"><img src="img/ip_set1.png"><div class="cap">Рис. 7 Текущие настройки платы</div></div>
+<div class="fig"><img src="img/ip_set2.png"><div class="cap">Рис. 8 Новый адрес</div></div></div>
+<p class="step"><b>Шаг 5.</b> Нажмите кнопку «Set». Появится сообщение «IP Update Successfully» — новый адрес записан в плату.</p>
+<div class="fig"><img src="img/ip_ok.png" style="width:66%"><div class="cap">Рис. 9 Сообщение «IP Update Successfully»</div></div>
+<h2>3.1 Проверка</h2>
+<p>Задайте компьютеру адрес в той же подсети, что и новый адрес платы (например, 192.168.0.10, маска 255.255.255.0), и подключитесь к плате программой Modbus Poll по TCP/IP, порт 502 — порядок описан в инструкции «Плата связи Modbus TCP SD6-TCP-01A для ESQ-770 — установка и настройка».</p>
+<table>
+<thead><tr><th style="width:42%">Неисправность</th><th>Что проверить</th></tr></thead>
+<tr><td>Плата не появляется в списке</td><td>Питание 24 В, кабель, выбран ли нужный сетевой адаптер; отключены ли брандмауэр и антивирус</td></tr>
+<tr><td>Нет сообщения «IP Update Successfully»</td><td>Повторите поиск и запись; адрес и маска введены полностью (четыре числа 0–255)</td></tr>
+<tr><td>Не удаётся подключиться по новому адресу</td><td>Адрес компьютера в той же подсети; адрес платы не занят другим устройством</td></tr>
+</table>
+</body>
+</html>
