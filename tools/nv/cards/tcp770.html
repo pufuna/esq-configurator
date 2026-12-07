@@ -301,25 +301,28 @@
 <div class="figs"><div class="fig" style="flex:.5"><img src="img/tcp_values.png"><div class="cap">Рис. 13 Прочитанные значения</div></div>
 <div style="flex:.5;font-size:8.4pt;text-align:left">Прочитано: время разгона 1 — 30 (3,0 с), время замедления 1 — 100 (10,0 с).<br><br>Проверка на пульте: кнопка ПРОГ → параметры F00.12 и F00.13; значения на дисплее должны совпадать.</div></div>
 
-<h1>8. Изменение IP-адреса платы</h1>
-<p>Заводской IP-адрес платы — 192.168.0.59. Перед изменением адреса отключите на компьютере антивирус и брандмауэр.</p>
-<h2>8.1 Отключение брандмауэра Windows</h2>
-<ol>
-<li>Откройте «Пуск» → «Панель управления» → «Система и безопасность».</li>
-<li>Нажмите «Брандмауэр Защитника Windows».</li>
-<li>Нажмите «Включение и отключение брандмауэра Защитника Windows».</li>
-<li>Выберите «Отключить брандмауэр» для частной и общественной сетей.</li>
-<li>Нажмите «ОК».</li>
-</ol>
-<div class="figs"><div class="fig"><img src="img/ip_cp.png"><div class="cap">Рис. 14 Панель управления</div></div><div class="fig"><img src="img/ip_fw1.png"><div class="cap">Рис. 15 Система и безопасность</div></div></div>
-<div class="figs"><div class="fig"><img src="img/ip_fw2.png"><div class="cap">Рис. 16 Брандмауэр Защитника Windows</div></div><div class="fig"><img src="img/ip_fw3.png"><div class="cap">Рис. 17 Отключение брандмауэра</div></div></div>
-<h2>8.2 Изменение адреса в программе Device Assistant</h2>
-<ol>
-<li>Подключите один из сетевых портов платы к компьютеру и подайте на плату питание 24 В. Запустите программу Device Assistant, выберите сетевой адаптер компьютера и обновите список — появится IP-адрес платы.</li>
-<li>Дважды щёлкните по строке с адресом платы, введите новые данные и нажмите «Set». Например: IP-адрес 192.168.0.20, маска подсети 255.255.255.0.</li>
-<li>Появится сообщение «IP Update Successfully» — адрес изменён.</li>
-</ol>
-<div class="figs"><div class="fig"><img src="img/ip_da1.png"><div class="cap">Рис. 18 Выбор сетевого адаптера</div></div><div class="fig"><img src="img/ip_da2.png"><div class="cap">Рис. 19 Адрес платы в списке</div></div></div>
-<div class="figs"><div class="fig"><img src="img/ip_set1.png"><div class="cap">Рис. 20 Текущий адрес</div></div><div class="fig"><img src="img/ip_set2.png"><div class="cap">Рис. 21 Новый адрес, кнопка «Set»</div></div><div class="fig"><img src="img/ip_ok.png"><div class="cap">Рис. 22 Адрес изменён</div></div></div>
+<h1 class="np">8. Изменение IP-адреса платы</h1>
+<p>Заводской IP-адрес платы — 192.168.0.59, маска подсети — 255.255.255.0. Адрес меняется программой Device Assistant; перед этим на компьютере отключаются антивирус и брандмауэр. Подробно — в отдельной инструкции «Плата Modbus TCP SD6-TCP-01A для ESQ-770 — изменение IP-адреса».</p>
+<h2>8.1 Подготовка компьютера</h2>
+<p>Закройте (выгрузите) антивирусную программу. Затем отключите брандмауэр Windows:</p>
+<p class="step"><b>Шаг 1.</b> Откройте «Пуск» → «Панель управления» (Control Panel) → «Система и безопасность» (System and Security).</p>
+<div class="fig"><img src="img/ipc_cp.png" style="width:220pt;max-height:none"><div class="cap">Рис. 14 Панель управления → «Система и безопасность»</div></div>
+<p class="step"><b>Шаг 2.</b> Нажмите «Брандмауэр Защитника Windows» (Windows Defender Firewall).</p>
+<div class="fig"><img src="img/ipc_fw1.png" style="width:260pt;max-height:none"><div class="cap">Рис. 15 «Брандмауэр Защитника Windows»</div></div>
+<p class="step"><b>Шаг 3.</b> Слева нажмите «Включение и отключение брандмауэра Защитника Windows» (Turn Windows Defender Firewall on or off).</p>
+<div class="fig"><img src="img/ipc_fw2.png" style="width:235pt;max-height:none"><div class="cap">Рис. 16 «Включение и отключение брандмауэра»</div></div>
+<p class="step"><b>Шаг 4.</b> Для всех трёх типов сетей выберите «Отключить брандмауэр Защитника Windows» (Turn off Windows Defender Firewall) и нажмите «ОК».</p>
+<div class="fig"><img src="img/ipc_fw3.png" style="width:280pt;max-height:none"><div class="cap">Рис. 17 Брандмауэр отключён для всех сетей</div></div>
+<p class="ni small">После настройки платы включите брандмауэр и антивирус обратно.</p>
+<h2 class="np">8.2 Изменение адреса в программе Device Assistant</h2>
+<p class="step"><b>Шаг 1.</b> Подключите один из сетевых портов платы к компьютеру и подайте на плату питание 24 В.</p>
+<p class="step"><b>Шаг 2.</b> Запустите программу Device Assistant. Нажмите кнопку настройки (значок шестерёнки справа вверху), в окне Settings выберите сетевой адаптер, к которому подключена плата (1), закройте окно и нажмите кнопку обновления списка (2).</p>
+<div class="fig"><img src="img/ipc_da1.png" style="width:335pt;max-height:none"><div class="cap">Рис. 18 Выбор сетевого адаптера (1) и обновление списка (2)</div></div>
+<p class="step"><b>Шаг 3.</b> В списке появится строка платы: IP-адрес, MAC-адрес и описание. Дважды щёлкните по ней.</p>
+<div class="fig"><img src="img/ipc_da2.png" style="width:335pt;max-height:none"><div class="cap">Рис. 19 Плата найдена: заводской адрес 192.168.0.59</div></div>
+<p class="step"><b>Шаг 4.</b> В разделе Network введите новый IP-адрес (IP), маску подсети (Mask) и при необходимости шлюз (Gateway). Пример: IP — 192.168.0.20, маска — 255.255.255.0.</p>
+<div class="figs"><div class="fig" style="flex:none"><img src="img/ipc_set1.png" style="width:165pt;max-height:none"><div class="cap">Рис. 20 Текущие настройки платы</div></div><div class="fig" style="flex:none"><img src="img/ipc_set2.png" style="width:165pt;max-height:none"><div class="cap">Рис. 21 Новый адрес</div></div></div>
+<p class="step"><b>Шаг 5.</b> Нажмите кнопку «Set». В журнале внизу окна появится сообщение «IP Update Successfully» — новый адрес записан в плату.</p>
+<div class="fig"><img src="img/ipc_ok.png" style="width:180pt;max-height:none"><div class="cap">Рис. 22 Сообщение «IP Update Successfully»</div></div>
 </body>
 </html>
