@@ -926,7 +926,7 @@ const LOGO = [
   [/^ESQ-770-4T-400/, { x: 0.74, y: 0.13, w: 0.11 }],                                // рис. 2-9: на правой двери вверху
   [/^ESQ-770-4T-630/, { x: 0.27, y: 0.09, w: 0.09, more: [{ x: 0.75, y: 0.09 }] }],     // рис. 2-10: на обеих дверях     // малый корпус с крупным пультом — под пультом
   [/^ESQ-770/, { x: 0.2, y: 0.12, w: 0.2 }],
-  [/^ESQ_F790/, { x: 0.62, y: 0.4, w: 0.17, light: true, plate: /^RM25\d\dJ000000300/ }],   // на овальной плашке под пультом (где её нет — по долям)
+  [/^ESQ_F790/, { x: 0.62, y: 0.4, w: 0.17, light: true, plate: /^RM25\d\dJ000000300/, kpc: 0.5 }],   // все F790 одинаково: овал по центру под пультом, ширина — доля пульта; овальная плашка STEP убирается
   [/^ESQ_F190s/, { kp: 0.42, badge: '#f2f2f0' }],   // все F190s одинаково: под пультом, левый край по пульту, между пультом и клеммами   // на месте логотипа STEP, если он есть; ширина — своя
   [/^ESQ-GS7/, { x: 0.5, y: 0.17, w: 0.1 }],
   [/^ESQ-GS9_/, { x: 0.5, y: 0.185, w: 0.17, on: '#d9cdae', py: 0.1, pw: 0.3 }],   // вверху по центру бежевой панели (on — цвет панели, py/pw — доли панели)
@@ -981,6 +981,20 @@ function logos(name, meshes, M) {
         cx = pl ? (pl.mn[0] + pl.mx[0]) / 2 : k0 + pw / 2 + 0.8; cy = pl ? (pl.mn[1] + pl.mx[1]) / 2 : Math.max(ky - gap - ph / 2 - 0.8, (ky + floor) / 2); w = Math.min(0.8 * pw, 0.8 * ph / r); badgeWH = [pw / 2 + 0.8, ph / 2 + 0.8];
       }
       if (process.env.VERBOSE) console.log('  логотип по пульту', name, 'ширина', (1.2 * w).toFixed(1), 'место', room.toFixed(1));
+    }
+  }
+  if (rule.kpc) {                                                   // по центру под пультом, на одном расстоянии от него
+    const kb = bx.filter((b, i) => /^Пульт/.test(meshes[i].part || ''));
+    if (kb.length) {
+      const k0 = Math.min(...kb.map(b => b.mn[0])), k1 = Math.max(...kb.map(b => b.mx[0])), kz = Math.min(...kb.map(b => b.mn[2])); let ky = Math.min(...kb.map(b => b.mn[1]));
+      const ky1 = Math.max(...kb.map(b => b.mx[1]));
+      let fr = null; bx.forEach((b, i) => { if (!/^Пульт/.test(meshes[i].part || '') && b.mn[0] <= k0 + 1 && b.mx[0] >= k1 - 1 && b.mn[1] <= ky + 1 && b.mx[1] >= ky1 - 25 && b.mx[0] - b.mn[0] < Math.min(0.6 * S[0], 1.6 * (k1 - k0)) && b.mx[1] - b.mn[1] < 1.6 * (ky1 - ky) && b.mx[2] >= kz - 40 && (!fr || (b.mx[0] - b.mn[0]) * (b.mx[1] - b.mn[1]) > (fr.mx[0] - fr.mn[0]) * (fr.mx[1] - fr.mn[1]))) fr = b; });   // держатель (рамка) пульта — самый крупный вокруг него
+      const f0 = fr ? fr.mn[0] : k0, f1 = fr ? fr.mx[0] : k1; if (fr) ky = Math.min(ky, fr.mn[1]);
+      if (process.env.VERBOSE) console.log('  пульт', k0.toFixed(1), k1.toFixed(1), ky.toFixed(1), ky1.toFixed(1), 'рамка', fr ? fr.mn.map(q => q.toFixed(1)) + ' / ' + fr.mx.map(q => q.toFixed(1)) : '—');
+      w = rule.kpc * (f1 - f0); const hh = w * logoRings().h / logoRings().w;
+      cx = (f0 + f1) / 2; cy = ky - 0.12 * (f1 - f0) - 0.95 * hh;
+      if (pi >= 0) { meshes.splice(pi, 1); bx.splice(pi, 1); }
+      if (process.env.VERBOSE) console.log('  логотип под пультом', name, 'ширина', w.toFixed(1), 'пульт', (k1 - k0).toFixed(1), pi >= 0 ? 'плашка убрана' : '');
     }
   }
   const h = w * logoRings().h / logoRings().w;
