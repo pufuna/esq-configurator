@@ -87,12 +87,14 @@ async def run(page, base, check, tkp, word, last_pdf):
     for k, v in (('brJ', '2.5'), ('brN', '1480'), ('brTb', '5'), ('brCyc', '60')): await page.fill('#' + k, v)
     await page.click('#brCalc .btn')
     t = await page.text_content('#extPick_bres'); n_ = await page.text_content('#brNote')
-    check(await page.input_value('#ext_bres') == 's2' and 'SN-2500W27RJ' in t and '10,8 кВт' in n_, f'останов 2,5 кг·м² / 1480 об/мин / 5 с → {t[:40]}…, пик 10,8 кВт')
+    site = await page.evaluate("(t)=>(window.NV_STOCK?NV_STOCK.items:[]).filter(i=>i.kind==='res').some(i=>t.includes(i.mark+' (арт. '+i.art+')'))", t)
+    check(await page.input_value('#ext_bres') == 's2' and site and '10,8 кВт' in n_ and ('Наличие' in t or 'под заказ' in t),
+          f'останов 2,5 кг·м² / 1480 об/мин / 5 с → резистор с сайта и наличие: {t[:60]}…, пик 10,8 кВт')
     await page.select_option('#brMode', 'lift')
     for k, v in (('brM', '5'), ('brV', '0.15'), ('brTl', '20')): await page.fill('#' + k, v)
     await page.click('#brCalc .btn')
     rows = await page.evaluate("nvState().optRows.map(r=>r.name)")
-    check(any('SN-3000W27RJ' in r and 'цикла' in r for r in rows), f'опускание 5 т / 0,15 м/с → резистор в ТКП: {rows}')
+    check(any('цикла' in r and 'Арт. 08.' in r for r in rows), f'опускание 5 т / 0,15 м/с → резистор в ТКП: {rows}')
 
     # ---------- НВ: несколько позиций в одном ТКП и спецификация Excel ----------
     print('НВ: несколько позиций в одном ТКП, спецификация Excel')
@@ -136,6 +138,14 @@ async def run(page, base, check, tkp, word, last_pdf):
           for(const n of [...net.options].filter(o=>!o.disabled).map(o=>o.value)){c('net',n);
             for(const pw of [...power.options].map(o=>o.value)){c('power',pw); if(document.getElementById('ext_bres').disabled) out.push(pw);}}}}return out}""")
     check(not miss, 'тормозной резистор подбирается для всех моделей ПЧ' + (': нет для ' + ', '.join(miss[:5]) if miss else ''))
+    bad = await page.evaluate(r"""()=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};const out=[];
+      const site=new Set((window.NV_STOCK?NV_STOCK.items:[]).map(i=>i.art));
+      for(const s of [...series.options].map(o=>o.value)){c('series',s);for(const v of [...variant.options].map(o=>o.value)){c('variant',v);
+        for(const n of [...net.options].filter(o=>!o.disabled).map(o=>o.value)){c('net',n);for(const pw of [...power.options].map(o=>o.value)){c('power',pw);
+          for(const id of ['dbm','bres']){const sel=document.getElementById('ext_'+id);for(const o of [...sel.options].slice(1)){c('ext_'+id,o.value);
+            const t=document.getElementById('extPick_'+id).textContent, a=(t.match(/арт\. ([\d.]+)/)||[])[1];
+            if(!a||!site.has(a)||/BRD-VZ3|4045/.test(t)) out.push(pw+' '+id+' '+t.slice(0,50));}c('ext_'+id,'');}}}}}return out}""")
+    check(bad == [], 'резисторы и прерыватели — только позиции сайта ООО «Элком» (без BRD-VZ3 и 4045)' + (': ' + '; '.join(bad[:3]) if bad else ''))
     await page.evaluate("""()=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};
       c('series','770');c('variant','std');c('net','4T');c('power','ESQ-770-4T3150G/3500P');c('ext_dbm','s0');c('ext_bres','s0')}""")
     t = await page.text_content('#extPick_bres')

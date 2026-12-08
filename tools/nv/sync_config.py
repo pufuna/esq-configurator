@@ -6,6 +6,7 @@
    • общие файлы НВ — побайтно (SHARED, SHARED_DIRS; в папках SHARED_DIRS лишние файлы в esq-config удаляются);
    • страницы nv_pch.html и nv_upp.html — с отличиями сайта esq-config (to_config): картинки оформления PNG/JPG вместо WebP,
      кнопка «Реестр выданных ТКП» и registry.js.
+   • nv_stock.js (наличие) — только если в источнике дата новее;
    Не переносится: tests/run_tests.py (у каждого сайта свой; НВ-проверки — в общем tests/nv_tests.py), остальной сайт.
    После переноса: в esq-config — python3 tests/run_tests.py, коммит. """
 import filecmp, os, shutil, subprocess, sys
@@ -15,6 +16,10 @@ SHARED = ['nv_data.js', 'nv_common.js', 'nv.css', 'tkp_nv.js', 'spec_xlsx.js', '
           'tkpmgr.js']              # менеджер проекта в ТКП — общий для всех конфигураторов обоих сайтов
 SHARED_DIRS = ['assets/nv', 'assets/docs_nv', 'tools/nv']
 PAGES = ['nv_pch.html', 'nv_upp.html']
+STOCK = 'nv_stock.js'   # тормозные резисторы и прерыватели с наличием (tools/nv/fetch_stock.py)
+def stock_date(f):
+    import re
+    m = re.search(r'"date": "([\d-]+)"', open(f, encoding='utf-8').read()); return m.group(1) if m else ''
 UI = {'assets/ui/elkom.webp': 'assets/ui/elkom.png', 'assets/ui/arcs.webp': 'assets/ui/arcs.jpg',
       'assets/ui/esq.webp': 'assets/ui/esq.png', 'assets/ui/icons.webp': 'assets/ui/icons.png'}
 REG_BTN = ('        <div class="btns"><a class="btn btn-line doc-btn reg-link" href="registry.html" hidden><svg viewBox="0 0 24 24" width="18" height="18" '
@@ -47,6 +52,8 @@ def plan(dst):
         s, t = os.path.join(SRC, f), os.path.join(dst, f)
         if not os.path.exists(t): acts.append(('добавить', f, None))
         elif not filecmp.cmp(s, t, shallow=False): acts.append(('обновить', f, None))
+    s, t = os.path.join(SRC, STOCK), os.path.join(dst, STOCK)              # наличие: каждый сайт обновляет своё по расписанию — переносится, только если в источнике новее
+    if os.path.exists(s) and (not os.path.exists(t) or stock_date(s) > stock_date(t)): acts.append(('обновить', STOCK, None))
     for p in PAGES:
         want = to_config(open(os.path.join(SRC, p), encoding='utf-8').read(), p).encode('utf-8')
         t = os.path.join(dst, p)
