@@ -302,7 +302,8 @@
         sel.innerHTML = `<option value="">${esc(NONE[g])}</option>` + items.map(c => {
           const ok = cardOk(c), lim = c.max != null && c.min ? ' (' + fmt(c.min) + '–' + fmt(c.max) + ' кВт)' : c.max != null ? ' (до ' + fmt(c.max) + ' кВт)'
             : (proLike() && c.minPro != null ? c.minPro : c.min) > 0 ? ' (от ' + fmt(proLike() && c.minPro != null ? c.minPro : c.min) + ' кВт)' : '';
-          return `<option value="${c.id}"${ok ? '' : ' disabled'}>${esc(c.proto ? c.proto + ' — ' + c.name : c.name)}${lim}</option>`;
+          const t = (c.proto ? c.proto + ' — ' + c.name : c.name) + lim;
+          return `<option value="${c.id}"${ok ? '' : ' disabled data-pw="1"'} data-t="${esc(t)}">${esc(t)}</option>`;
         }).join('');
         const o = [...sel.options].find(x => x.value === keep);
         sel.value = o && !o.disabled ? keep : '';
@@ -318,6 +319,34 @@
       Object.entries(GROUPS).forEach(([g, id]) => { const box = $('stk_' + id); if (!box) return; box.innerHTML = '';
         const c = list.find(x => x.id === val(id) && x.group === g); if (c && c.art) { box.textContent = 'Арт. ' + c.art; putStock(box, c.art, 1); } });
     }
+    /* совместимость плат: почему плату c нельзя поставить вместе с уже выбранными (или '') —
+       ESQ-770: одна плата группы A (энкодер / входы-выходы) + одна группы B (протокол); Profibus SD6-DP02 с платой группы A —
+       только ESQ F 770 (IP54) от 7,5 кВт (для ESQ-770 / PRO в таблице производителя не указано); ESQ F 790 — 2 слота */
+    function cardConflict(c, others) {
+      const isA = x => x.group === 'enc' || x.group === 'io';
+      if (ser().cards === '770') {
+        const a = others.find(x => isA(x) && isA(c) && x.group !== c.group);
+        if (a) return 'место группы A занято: ' + (a.group === 'enc' ? 'плата энкодера' : 'плата входов/выходов');
+        const k = model().kw[0], ip = variantKey() === 'ip54', with_ = id => (c.id === id && others.some(isA)) || (isA(c) && others.some(x => x.id === id));
+        if (with_('dp01')) return c.id === 'dp01' ? 'только без платы группы A' : 'Profibus SD6-DP01 — только без платы группы A';
+        if (with_('dp') && (!ip || k < 7.5))
+          return !ip ? 'не ставится вместе с ' + (c.id === 'dp' ? 'платой группы A' : 'Profibus SD6-DP02') + ' — уточните у ООО «Элком»' : 'вместе с Profibus SD6-DP02 — от 7,5 кВт';
+        if (with_('dp1') && !(ip ? k >= 11 - 1e-9 : proLike() ? k >= 5.5 - 1e-9 && k <= 11 + 1e-9 : k >= 15 - 1e-9))   // таблица производителя: PRO 5,5–11 кВт, ESQ-770 от 15, IP54 от 11
+          return 'вместе с ' + (c.id === 'dp1' ? 'платой группы A' : 'Profibus SD6-DP-01C') + ' — ' + (ip ? 'от 11 кВт' : proLike() ? 'ESQ-770 PRO 5,5–11 кВт' : 'от 15 кВт');
+        return '';
+      }
+      if (c.slot && others.reduce((n, x) => n + (x.slot || 0), 0) + c.slot > 2) return 'оба слота расширения заняты';
+      return '';
+    }
+    function cardLock() {                               // несовместимые с выбранными платы — недоступны в списках
+      const list = CARDS[ser().cards] || [];
+      Object.entries(GROUPS).forEach(([g, id]) => {
+        const sel = $(id), others = chosenCards().filter(x => x.group !== g);
+        [...sel.options].forEach(o => { if (!o.value || !o.dataset.t) return;
+          const c = list.find(x => x.id === o.value && x.group === g), why = c ? cardConflict(c, others) : '';
+          o.disabled = !!o.dataset.pw || !!why; o.textContent = o.dataset.t + (why && !o.dataset.pw ? ' — ' + why : ''); });
+      });
+    }
     function chosenCards() {
       const list = CARDS[ser().cards] || [];
       return Object.values(GROUPS).map(id => list.find(c => c.id === val(id) && c.group === Object.keys(GROUPS).find(g => GROUPS[g] === id))).filter(Boolean);
@@ -325,12 +354,7 @@
     function slotCheck() {
       const ch = chosenCards(), used = ch.reduce((a, c) => a + (c.slot || 0), 0), w = $('slotWarn'), msg = [];
       if (ser().cards === '770') {                       // таблица совместной установки ESQ-770: плата A (энкодер / входы-выходы) + плата B (протокол)
-        const A = ch.filter(c => c.group === 'enc' || c.group === 'io'), B = ch.filter(c => c.group === 'proto');
-        if (A.length > 1) msg.push('Плата энкодера и плата входов/выходов занимают одно место (группа A) — выберите одну из них.');
-        if (A.length && B.length && B[0].id === 'dp') {
-          if (variantKey() !== 'ip54') msg.push('Совместная установка Profibus SD6-DP02 с платой группы A для ESQ-770 / ESQ-770 PRO в таблице производителя не указана — уточните у ООО «Элком».');
-          else if (model().kw[0] < 7.5) msg.push('Profibus SD6-DP02 вместе с платой группы A в ESQ F 770 (IP54) — от 7,5 кВт.');
-        }
+        const seen = new Set(); ch.forEach(c => { const w = cardConflict(c, ch.filter(x => x !== c)); if (w && !seen.has(w)) { seen.add(w); msg.push(c.name + ': ' + w + '.'); } });
       } else if (used > 2) msg.push('Выбрано плат: ' + used + ', а слотов расширения — 2. Уберите одну из плат.');
       w.style.display = msg.length ? 'block' : 'none'; w.textContent = msg.map(t => '⚠ ' + t).join(' ');
       return !msg.length;
@@ -550,7 +574,7 @@
       $('heroSub').textContent = s.load + ' · ' + s.range;
       $('heroHousing').textContent = dimsText(m) ? 'Габариты ' + dimsText(m) + ' мм' : 'Габариты по запросу';
       const ph = 'assets/nv/photo/' + photoOf(s, m, variantKey()) + '.webp'; if (!$('heroPhoto').src.endsWith(ph)) $('heroPhoto').src = ph;
-      fillExt(); slotCheck(); cardStock();
+      cardLock(); fillExt(); slotCheck(); cardStock();
       $('old-result').textContent = summaryText();
       const d = decodeSeg(); window.nvRenderDecode(d.seg, d.sep);
       const isMain = f => /^(RE|QS)_/.test(f) && !/DBM/.test(f), main = s.docs.filter(([f]) => isMain(f)), extra = s.docs.filter(([f]) => !isMain(f));   // руководства — кнопками, остальное — списком
