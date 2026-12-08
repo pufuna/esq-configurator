@@ -1,0 +1,23 @@
+# Наличие тормозных резисторов и прерывателей на сайте ООО «Элком» → nv_stock.js (конфигуратор НВ ПЧ подбирает только из этого списка).
+# По будням в 9:17 и 15:17 МСК; вручную — Actions → «НВ: наличие тормозных резисторов» → Run workflow.
+name: 'НВ: наличие тормозных резисторов'
+on:
+  schedule:
+    - cron: '17 6,12 * * 1-5'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: nv-stock
+jobs:
+  stock:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Наличие с сайта
+        run: python3 tools/nv/fetch_stock.py
+      - name: Коммит, если изменилось
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898341+github-actions[bot]@users.noreply.github.com'
+          git add nv_stock.js
+          git diff --cached --quiet || { git commit -m 'НВ: наличие тормозных резисторов и прерывателей (elcomspb.ru)' && git push; }

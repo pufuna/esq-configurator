@@ -9,7 +9,7 @@
     python3 tools/nv/fetch_stock.py            # обновить nv_stock.js в корне репозитория
     python3 tools/nv/fetch_stock.py --check    # только показать, что на сайте
 
-Наличие в конфигураторе — на дату последнего запуска (показывается рядом с подобранной позицией).
+По будням 9:17 и 15:17 МСК запускается автоматически — .github/workflows/nv-stock.yml (коммит в main, если наличие изменилось).
 """
 import html, json, os, re, sys, datetime, urllib.request
 
