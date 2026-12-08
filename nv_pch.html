@@ -398,10 +398,18 @@
     const fmtR = r => String(+r.toFixed(2)).replace('.', ',');
     const stockOf = art => STOCK && STOCK.items.find(i => i.art === art) || null;
     const stockN = it => it ? (it.spb || 0) + (it.other || 0) : 0;
-    const stockTxt = (art, need) => { const it = stockOf(art); if (!it) return '';
-      const a = [it.spb ? 'СПб ' + it.spb + ' шт' : it.note ? 'СПб: ' + it.note.toLowerCase() : '', it.other ? 'другие склады ' + it.other + ' шт' : ''].filter(Boolean);
-      const d = STOCK.date ? STOCK.date.split('-').reverse().join('.') : '';
-      return (a.length ? 'Наличие' + (d ? ' на ' + d : '') + ': ' + a.join(', ') : 'Нет на складах — под заказ') + (need && stockN(it) && stockN(it) < need ? ' (нужно ' + need + ' шт)' : '') + '.'; };
+    /* наличие на складах (nv_stock.js) — заметной плашкой: зелёная — хватает, жёлтая — мало / ожидается, красная — под заказ */
+    function stockBadge(art, need) {
+      const it = stockOf(art); if (!it) return null;
+      const n = stockN(it), d = STOCK.date ? STOCK.date.split('-').reverse().join('.') : '';
+      const parts = [it.spb ? 'СПб ' + it.spb + ' шт' : it.note && !/заказ/i.test(it.note) ? 'СПб ' + it.note.toLowerCase() : '', it.other ? 'другие склады ' + it.other + ' шт' : ''].filter(Boolean);
+      const [cls, head] = n >= (need || 1) ? ['ok', 'В наличии'] : n > 0 ? ['low', 'Мало на складах'] : it.note && !/заказ/i.test(it.note) ? ['low', 'Ожидается'] : ['out', 'Под заказ'];
+      const el = document.createElement('div'); el.className = 'stock-badge ' + cls;
+      el.innerHTML = '<b>' + esc(head) + '</b>' + (parts.length ? ': ' + esc(parts.join(' · ')) : '') + (cls === 'low' && n > 0 && need > n ? ' <span>(нужно ' + need + ' шт)</span>' : '')
+        + (d ? ' <small>на ' + esc(d) + '</small>' : '');
+      return el;
+    }
+    const putStock = (info, art, need) => { const b = stockBadge(art, need); if (b) info.prepend(b); };
     const brWire = x => { const { s, p, G } = x[3], one = s > 1 && p > 1 ? 'по ' + s + ' последовательно, ' + p + ' параллельные ветви' : s > 1 ? s + ' последовательно' : p > 1 ? p + ' параллельно' : '';
       return G > 1 ? 'на каждый из ' + G + ' прерывателей' + (one ? ' — ' + one : ' — по одному') : one; };
     const BR_MOUNT = 4000;                                 // ₽ на штуку сверх цены (монтаж, провод, место): меньше резисторов в сборке — лучше
@@ -462,18 +470,17 @@
         const k = sel.value ? +sel.value[1] : 0, x = opts[k], on = !!sel.value;
         if (e.duty) {
           info.textContent = !x ? (ser().brake(model(), variantKey()) ? 'Нет таблицы резисторов для этой модели в руководстве — по запросу.' : 'Сначала нужен внешний тормозной прерыватель — для этой мощности по запросу.')
-            : (on ? '✓ ' : '') + (x[4] > 1 ? x[4] + ' шт. ' : '') + x[0] + ' (арт. ' + x[1] + ')' + (x[4] > 1 ? ', ' + brWire(x) : '') + ': ' + fmtR(x[3].Ru) + ' Ом, ' + fmt(x[3].Pu / 1000) + ' кВт' + (x[4] > 1 ? ' каждый, сборка ' + fmtR(x[3].Req) + ' Ом' : '')
-              + (x[3].c ? ' (по циклу: ' + x[3].c.text + '; средняя мощность ' + fmt(Math.round(x[3].c.Pav / 10) / 100) + ' кВт + 20 %, пик ' + fmt(Math.round(x[3].c.Ppk / 100) / 10) + ' кВт / ' + fmt(brK(x[3].c.tb)) + ' (кратковременная перегрузка резистора)'
-                : ' (ПВ ' + Math.round(x[3].d * 100) + ' % × ' + fmt(kw()) + ' кВт = ' + fmt(Math.round(x[3].W) / 1000) + ' кВт') + '; R ' + (x[3].G > 1 ? 'сборки на каждый прерыватель ' : '') + 'не ниже ' + fmtR(x[3].b.r * x[3].G) + ' Ом — ' + x[3].b.src + '). '
-              + (x[3].Req > x[3].b.r * x[3].G * 1.3 ? 'Ближайшая сборка из резисторов сайта — выше Rмин на ' + Math.round((x[3].Req / (x[3].b.r * x[3].G) - 1) * 100) + ' %: тормозной момент меньше. ' : '')
-              + stockTxt(x[1], x[4]) + ' ПВ 20 % — насосы, вентиляторы, редкие остановы; ПВ 50 % — частые остановы, краны, лебёдки, центрифуги.';
+            : (on ? '✓ ' : '') + (x[4] > 1 ? x[4] + ' шт. ' : '') + x[0] + ' (арт. ' + x[1] + ')' + (x[4] > 1 ? ', ' + brWire(x) : '') + ': ' + fmtR(x[3].Ru) + ' Ом, ' + fmt(x[3].Pu / 1000) + ' кВт' + (x[4] > 1 ? ' каждый, сборка ' + fmtR(x[3].Req) + ' Ом' : '') + '. '
+              + (x[3].Req > x[3].b.r * x[3].G * 1.3 ? 'Ближайшая сборка из резисторов сайта — с сопротивлением выше рекомендуемого: тормозной момент меньше. ' : '')
+              + 'ПВ 20 % — насосы, вентиляторы, редкие остановы; ПВ 50 % — частые остановы, краны, лебёдки, центрифуги.';
+          if (x) putStock(info, x[1], x[4]);
           return;
         }
         info.textContent = one ? 'Для сети 380 В.' : x ? (on ? '✓ ' : '') + (x[4] > 1 ? x[4] + ' шт. ' : '') + x[0] + (x[1] ? ' (арт. ' + x[1] + ')' : '') + ' — ' + e.hint
             + (k > 0 ? '. Номинал выше расчётного (' + opts[0][0] + ') — допустимо, если расчётного нет в наличии' + (e.by === 'A' ? ': ток с запасом' + (/^(acl|ocl)$/.test(e.id) ? ', индуктивность немного ниже — эффект чуть слабее' : '') : ': резистор — не ниже Rмин выбранного прерывателя и ПЧ') + '.' : '')
           : 'Нет подходящего номинала в каталоге — по запросу.';
         if (x && /^BRD-/.test(x[0])) info.textContent += '. Hyundai BRD-VZ3: Rмин в паспорте не указан — резистор подобран как для ESQ-DBM того же класса (не ниже ' + fmtR(x[3]) + ' Ом), уточните по документации прерывателя.';
-        if (x && x[1] && stockOf(x[1])) info.textContent += ' ' + stockTxt(x[1], x[4] || 1);
+        if (x && x[1] && !one) putStock(info, x[1], x[4] || 1);
       });
     }
     function chosenExt() {

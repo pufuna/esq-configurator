@@ -88,7 +88,7 @@ async def run(page, base, check, tkp, word, last_pdf):
     await page.click('#brCalc .btn')
     t = await page.text_content('#extPick_bres'); n_ = await page.text_content('#brNote')
     site = await page.evaluate("(t)=>(window.NV_STOCK?NV_STOCK.items:[]).filter(i=>i.kind==='res').some(i=>t.includes(i.mark+' (арт. '+i.art+')'))", t)
-    check(await page.input_value('#ext_bres') == 's2' and site and '10,8 кВт' in n_ and ('Наличие' in t or 'под заказ' in t),
+    check(await page.input_value('#ext_bres') == 's2' and site and '10,8 кВт' in n_ and (await page.locator('#extPick_bres .stock-badge').count() == 1),
           f'останов 2,5 кг·м² / 1480 об/мин / 5 с → резистор с сайта и наличие: {t[:60]}…, пик 10,8 кВт')
     await page.select_option('#brMode', 'lift')
     for k, v in (('brM', '5'), ('brV', '0.15'), ('brTl', '20')): await page.fill('#' + k, v)
