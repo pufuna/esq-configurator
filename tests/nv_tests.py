@@ -160,6 +160,8 @@ async def run(page, base, check, tkp, word, last_pdf):
     await page.wait_for_timeout(200)
     ins = page.locator('#optPrices .op-p')
     check(await ins.count() == 3, f'цены опций: строк {await ins.count()} (плата, дроссель, резистор)')
+    nb = await page.evaluate("[...document.querySelectorAll('#extRow_acl .stock-badge, #stk_optProto .stock-badge')].length")
+    check(nb == 2, f'наличие показано у опций: дроссель и плата протокола — плашек {nb}')
     await ins.nth(0).fill('35000'); await ins.nth(2).fill('12 500')
     await page.wait_for_timeout(400); await page.reload(); await page.wait_for_timeout(800)
     pr = await page.evaluate("nvState().optRows.map(r => r.price)")

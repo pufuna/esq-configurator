@@ -103,26 +103,32 @@
       <div class="param" data-g="proto">
         <label for="optProto">7. Протокол связи</label>
         <select id="optProto"></select>
+        <div class="ext-pick" id="stk_optProto"></div>
       </div>
       <div class="param" data-g="enc">
         <label for="optEnc">8. Плата энкодера</label>
         <select id="optEnc"></select>
+        <div class="ext-pick" id="stk_optEnc"></div>
       </div>
       <div class="param" data-g="io">
         <label for="optIo">9. Расширение входов/выходов</label>
         <select id="optIo"></select>
+        <div class="ext-pick" id="stk_optIo"></div>
       </div>
       <div class="param" data-g="pult">
         <label for="optPult">10. Пульт управления</label>
         <select id="optPult"></select>
+        <div class="ext-pick" id="stk_optPult"></div>
       </div>
       <div class="param" data-g="mount">
         <label for="optMount">11. Выносной монтаж пульта</label>
         <select id="optMount"></select>
+        <div class="ext-pick" id="stk_optMount"></div>
       </div>
       <div class="param" data-g="plate">
         <label for="optPlate">12. Подключение силового кабеля</label>
         <select id="optPlate"></select>
+        <div class="ext-pick" id="stk_optPlate"></div>
       </div>
       <div class="slot-warn" id="slotWarn"></div>
     </section>
@@ -307,6 +313,11 @@
         : slots ? 'Встраиваемые платы: 2 слота расширения, две платы одного типа установить нельзя. В ТКП — отдельными строками с артикулами.'
         : 'Опции к ПЧ. В ТКП — отдельными строками с артикулами.';
     }
+    function cardStock() {                               // наличие выбранных плат и пульта
+      const list = CARDS[ser().cards] || [];
+      Object.entries(GROUPS).forEach(([g, id]) => { const box = $('stk_' + id); if (!box) return; box.innerHTML = '';
+        const c = list.find(x => x.id === val(id) && x.group === g); if (c && c.art) putStock(box, c.art, 1); });
+    }
     function chosenCards() {
       const list = CARDS[ser().cards] || [];
       return Object.values(GROUPS).map(id => list.find(c => c.id === val(id) && c.group === Object.keys(GROUPS).find(g => GROUPS[g] === id))).filter(Boolean);
@@ -400,7 +411,8 @@
     const stockN = it => it ? (it.spb || 0) + (it.other || 0) : 0;
     /* наличие на складах (nv_stock.js) — заметной плашкой: зелёная — хватает, жёлтая — мало / ожидается, красная — под заказ */
     function stockBadge(art, need) {
-      const it = stockOf(art); if (!it) return null;
+      const it = stockOf(art); if (!art || !STOCK) return null;
+      if (!it) { const el = document.createElement('div'); el.className = 'stock-badge out'; el.innerHTML = '<b>Нет на сайте Элкома</b> — по запросу'; return el; }
       const n = stockN(it), d = STOCK.date ? STOCK.date.split('-').reverse().join('.') : '';
       const parts = [it.spb ? 'СПб ' + it.spb + ' шт' : it.note && !/заказ/i.test(it.note) ? 'СПб ' + it.note.toLowerCase() : '', it.other ? 'другие склады ' + it.other + ' шт' : ''].filter(Boolean);
       const [cls, head] = n >= (need || 1) ? ['ok', 'В наличии'] : n > 0 ? ['low', 'Мало на складах'] : it.note && !/заказ/i.test(it.note) ? ['low', 'Ожидается'] : ['out', 'Под заказ'];
@@ -538,7 +550,7 @@
       $('heroSub').textContent = s.load + ' · ' + s.range;
       $('heroHousing').textContent = dimsText(m) ? 'Габариты ' + dimsText(m) + ' мм' : 'Габариты по запросу';
       const ph = 'assets/nv/photo/' + photoOf(s, m, variantKey()) + '.webp'; if (!$('heroPhoto').src.endsWith(ph)) $('heroPhoto').src = ph;
-      fillExt(); slotCheck();
+      fillExt(); slotCheck(); cardStock();
       $('old-result').textContent = summaryText();
       const d = decodeSeg(); window.nvRenderDecode(d.seg, d.sep);
       const isMain = f => /^(RE|QS)_/.test(f) && !/DBM/.test(f), main = s.docs.filter(([f]) => isMain(f)), extra = s.docs.filter(([f]) => !isMain(f));   // руководства — кнопками, остальное — списком
