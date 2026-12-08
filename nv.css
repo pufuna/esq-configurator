@@ -290,8 +290,6 @@ select:disabled,input[readonly]{background-color:var(--teal-ll);color:#3c4a4d;cu
 .op-row{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line)}
 .op-row .op-name{font-size:13px;overflow-wrap:anywhere}
 .op-row .op-name small{display:block;color:var(--muted);font-size:11.5px}
-.stock-when{font-size:12.5px;color:#1d6b3a;background:#eef8f1;border:1px solid #cbe8d5;border-radius:8px;padding:5px 10px;margin:0 0 12px;width:fit-content;max-width:100%}
-.stock-when.old{color:#7a5508;background:#fff4dc;border-color:#f0cf86}
 .stock-alt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0 2px;padding:6px 10px;border-radius:8px;background:#f2f7fb;border:1px dashed #9cc3dc;color:var(--ink,#1d2023);font-size:13px;white-space:normal}
 .stock-alt .btn{padding:4px 12px;font-size:12.5px;min-height:0;cursor:pointer;font-family:inherit}
 .topbar .pb-short{display:none}@media (max-width:720px){.topbar .pb-full{display:none}.topbar .pb-short{display:inline}.topbar .home-button{padding:7px 11px;font-size:13px}}

@@ -236,8 +236,8 @@ async def run(page, base, check, tkp, word, last_pdf):
     r, t = await mp('15', '30', '4T', 'gen')
     check(r[2] == 'ESQ-770-4T0370G/0450P' and 'Групповой привод: 2 двигателя' in t and '66 А' in t, f'2 двигателя по 30 А → {r[2]} (≥ 1,1 × 60 А)')
     await page.fill('#mpN', '1')
-    sw = await page.text_content('#stockWhenExt')
-    check(re.search(r'на \d\d\.\d\d\.\d{4} \d\d:\d\d', sw or ''), f'дата и время проверки наличия: {sw}')
+    sw = await page.evaluate("document.querySelector('.stock-badge')?.textContent")
+    check(re.search(r'на \d\d\.\d\d\.\d{4} \d\d:\d\d', sw or '') and not await page.locator('.stock-when').count(), f'дата и время проверки наличия — у самой опции: {sw}')
     portal = [f for f in glob.glob(os.path.join(ROOT, '*.html')) if 'portal.elcomspb.ru' not in open(f, encoding='utf-8').read()]
     check(not portal, f'кнопка «Вернуться на портал» на всех страницах: нет в {portal}')
     mnt = {}

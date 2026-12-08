@@ -104,7 +104,6 @@
     <section class="card" id="cardsCard">
       <h2>2. Платы расширения и пульт</h2>
       <p class="lead" id="cardsLead">Встраиваемые опции. В ТКП — отдельными строками с артикулами.</p>
-      <div class="stock-when" id="stockWhenCards"></div>
       <div class="param" data-g="proto">
         <label for="optProto">7. Протокол связи</label>
         <select id="optProto"></select>
@@ -136,7 +135,6 @@
     <section class="card" id="extCard">
       <h2>3. Дополнительное оборудование</h2>
       <p class="lead" id="extLead">Подбирается по номинальному току ПЧ (каталог ESQ). Выбранное попадает в ТКП отдельными строками.</p>
-      <div class="stock-when" id="stockWhenExt"></div>
       <div id="extRows"></div>
     </section>
 
@@ -442,7 +440,7 @@
     function stockBadge(art, need) {
       const it = stockOf(art); if (!art || !STOCK) return null;
       if (!it) { const el = document.createElement('div'); el.className = 'stock-badge low'; el.innerHTML = '<b>По запросу</b>'; return el; }
-      const n = stockN(it), d = STOCK.date ? STOCK.date.split('-').reverse().join('.') : '';
+      const n = stockN(it), d = STOCK.date ? STOCK.date.split('-').reverse().join('.') + (STOCK.time ? ' ' + STOCK.time : '') : '';
       const parts = [it.spb ? 'СПб ' + it.spb + ' шт' : it.note && !/заказ/i.test(it.note) ? 'СПб ' + it.note.toLowerCase() : '', it.other ? 'другие склады ' + it.other + ' шт' : ''].filter(Boolean);
       const [cls, head] = n >= (need || 1) ? ['ok', 'В наличии'] : n > 0 ? ['low', 'Мало на складах'] : it.note && !/заказ/i.test(it.note) ? ['low', 'Ожидается'] : ['out', 'Под заказ'];
       const el = document.createElement('div'); el.className = 'stock-badge ' + cls;
@@ -456,16 +454,6 @@
       if (!art || !STOCK) return '';
       const it = stockOf(art), n = stockN(it);
       return !it ? ' · по запросу' : n >= (need || 1) ? ' · в наличии' : n > 0 ? ' · мало (' + n + ' шт)' : it.note && !/заказ/i.test(it.note) ? ' · ожидается' : ' · под заказ';
-    }
-    /* дата и время проверки наличия (nv_stock.js обновляется автоматически в 9:00 и 14:00 МСК) */
-    function stockWhen() {
-      if (!STOCK || !STOCK.date) return;
-      const d = STOCK.date.split('-').reverse().join('.'), t = STOCK.time || '';
-      const age = (Date.now() - Date.parse(STOCK.date + 'T' + (t || '00:00') + ':00+03:00')) / 36e5, old = age > 48;
-      ['stockWhenCards', 'stockWhenExt'].forEach(id => { const el = $(id); if (!el) return;
-        el.className = 'stock-when' + (old ? ' old' : '');
-        el.innerHTML = 'Наличие на складах ООО «Элком» — на <b>' + d + (t ? ' ' + t : '') + '</b> (МСК)'
-          + (old ? '. Данные давно не обновлялись.' : ', обновляется ежедневно в 9:00 и 14:00.'); });
     }
     /* если выбранного (или расчётного) номинала не хватает на складах — кнопка «взять из наличия» */
     function stockAlt(e, info, opts, k, on) {
@@ -532,7 +520,6 @@
       return k < 0 ? null : extOpts(e)[k] || null;
     }
     function fillExt() {
-      stockWhen();
       const one = val('net') === '2S';
       $('extLead').textContent = one ? 'Каталожные дроссели и фильтры рассчитаны на сеть 380 В; для однофазных моделей подбираются по запросу. Тормозной резистор — по таблице руководства.'
         : 'Подбирается по номинальному току ПЧ (каталог ESQ). Если расчётного номинала нет в наличии, можно взять на ступень-две выше. Выбранное попадает в ТКП отдельными строками.';
