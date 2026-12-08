@@ -11,7 +11,7 @@ OUT = os.path.join(ROOT, 'assets', 'nv', 'photo')
 E = 'https://www.elcomspb.ru/upload/dev2fun.imagecompress/webp/iblock/'
 CLOUD = 'https://cloud.elcomspb.ru/public.php/dav/files/QLrkngemd48ToXR/ESQ/'
 SRC = {   # id: (адрес, обрезка сверху — доля высоты, без надписи на картинке)
-    '230': (E + '%s', 0.2), '770': (E + '%s', 0), '770s': (E + '%s', 0), 'f190s': ('https://www.elcomspb.ru/upload/dev2fun.imagecompress/webp/uf/318/1bg2tqxx6kis9los7h0vo2eixq8bxwcg.webp', 0), 'f770': (E + '%s', 0),
+    '230': (E + '%s', 0.2), '770': (E + '%s', 0), '770s': (E + '%s', 0), 'f190s': ('file:tools/nv/photo_src/f190s.jpg', 0), 'f770': (E + '%s', 0),
     'gs7': (E + '%s', 0), 'gs9': (E + '%s', 0), 'gs9mini': (E + '%s', 0),
     '790': (CLOUD + 'Преобразователь%20частоты%20F%20790/Фотографии/15кВт/08.04.305086_01%20(1).jpg', 0),
 }
@@ -27,10 +27,43 @@ H = 640
 # искажается тем же преобразованием. Буквы перенимают светотень корпуса и мягкость фото — логотип выглядит напечатанным, а не наклеенным.
 LOGO = {'230': dict(area=(390, 370, 467, 442), warp=True), '770': dict(area=(45, 77, 131, 140), warp=True),
         '770s': dict(area=(133, 445, 197, 488), warp=True), '790': dict(area=(143, 168, 178, 185), light=True, fill='dark', sc=0.85),
-        'f190s': dict(area=(391, 374, 466, 432), warp=True), 'f770': dict(area=(142, 81, 219, 141), warp=True),
+        'f770': dict(area=(142, 81, 219, 141), warp=True),
         'gs7': dict(area=(76, 153, 114, 179)), 'gs9': dict(area=(311, 137, 371, 174), warp=True),
         'gs9mini': dict(area=(90, 157, 143, 194), light=True, fill='dark')}
 REF_AREA, REF_PAD = (45, 77, 131, 140), 12        # где старый логотип на esq_logo_old_ref.png (он вырезан с отступом REF_PAD)
+
+# ESQ F190s — фото производителя (tools/nv/photo_src/f190s.jpg, 1280×1280, анфас): английские надписи пульта → русские, как в руководстве
+# (рис. 4-1: ПРОГ, ПК, ПУСК, СТОП/СБРОС; индикаторы ПУСК, НЗД, ВНЕШ, АВАРИЯ), новый логотип ESQ — на белой наклейке под пультом.
+# (x0, y0, x1, y1) — область старой надписи (закрашивается построчно по краям — сохраняется градиент кнопки), текст, высота букв, цвет
+F190S_TXT = [((424, 519, 520, 553), ['ПРОГ'], 27, (226, 233, 240)), ((592, 519, 684, 550), ['ПК'], 27, (226, 233, 240)),
+             ((420, 649, 518, 684), ['ПУСК'], 27, (246, 250, 248)), ((752, 652, 861, 690), ['СТОП', 'СБРОС'], 15, (248, 244, 246)),
+             ((746, 331, 788, 349), ['ПУСК'], 12, (90, 99, 118)), ((806, 331, 894, 349), ['НЗД'], 12, (90, 99, 118)),
+             ((741, 395, 792, 413), ['ВНЕШ'], 12, (90, 99, 118)), ((806, 395, 890, 413), ['АВАРИЯ'], 12, (90, 99, 118))]
+F190S_STICKER = (374, 790, 571, 868)
+
+def f190s_ru(im):
+    import numpy as np
+    from PIL import ImageDraw, ImageFont, ImageFilter
+    a = np.array(im.convert('RGB')).astype(np.float32)
+    for (x0, y0, x1, y1), _, _, _ in F190S_TXT:                 # закраска: по строке — от левого края к правому
+        L, R = a[y0:y1, x0 - 3:x0].mean(1), a[y0:y1, x1:x1 + 3].mean(1); t = np.linspace(0, 1, x1 - x0)[None, :, None]
+        a[y0:y1, x0:x1] = L[:, None] * (1 - t) + R[:, None] * t
+    im = Image.fromarray(a.clip(0, 255).astype(np.uint8)); K = 4
+    font = os.path.join('/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf')
+    for (x0, y0, x1, y1), lines, cap, col in F190S_TXT:
+        f = ImageFont.truetype(font, round(cap * K / 0.72))             # 0,72 — высота прописных к кеглю
+        w = max(f.getbbox(l)[2] - f.getbbox(l)[0] for l in lines) / K
+        if w > (x1 - x0) * 1.05: f = ImageFont.truetype(font, round(cap * K / 0.72 * (x1 - x0) * 1.05 / w))
+        lay = Image.new('L', (im.width * K, im.height * K)); d = ImageDraw.Draw(lay)
+        cx, cy = (x0 + x1) / 2 * K, (y0 + y1) / 2 * K; gap = 1.25 * (f.getbbox('Н')[3] - f.getbbox('Н')[1])
+        for i, l in enumerate(lines):
+            d.text((cx, cy + (i - (len(lines) - 1) / 2) * gap), l, font=f, fill=255, anchor='mm')
+        m = lay.resize(im.size, Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.35))
+        im.paste(Image.new('RGB', im.size, col), (0, 0), m)
+    x0, y0, x1, y1 = F190S_STICKER; h = (y1 - y0) * 0.66; w = h * 1211 / 557
+    lg = logo_png(w, False, 2); lg = lg.resize((round(w), round(h)), Image.LANCZOS)
+    im.paste(lg, (round((x0 + x1 - w) / 2), round((y0 + y1 - h) / 2)), lg)
+    return im
 
 def logo_png(w, light, k=1):
     """Новый логотип шириной w px (PNG с прозрачностью; k — во сколько раз крупнее) — рендер SVG в Chromium (Playwright)."""
@@ -105,7 +138,9 @@ elif __name__ == '__main__':
     for k, (url, top) in SRC.items():
         if k not in sys.argv[1:] and len(sys.argv) > 1: continue
         u = url % FILES[k] if '%s' in url else url
-        im = Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request(urllib.parse.quote(u, safe=':/%'), headers={'User-Agent': 'Mozilla/5.0'})).read())).convert('RGB')
+        im = (Image.open(os.path.join(ROOT, u[5:])) if u.startswith('file:') else
+              Image.open(io.BytesIO(urllib.request.urlopen(urllib.request.Request(urllib.parse.quote(u, safe=':/%'), headers={'User-Agent': 'Mozilla/5.0'})).read()))).convert('RGB')
+        if k == 'f190s': im = f190s_ru(im)
         if top: im = im.crop((0, int(im.height * top), im.width, im.height))
         r = remove(im, session=s); r = r.crop(r.getchannel('A').point(lambda v: 255 if v > 20 else 0).getbbox())
         r = r.resize((round(r.width * H / r.height), H), Image.LANCZOS)
