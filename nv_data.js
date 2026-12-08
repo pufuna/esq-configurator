@@ -152,7 +152,7 @@
       { id: 'tcp', group: 'proto', proto: 'Modbus TCP/IP', art: '08.06.05.001144', name: 'Плата протокола Modbus TCP/IP и +24 В SD6-TCP01A', min: 5.5, minPro: .75, slot: 1 },
       { id: 'dp01', group: 'proto', proto: 'Profibus DP', art: '08.06.05.001078', name: 'Плата протокола Profibus SD6-DP01 (только без платы группы A)', min: 7.5, slot: 1 },
       { id: 'dp1', group: 'proto', proto: 'Profibus DP', art: '08.06.05.001201', name: 'Плата протокола Profibus SD6-DP-01C', min: 7.5, minPro: 5.5, slot: 1 },
-      { id: 'dp', group: 'proto', proto: 'Profibus DP', art: '08.06.05.001193', name: 'Плата протокола Profibus SD6-DP02', min: 5.5, minPro: .75, slot: 1 },
+      { id: 'dp', group: 'proto', proto: 'Profibus DP', art: '08.06.05.001193', name: 'Плата протокола Profibus SD6-DP02', min: 5.5, minPro: .75, slot: 1 },   // одна — PRO 0,75–4 кВт и ESQ-770 от 5,5; с платой группы A — только IP54 от 7,5 (таблица производителя)
       { id: 'pn', group: 'proto', proto: 'Profinet', art: '08.06.05.001180', name: 'Плата протокола Profinet PN01A', min: 5.5, minPro: .75, slot: 1 },
       { id: 'pgcan', group: 'enc', art: '08.06.05.001199', name: 'Плата энкодера + CAN SD6-PGCAN01C', min: 5.5, minPro: .75, slot: 1 },
       { id: 'pg03', group: 'enc', art: '', name: 'Плата энкодера + выход повторения импульсов 1:1 SD6-PG03A', min: 5.5, minPro: .75, slot: 1 },

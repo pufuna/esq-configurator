@@ -99,7 +99,7 @@ async def run(page, base, check, tkp, word, last_pdf):
     # ---------- НВ: несколько позиций в одном ТКП и спецификация Excel ----------
     print('НВ: несколько позиций в одном ТКП, спецификация Excel')
     CHN = "(a)=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};a.forEach(x=>c(x[0],x[1]))}"
-    for pg_, first, second in [('nv_pch.html', [['series', '770'], ['variant', 'std'], ['net', '4T'], ['power', 'ESQ-770-4T0185G/0220P'], ['optProto', 'dp']], [['series', '230'], ['net', '4T']]),
+    for pg_, first, second in [('nv_pch.html', [['series', '770'], ['variant', 'std'], ['net', '4T'], ['power', 'ESQ-770-4T0185G/0220P'], ['optProto', 'dp1']], [['series', '230'], ['net', '4T']]),
                                ('nv_upp.html', [], None)]:
         await page.goto(base + pg_); await page.wait_for_timeout(500)
         await page.evaluate("localStorage.clear()"); await page.reload(); await page.wait_for_timeout(500)
@@ -156,7 +156,7 @@ async def run(page, base, check, tkp, word, last_pdf):
     t = await page.text_content('#extPick_bres')
     check('ESQ-DBM' in await page.text_content('#extPick_dbm') and 'на каждый из 2 прерывателей' in t, '770 315 кВт: 2 прерывателя, резисторы поровну на каждый')
     await page.evaluate("""()=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};
-      c('power','ESQ-770-4T0185G/0220P');c('optProto','dp');c('ext_acl','s0');c('ext_bres','s0')}""")
+      c('power','ESQ-770-4T0185G/0220P');c('optProto','dp1');c('ext_acl','s0');c('ext_bres','s0')}""")
     await page.wait_for_timeout(200)
     ins = page.locator('#optPrices .op-p')
     check(await ins.count() == 3, f'цены опций: строк {await ins.count()} (плата, дроссель, резистор)')
@@ -239,7 +239,7 @@ async def run(page, base, check, tkp, word, last_pdf):
 
     # ---------- НВ ПЧ и НВ УПП ----------
     for pg_, label, setup, mark in [
-            ('nv_pch.html', 'НВ ПЧ', "(()=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};c('series','770');c('variant','std');c('net','4T');c('power','ESQ-770-4T0185G/0220P');c('optProto','dp')})()", 'ESQ-770-4T0185G/0220P'),
+            ('nv_pch.html', 'НВ ПЧ', "(()=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};c('series','770');c('variant','std');c('net','4T');c('power','ESQ-770-4T0185G/0220P');c('optProto','dp1')})()", 'ESQ-770-4T0185G/0220P'),
             ('nv_upp.html', 'НВ УПП', "(()=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};c('series','gs7');c('net','7T');c('power','ESQ-GS7-7T-018')})()", 'ESQ-GS7-7T-018')]:
         print(label + ': все модели, ТКП')
         await page.goto(base + pg_); await page.wait_for_timeout(500)
