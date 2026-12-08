@@ -412,7 +412,7 @@
     /* наличие на складах (nv_stock.js) — заметной плашкой: зелёная — хватает, жёлтая — мало / ожидается, красная — под заказ */
     function stockBadge(art, need) {
       const it = stockOf(art); if (!art || !STOCK) return null;
-      if (!it) { const el = document.createElement('div'); el.className = 'stock-badge out'; el.innerHTML = '<b>Нет на сайте Элкома</b> — по запросу'; return el; }
+      if (!it) { const el = document.createElement('div'); el.className = 'stock-badge low'; el.innerHTML = '<b>По запросу</b>'; return el; }
       const n = stockN(it), d = STOCK.date ? STOCK.date.split('-').reverse().join('.') : '';
       const parts = [it.spb ? 'СПб ' + it.spb + ' шт' : it.note && !/заказ/i.test(it.note) ? 'СПб ' + it.note.toLowerCase() : '', it.other ? 'другие склады ' + it.other + ' шт' : ''].filter(Boolean);
       const [cls, head] = n >= (need || 1) ? ['ok', 'В наличии'] : n > 0 ? ['low', 'Мало на складах'] : it.note && !/заказ/i.test(it.note) ? ['low', 'Ожидается'] : ['out', 'Под заказ'];
