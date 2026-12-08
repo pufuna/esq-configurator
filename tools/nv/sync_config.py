@@ -6,7 +6,7 @@
    • общие файлы НВ — побайтно (SHARED, SHARED_DIRS; в папках SHARED_DIRS лишние файлы в esq-config удаляются);
    • страницы nv_pch.html и nv_upp.html — с отличиями сайта esq-config (to_config): картинки оформления PNG/JPG вместо WebP,
      кнопка «Реестр выданных ТКП» и registry.js.
-   • nv_stock.js (наличие) — только если в источнике дата новее;
+   • nv_stock.js (наличие) — только если в источнике дата не старше;
    Не переносится: tests/run_tests.py (у каждого сайта свой; НВ-проверки — в общем tests/nv_tests.py), остальной сайт.
    После переноса: в esq-config — python3 tests/run_tests.py, коммит. """
 import filecmp, os, shutil, subprocess, sys
@@ -53,7 +53,7 @@ def plan(dst):
         if not os.path.exists(t): acts.append(('добавить', f, None))
         elif not filecmp.cmp(s, t, shallow=False): acts.append(('обновить', f, None))
     s, t = os.path.join(SRC, STOCK), os.path.join(dst, STOCK)              # наличие: каждый сайт обновляет своё по расписанию — переносится, только если в источнике новее
-    if os.path.exists(s) and (not os.path.exists(t) or stock_date(s) > stock_date(t)): acts.append(('обновить', STOCK, None))
+    if os.path.exists(s) and (not os.path.exists(t) or (stock_date(s) >= stock_date(t) and not filecmp.cmp(s, t, shallow=False))): acts.append(('обновить', STOCK, None))
     for p in PAGES:
         want = to_config(open(os.path.join(SRC, p), encoding='utf-8').read(), p).encode('utf-8')
         t = os.path.join(dst, p)
