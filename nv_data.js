@@ -143,21 +143,21 @@
     return s2.concat(s4);
   })();
 
-  /* ---------- опции, встраиваемые в ПЧ (платы и пульты): slot — занимает слот расширения, type — нельзя две платы одного типа ----------
+  /* ---------- опции, встраиваемые в ПЧ (платы и пульты): slot — занимает слот расширения, type — нельзя две платы одного типа, alone — только одиночная установка ----------
      ESQ-770: мощности установки и совместная установка плат — по сводной таблице производителя «ESQ-770 series expansion card»
      (облако ESQ, «Сводная таблица по платам расширения»; перевод — assets/docs_nv/CARDS_COMBO_ESQ-770.pdf): одна плата группы A
      (энкодер или входы/выходы) + одна плата группы B (протокол связи); в ESQ F 770 (IP54) платы ставятся на любую мощность. */
   const CARDS = {
     '770': [
       { id: 'tcp', group: 'proto', proto: 'Modbus TCP/IP', art: '08.06.05.001144', name: 'Плата протокола Modbus TCP/IP и +24 В SD6-TCP01A', min: 5.5, minPro: .75, slot: 1 },
-      { id: 'dp01', group: 'proto', proto: 'Profibus DP', art: '08.06.05.001078', name: 'Плата протокола Profibus SD6-DP01 (только без платы группы A)', min: 7.5, slot: 1 },
+      { id: 'dp01', group: 'proto', proto: 'Profibus DP', art: '08.06.05.001078', name: 'Плата протокола Profibus SD6-DP01 (только одна, без других плат)', min: 7.5, slot: 1, alone: true },
       { id: 'dp1', group: 'proto', proto: 'Profibus DP', art: '08.06.05.001201', name: 'Плата протокола Profibus SD6-DP-01C', min: 7.5, minPro: 5.5, slot: 1 },
       { id: 'dp', group: 'proto', proto: 'Profibus DP', art: '08.06.05.001193', name: 'Плата протокола Profibus SD6-DP02', min: 5.5, minPro: .75, slot: 1 },   // одна — PRO 0,75–4 кВт и ESQ-770 от 5,5; с платой группы A — только IP54 от 7,5 (таблица производителя)
       { id: 'pn', group: 'proto', proto: 'Profinet', art: '08.06.05.001180', name: 'Плата протокола Profinet PN01A', min: 5.5, minPro: .75, slot: 1 },
       { id: 'pgcan', group: 'enc', art: '08.06.05.001199', name: 'Плата энкодера + CAN SD6-PGCAN01C', min: 5.5, minPro: .75, slot: 1 },
       { id: 'pg03', group: 'enc', art: '', name: 'Плата энкодера + выход повторения импульсов 1:1 SD6-PG03A', min: 5.5, minPro: .75, slot: 1 },
       { id: 'pgptc', group: 'enc', art: '08.06.05.001200', name: 'Плата энкодера + PTC SD6-PG02B', min: 5.5, minPro: .75, slot: 1 },
-      { id: 'io1', group: 'io', art: '08.06.05.001115', name: 'Плата расширения входов/выходов SD6-IO-01A (+3 DI, 2 реле, 1 AI)', min: 5.5, minPro: .75, slot: 1 },
+      { id: 'io1', group: 'io', art: '08.06.05.001115', name: 'Плата расширения входов/выходов SD6-IO-01A (+3 DI, 2 реле, 1 AI; только одна, без других плат)', min: 5.5, minPro: .75, slot: 1, alone: true },
       { id: 'io2', group: 'io', art: '08.06.05.001202', name: 'Плата расширения входов/выходов SD6-IO-01B', min: 5.5, minPro: .75, slot: 1 },
       { id: 'lcd', group: 'pult', art: '08.06.05.001089', name: 'Пульт управления LCD для ESQ-770', min: 0, slot: 0 },
       { id: 'led', group: 'pult', art: '08.06.05.001077', name: 'Пульт управления LED для ESQ-770', min: 0, slot: 0 },

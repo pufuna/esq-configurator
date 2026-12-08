@@ -163,7 +163,7 @@ async def run(page, base, check, tkp, word, last_pdf):
     cl = await page.evaluate("""()=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};
       const dis=(id,v)=>[...document.getElementById(id).options].find(o=>o.value===v).disabled, ioAll=()=>[...optIo.options].slice(1).every(o=>o.disabled), r={};
       const sv=['optProto','optEnc','optIo'].map(i=>[i,document.getElementById(i).value]);
-      c('optProto','');c('optIo','');c('optEnc','pgcan');r.io=ioAll();r.dpStd=dis('optProto','dp');r.tcp=!dis('optProto','tcp');r.dp01=dis('optProto','dp01');
+      c('optProto','');c('optIo','');c('optEnc','pgcan');r.io=ioAll();r.dpStd=dis('optProto','dp');r.tcp=!dis('optProto','tcp');r.dp01=dis('optProto','dp01');c('optEnc','');c('optIo','io1');r.io1=['tcp','pn','dp1'].every(v=>dis('optProto',v));c('optIo','');c('optEnc','pgcan');
       c('variant','ip54');c('power','ESQ F 770-4T0185G/0220P-IP54');c('optEnc','pgcan');r.dpIp54=!dis('optProto','dp');
       c('series','790');c('power',[...power.options].find(o=>/18,5/.test(o.text)).value);c('optProto','tcp');c('optEnc','htl');r.slots790=ioAll();
       c('optProto','');c('optEnc','');c('series','770');c('variant','std');c('net','4T');c('power','ESQ-770-4T0185G/0220P');sv.forEach(([i,v])=>c(i,v));return r}""")

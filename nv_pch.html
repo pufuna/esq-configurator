@@ -324,11 +324,15 @@
        только ESQ F 770 (IP54) от 7,5 кВт (для ESQ-770 / PRO в таблице производителя не указано); ESQ F 790 — 2 слота */
     function cardConflict(c, others) {
       const isA = x => x.group === 'enc' || x.group === 'io';
+      if (c.slot) {                                      // плата только для одиночной установки (SD6-DP01, SD6-IO-01A)
+        const al = others.find(x => x.slot && x.alone);
+        if (al) return 'выбрана ' + al.name.replace(/ \(.*$/, '') + ' — только одна, без других плат';
+        if (c.alone && others.some(x => x.slot)) return 'только одна, без других плат';
+      }
       if (ser().cards === '770') {
         const a = others.find(x => isA(x) && isA(c) && x.group !== c.group);
         if (a) return 'место группы A занято: ' + (a.group === 'enc' ? 'плата энкодера' : 'плата входов/выходов');
         const k = model().kw[0], ip = variantKey() === 'ip54', with_ = id => (c.id === id && others.some(isA)) || (isA(c) && others.some(x => x.id === id));
-        if (with_('dp01')) return c.id === 'dp01' ? 'только без платы группы A' : 'Profibus SD6-DP01 — только без платы группы A';
         if (with_('dp') && (!ip || k < 7.5))
           return !ip ? 'не ставится вместе с ' + (c.id === 'dp' ? 'платой группы A' : 'Profibus SD6-DP02') + ' — уточните у ООО «Элком»' : 'вместе с Profibus SD6-DP02 — от 7,5 кВт';
         if (with_('dp1') && !(ip ? k >= 11 - 1e-9 : proLike() ? k >= 5.5 - 1e-9 && k <= 11 + 1e-9 : k >= 15 - 1e-9))   // таблица производителя: PRO 5,5–11 кВт, ESQ-770 от 15, IP54 от 11
