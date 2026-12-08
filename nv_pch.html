@@ -316,7 +316,7 @@
     function cardStock() {                               // наличие выбранных плат и пульта
       const list = CARDS[ser().cards] || [];
       Object.entries(GROUPS).forEach(([g, id]) => { const box = $('stk_' + id); if (!box) return; box.innerHTML = '';
-        const c = list.find(x => x.id === val(id) && x.group === g); if (c && c.art) putStock(box, c.art, 1); });
+        const c = list.find(x => x.id === val(id) && x.group === g); if (c && c.art) { box.textContent = 'Арт. ' + c.art; putStock(box, c.art, 1); } });
     }
     function chosenCards() {
       const list = CARDS[ser().cards] || [];
@@ -484,7 +484,7 @@
           info.textContent = !x ? (ser().brake(model(), variantKey()) ? 'Нет таблицы резисторов для этой модели в руководстве — по запросу.' : 'Сначала нужен внешний тормозной прерыватель — для этой мощности по запросу.')
             : (on ? '✓ ' : '') + (x[4] > 1 ? x[4] + ' шт. ' : '') + x[0] + ' (арт. ' + x[1] + ')' + (x[4] > 1 ? ', ' + brWire(x) : '') + ': ' + fmtR(x[3].Ru) + ' Ом, ' + fmt(x[3].Pu / 1000) + ' кВт' + (x[4] > 1 ? ' каждый, сборка ' + fmtR(x[3].Req) + ' Ом' : '') + '. '
               + (x[3].Req > x[3].b.r * x[3].G * 1.3 ? 'Ближайшая сборка из резисторов сайта — с сопротивлением выше рекомендуемого: тормозной момент меньше. ' : '')
-              + 'ПВ 20 % — насосы, вентиляторы, редкие остановы; ПВ 50 % — частые остановы, краны, лебёдки, центрифуги.';
+              + '\nПВ 20 % — насосы, вентиляторы, редкие остановы.\nПВ 50 % — частые остановы, краны, лебёдки, центрифуги.';
           if (x) putStock(info, x[1], x[4]);
           return;
         }

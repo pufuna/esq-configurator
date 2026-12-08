@@ -270,6 +270,7 @@ select:disabled,input[readonly]{background-color:var(--teal-ll);color:#3c4a4d;cu
 .br-calc{margin-top:8px;grid-column:1 / -1}
 .br-hy{grid-column:1 / -1;display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);cursor:pointer;margin-top:6px}
 .br-hy input{width:auto;min-height:0}
+#extPick_bres{white-space:pre-line}
 .stock-badge{display:block;width:fit-content;max-width:100%;margin:2px 0 6px;padding:5px 10px;border-radius:8px;font-size:13px;line-height:1.35;border:1px solid}
 .stock-badge b{font-weight:600}.stock-badge small{opacity:.7;margin-left:4px;font-size:12px}
 .stock-badge.ok{background:#e7f5ec;border-color:#9fd4b2;color:#1d6b3a}

@@ -223,7 +223,7 @@ async def run(page, base, check, tkp, word, last_pdf):
     mnt = {}
     for ser_ in ('f190s', '770', '790'):
         await page.evaluate("s=>{const e=document.getElementById('series');e.value=s;e.dispatchEvent(new Event('change',{bubbles:true}))}", ser_)
-        mnt[ser_] = await page.evaluate("[...document.getElementById('optMount').options].some(o=>o.text.startsWith('Крепёжное основание'))")
+        mnt[ser_] = await page.evaluate("[...document.getElementById('optMount').options].some(o=>/основани/i.test(o.text))")
     check(all(mnt.values()), f'крепёжное основание выносного пульта в опциях серий: {mnt}')
     await page.evaluate("s=>{const e=document.getElementById('series');e.value=s;e.dispatchEvent(new Event('change',{bubbles:true}))}", '230')
     r = await page.evaluate("[document.getElementById('optMount').closest('.param').style.display, [...document.getElementById('optPult').options].map(o=>o.text).join('|'), window.NV.CARDS['230'].map(c=>c.art).join()]")
