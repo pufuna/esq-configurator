@@ -144,8 +144,13 @@ async def run(page, base, check, tkp, word, last_pdf):
         for(const n of [...net.options].filter(o=>!o.disabled).map(o=>o.value)){c('net',n);for(const pw of [...power.options].map(o=>o.value)){c('power',pw);
           for(const id of ['dbm','bres']){const sel=document.getElementById('ext_'+id);for(const o of [...sel.options].slice(1)){c('ext_'+id,o.value);
             const t=document.getElementById('extPick_'+id).textContent, a=(t.match(/арт\. ([\d.]+)/)||[])[1];
-            if(!a||!site.has(a)||/BRD-VZ3|4045/.test(t)) out.push(pw+' '+id+' '+t.slice(0,50));}c('ext_'+id,'');}}}}}return out}""")
-    check(bad == [], 'резисторы и прерыватели — только позиции сайта ООО «Элком» (без BRD-VZ3 и 4045)' + (': ' + '; '.join(bad[:3]) if bad else ''))
+            if(!a||!site.has(a)||/BRD-VZ3|4045|RB-/.test(t)) out.push(pw+' '+id+' '+t.slice(0,50));}c('ext_'+id,'');}}}}}return out}""")
+    check(bad == [], 'резисторы и прерыватели — только позиции сайта ООО «Элком» (без Hyundai BRD-VZ3 / RB и 4045)' + (': ' + '; '.join(bad[:3]) if bad else ''))
+    hy = await page.evaluate("""()=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};
+      c('series','230');c('variant','std');c('net','4T');c('power',[...power.options].find(o=>/45/.test(o.text)).value);
+      const h=document.getElementById('brHy');h.checked=true;h.dispatchEvent(new Event('change',{bubbles:true}));c('ext_dbm','s0');
+      const r=[document.getElementById('extPick_dbm').textContent];h.checked=false;h.dispatchEvent(new Event('change',{bubbles:true}));r.push(document.getElementById('extPick_dbm').textContent);return r}""")
+    check('BRD-VZ3-550H' in hy[0] and 'ESQ-DBM' in hy[1], f'«Учитывать Hyundai»: 230 45 кВт → {hy[0][:30]}…, без галочки → {hy[1][:30]}…')
     await page.evaluate("""()=>{const c=(i,v)=>{const e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}))};
       c('series','770');c('variant','std');c('net','4T');c('power','ESQ-770-4T3150G/3500P');c('ext_dbm','s0');c('ext_bres','s0')}""")
     t = await page.text_content('#extPick_bres')

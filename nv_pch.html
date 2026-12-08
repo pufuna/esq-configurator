@@ -229,7 +229,9 @@
   <script>
   (function () {
     'use strict';
-    const { PCH, CARDS, EXT, FIG, SCH, BRS, STOCK, BRES, BR_DUTY } = window.NV;
+    const { PCH, CARDS, EXT, FIG, SCH, BRS, STOCK, HY_RE, BRES, BR_DUTY } = window.NV;
+    const hyOn = () => !!($('brHy') && $('brHy').checked);              // «Учитывать Hyundai»: прерыватели BRD-VZ3 и резисторы RB
+    const extList = e => e.id === 'dbm' && !hyOn() ? e.list.filter(x => !HY_RE.test(x[0])) : e.list;
     const { $, esc, num, fmt } = window.NVC;
     const val = id => $(id).value;
     const NET = { '2S': '1 фаза 220 В', '4T': '3 фазы 380 В' };
@@ -328,8 +330,9 @@
       const m = model(), A = amps(), P = kw();
       if (e.needNoBrake && ser().brake(m, variantKey())) return null;
       if (e.by !== 'kW') return e.list.find(x => x[3] >= A - 1e-9);
-      const top = e.list[e.list.length - 1][2], n = Math.ceil(P / top - 1e-9);              // мощнее старшего прерывателя — несколько параллельно
-      const x = e.list.find(x => x[2] >= P / n - 1e-9);
+      const L = extList(e); if (!L.length) return null;
+      const top = L[L.length - 1][2], n = Math.ceil(P / top - 1e-9);              // мощнее старшего прерывателя — несколько параллельно
+      const x = L.find(x => x[2] >= P / n - 1e-9);
       return x && (n > 1 ? x.slice(0, 4).concat([n]) : x);
     }
     /* расчёт тормозного резистора по циклу: останов инерционной массы или опускание груза */
@@ -383,7 +386,7 @@
       $('extRows').innerHTML = EXT.map((e, i) => `
         <div class="param" id="extRow_${e.id}">
           <label for="ext_${e.id}">${i + 13}. ${esc(e.name)}</label>
-          <select id="ext_${e.id}"><option value="">Нет</option></select>
+          <select id="ext_${e.id}"><option value="">Нет</option></select>${e.duty ? '<label class="mp-check br-hy"><input type="checkbox" id="brHy"> Учитывать Hyundai (прерыватели BRD-VZ3, резисторы RB)</label>' : ''}
           <div class="ext-pick" id="extPick_${e.id}"></div>${e.duty ? BRCALC : ''}
         </div>`).join('');
     }
@@ -405,7 +408,7 @@
     function brPick(b, W, Ppk) {                          // → { it, s, p, G, n, Req } или null
       const G = b.dn || 1, Rg = b.r * G, Wg = W / G, Ud = val('net') === '2S' ? 380 : 700, Rpk = Ppk ? Ud * Ud * G / Ppk : 1e9;
       let best = null;
-      for (const it of BRS) for (let s = 1; s <= 4; s++) for (let p = 1; p <= 8; p++) {
+      for (const it of BRS.filter(r => hyOn() || !HY_RE.test(r[0]))) for (let s = 1; s <= 4; s++) for (let p = 1; p <= 8; p++) {
         const Req = s * it[3] / p, Pt = s * p * it[2], n = s * p * G;
         if (Req < Rg * 0.999 || Pt < Wg - 1e-9 || n > 24) continue;
         const st = Req <= Rg * 1.3 ? 0 : Req <= Rg * 1.6 ? 1 : Req <= Rg * 2.2 ? 2 : 9; if (st > 2) continue;
@@ -438,7 +441,7 @@
       if (e.duty) return brOpts();
       const p = extPick(e); if (!p) return [];
       if (p[4] > 1) return [p];                                          // несколько прерывателей — один вариант
-      const i = e.list.indexOf(p); return e.list.slice(i, i + 3);
+      const L = extList(e), i = L.indexOf(p); return L.slice(i, i + 3);
     }
     function extChosen(e) {
       const v = val('ext_' + e.id), k = /^s[0-2]$/.test(v) ? +v[1] : -1;
@@ -469,6 +472,7 @@
         info.textContent = one ? 'Для сети 380 В.' : x ? (on ? '✓ ' : '') + (x[4] > 1 ? x[4] + ' шт. ' : '') + x[0] + (x[1] ? ' (арт. ' + x[1] + ')' : '') + ' — ' + e.hint
             + (k > 0 ? '. Номинал выше расчётного (' + opts[0][0] + ') — допустимо, если расчётного нет в наличии' + (e.by === 'A' ? ': ток с запасом' + (/^(acl|ocl)$/.test(e.id) ? ', индуктивность немного ниже — эффект чуть слабее' : '') : ': резистор — не ниже Rмин выбранного прерывателя и ПЧ') + '.' : '')
           : 'Нет подходящего номинала в каталоге — по запросу.';
+        if (x && /^BRD-/.test(x[0])) info.textContent += '. Hyundai BRD-VZ3: Rмин в паспорте не указан — резистор подобран как для ESQ-DBM того же класса (не ниже ' + fmtR(x[3]) + ' Ом), уточните по документации прерывателя.';
         if (x && x[1] && stockOf(x[1])) info.textContent += ' ' + stockTxt(x[1], x[4] || 1);
       });
     }
@@ -683,6 +687,7 @@
       $('power').addEventListener('change', onPower);
       Object.values(GROUPS).forEach(id => $(id).addEventListener('change', update));
       EXT.forEach(e => $('ext_' + e.id).addEventListener('change', update));
+      $('brHy').addEventListener('change', update);
       $('tkpQty').addEventListener('input', update);
       $('optPriceMap').addEventListener('input', () => { $('optPrices').dataset.sig = ''; update(); });   // восстановление формы — подставить цены
       const brMode = () => document.querySelectorAll('[data-br]').forEach(d => { d.hidden = d.dataset.br !== val('brMode'); });

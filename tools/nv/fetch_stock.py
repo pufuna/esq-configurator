@@ -3,7 +3,8 @@
 → nv_stock.js: window.NV_STOCK = { date, src, items: [...] }.
 
 Конфигуратор НВ подбирает тормозные резисторы и прерыватели только из этого списка и показывает наличие на складах.
-Не берутся: прерыватели BRD-VZ3 и ESQDB-4045 (EXCLUDE).
+Не берётся: прерыватель ESQDB-4045 (EXCLUDE). Позиции Hyundai (прерыватели BRD-VZ3, резисторы RB) помечаются hy: true —
+конфигуратор предлагает их только с галочкой «Учитывать Hyundai».
 
     python3 tools/nv/fetch_stock.py            # обновить nv_stock.js в корне репозитория
     python3 tools/nv/fetch_stock.py --check    # только показать, что на сайте
@@ -17,7 +18,7 @@ OUT = os.path.join(ROOT, 'nv_stock.js')
 SITE = 'https://www.elcomspb.ru'
 LIST = (SITE + '/retail/invertors/filter/heat_gun-is-%D1%82%D0%BE%D1%80%D0%BC%D0%BE%D0%B7%D0%BD%D0%BE%D0%B9%20%D0%BF%D1%80%D0%B5%D1%80%D1%8B%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C'
         '-or-%D1%82%D0%BE%D1%80%D0%BC%D0%BE%D0%B7%D0%BD%D0%BE%D0%B9%20%D1%80%D0%B5%D0%B7%D0%B8%D1%81%D1%82%D0%BE%D1%80/apply/?setView=block')
-EXCLUDE = [r'BRD-VZ3', r'4045']          # по названию: эти прерыватели не предлагать
+EXCLUDE = [r'4045']                       # по названию: эти позиции не предлагать
 
 
 def get(url):
@@ -65,6 +66,7 @@ def parse(page):
             if not (m and w and o): print('  не разобрано:', name, file=sys.stderr); continue
             it.update(kind='res', mark=m.group(1).rstrip(','), P=int(re.sub(r'\D', '', w.group(1))), R=num(o.group(1)))
         if any(re.search(x, name) for x in EXCLUDE): continue
+        if re.match(r'(BRD-|RB-)', it['mark']): it['hy'] = True
         items.append(it)
     return items
 
