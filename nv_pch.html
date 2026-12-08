@@ -465,7 +465,7 @@
       ['stockWhenCards', 'stockWhenExt'].forEach(id => { const el = $(id); if (!el) return;
         el.className = 'stock-when' + (old ? ' old' : '');
         el.innerHTML = 'Наличие на складах ООО «Элком» — на <b>' + d + (t ? ' ' + t : '') + '</b> (МСК)'
-          + (old ? '. Данные давно не обновлялись — уточните наличие у менеджера.' : ', обновляется ежедневно в 9:00 и 14:00.'); });
+          + (old ? '. Данные давно не обновлялись.' : ', обновляется ежедневно в 9:00 и 14:00.'); });
     }
     /* если выбранного (или расчётного) номинала не хватает на складах — кнопка «взять из наличия» */
     function stockAlt(e, info, opts, k, on) {
@@ -473,7 +473,7 @@
       const j = e.duty ? opts.findIndex(o => o[2] === x[2] + BR_ALT)
         : opts.findIndex((o, i) => i > k && o[1] && stockOk(o[1], o[4]));
       const el = document.createElement('div'); el.className = 'stock-alt';
-      if (j < 0) { if (!on) return; el.textContent = 'Подходящей замены в наличии нет — срок поставки уточните у менеджера.'; info.appendChild(el); return; }
+      if (j < 0) { if (!on) return; el.textContent = 'Замены в наличии нет.'; info.appendChild(el); return; }
       const o = opts[j];
       el.innerHTML = '<span>В наличии есть замена: <b>' + (o[4] > 1 ? o[4] + ' × ' : '') + esc(o[0]) + '</b>' + (e.duty ? ' (сборка ' + fmtR(o[3].Req) + ' Ом, ' + fmt(o[3].Pu * o[4] / 1000) + ' кВт)' : ' — ' + STEP[j]) + '</span> ';
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-line'; b.textContent = 'Взять её';
