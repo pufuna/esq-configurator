@@ -125,11 +125,6 @@
         <select id="optMount"></select>
         <div class="ext-pick" id="stk_optMount"></div>
       </div>
-      <div class="param" data-g="plate">
-        <label for="optPlate">12. Подключение силового кабеля</label>
-        <select id="optPlate"></select>
-        <div class="ext-pick" id="stk_optPlate"></div>
-      </div>
       <div class="slot-warn" id="slotWarn"></div>
     </section>
 
@@ -244,8 +239,8 @@
     // фото изделия: ESQ F 770 (IP54) — свой серый корпус; младшие ESQ-770 (до 4 кВт 380 В / 2,2 кВт 220 В) — малый корпус
     const photoOf = (s, m, v) => v === 'ip54' ? 'f770' : s.photo === '770' && m.kw[0] <= (m.u === '2S' ? 2.2 : 4) ? '770s' : s.photo;
     const NET_SHORT = { '2S': '1ф 220 В', '4T': '3ф 380 В' };
-    const GROUPS = { proto: 'optProto', enc: 'optEnc', io: 'optIo', pult: 'optPult', mount: 'optMount', plate: 'optPlate' };
-    const NONE = { proto: 'Modbus RTU (RS-485) — встроенный', enc: 'Нет', io: 'Нет', pult: 'Встроенный (штатный)', mount: 'Нет', plate: 'Стандартное' };
+    const GROUPS = { proto: 'optProto', enc: 'optEnc', io: 'optIo', pult: 'optPult', mount: 'optMount' };
+    const NONE = { proto: 'Modbus RTU (RS-485) — встроенный', enc: 'Нет', io: 'Нет', pult: 'Встроенный (штатный)', mount: 'Нет' };
 
     /* ---------- текущий выбор ---------- */
     const ser = () => PCH[val('series')];
@@ -424,7 +419,7 @@
     function buildExtRows() {
       $('extRows').innerHTML = EXT.map((e, i) => `
         <div class="param" id="extRow_${e.id}">
-          <label for="ext_${e.id}">${i + 13}. ${esc(e.name)}</label>
+          <label for="ext_${e.id}">${i + 12}. ${esc(e.name)}</label>
           <select id="ext_${e.id}"><option value="">Нет</option></select>${e.duty ? '<label class="mp-check br-hy"><input type="checkbox" id="brHy"> Учитывать Hyundai (прерыватели BRD-VZ3, резисторы RB)</label>' : ''}
           <div class="ext-pick" id="extPick_${e.id}"></div>${e.duty ? BRCALC : ''}
         </div>`).join('');

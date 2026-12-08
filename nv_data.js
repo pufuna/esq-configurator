@@ -162,7 +162,6 @@
       { id: 'lcd', group: 'pult', art: '08.06.05.001089', name: 'Пульт управления LCD для ESQ-770', min: 0, slot: 0 },
       { id: 'led', group: 'pult', art: '08.06.05.001077', name: 'Пульт управления LED для ESQ-770', min: 0, slot: 0 },
       { id: 'base', group: 'mount', art: '08.06.05.001080', name: 'Крепёжное основание выносного пульта управления для ESQ-770', min: 0, slot: 0 },
-      { id: 'plate', group: 'plate', art: '08.06.05.001225', name: 'Переходная пластина для подключения силового кабеля к ESQ-770 200–250 кВт', min: 200, max: 250, slot: 0 }
     ],
     '790': [
       { id: 'tcp', group: 'proto', proto: 'Modbus TCP/IP', art: '08.06.05.001185', name: 'Плата протокола Modbus TCP TCP02 для ESQ F 790', min: 0, slot: 1 },
