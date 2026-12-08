@@ -458,12 +458,12 @@
     /* если выбранного (или расчётного) номинала не хватает на складах — кнопка «взять из наличия» */
     function stockAlt(e, info, opts, k, on) {
       const x = opts[k]; if (!x || !x[1] || !STOCK || stockOk(x[1], x[4])) return;
-      const j = e.duty ? opts.findIndex(o => o[2] === x[2] + BR_ALT)
+      const j = e.duty ? opts.findIndex(o => o[3].altFor === x[2])
         : opts.findIndex((o, i) => i > k && o[1] && stockOk(o[1], o[4]));
       const el = document.createElement('div'); el.className = 'stock-alt';
       if (j < 0) { if (!on) return; el.textContent = 'Замены в наличии нет.'; info.appendChild(el); return; }
       const o = opts[j];
-      el.innerHTML = '<span>В наличии есть замена: <b>' + (o[4] > 1 ? o[4] + ' × ' : '') + esc(o[0]) + '</b>' + (e.duty ? ' (сборка ' + fmtR(o[3].Req) + ' Ом, ' + fmt(o[3].Pu * o[4] / 1000) + ' кВт)' : ' — ' + STEP[j]) + '</span> ';
+      el.innerHTML = '<span>В наличии есть замена: <b>' + (o[4] > 1 ? o[4] + ' × ' : '') + esc(o[0]) + '</b>' + (e.duty ? ' (сборка ' + fmtR(o[3].Req) + ' Ом, ' + fmt(o[3].Pu * o[4] / 1000) + ' кВт' + (o[3].lowPv ? ', ' + o[2].split(' — ')[0] + ' — тормозить реже или короче' : '') + ')' : ' — ' + STEP[j]) + '</span> ';
       const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-line'; b.textContent = 'Взять её';
       b.onclick = () => { $('ext_' + e.id).value = 's' + j; update(); };
       el.appendChild(b); info.appendChild(el);
@@ -506,7 +506,13 @@
       const out = [], alts = [];
       rows.forEach(([W, label, x]) => { const k = brPick(b, W, x.c && x.c.Ppk); if (!k) return; out.push(row(k, W, label, x));
         if (stockN(stockOf(k.it[1])) >= k.n) return;                    // не хватает на складах — замена из того, что есть
-        const a = brPick(b, W, x.c && x.c.Ppk, true); if (a) alts.push(row(a, W, label + BR_ALT, Object.assign({ alt: true }, x))); });
+        const a = brPick(b, W, x.c && x.c.Ppk, true);
+        if (a) return alts.push(row(a, W, label + BR_ALT, Object.assign({}, x, { altFor: label, lab: label })));
+        if (x.c) return;                                                // по циклу — мощность задана расчётом, ниже не берём
+        for (const d of [x.d - .1, x.d - .2].filter(d => d >= .1 - 1e-9)) {  // в наличии ничего нет — сборка на ПВ ниже
+          const W2 = d * P * 1000, a2 = brPick(b, W2, null, true), pv = 'ПВ ' + Math.round(d * 100) + ' %';
+          if (a2) return alts.push(row(a2, W2, pv + ' — из наличия вместо ' + label.split(' — ')[0], { d, altFor: label, lowPv: true, lab: pv }));
+        } });
       return out.concat(alts);
     }
     function extOpts(e) {
@@ -732,7 +738,7 @@
     /* строки опций для ТКП: платы, внешнее оборудование; цены — из списка «Цены опций» */
     function optRowsOf(qty) {
       return window.nvApplyOptPrices(chosenCards().map(c => ({ name: c.name + (c.art ? '. Арт. ' + c.art : ''), qty, unit: 'шт', price: 0 }))
-        .concat(chosenExt().map(x => ({ name: x.e.name + ' ' + x.p[0] + (x.e.duty ? ', ' + fmtR(x.p[3].Ru) + ' Ом, ' + fmt(x.p[3].Pu / 1000) + ' кВт (' + x.p[2].replace(' — ', ', ') + (x.p[4] > 1 ? '; ' + brWire(x.p) : '') + ')' : '') + (x.p[1] ? '. Арт. ' + x.p[1] : ''), qty: qty * (x.p[4] || 1), unit: 'шт', price: 0 }))));
+        .concat(chosenExt().map(x => ({ name: x.e.name + ' ' + x.p[0] + (x.e.duty ? ', ' + fmtR(x.p[3].Ru) + ' Ом, ' + fmt(x.p[3].Pu / 1000) + ' кВт (' + (x.p[3].lab || x.p[2]).replace(' — ', ', ') + (x.p[4] > 1 ? '; ' + brWire(x.p) : '') + ')' : '') + (x.p[1] ? '. Арт. ' + x.p[1] : ''), qty: qty * (x.p[4] || 1), unit: 'шт', price: 0 }))));
     }
     /* ---------- состояние для ТКП (tkp_nv.js) ---------- */
     window.nvState = function () {
