@@ -87,7 +87,8 @@ def main():
     for i in items:
         print('%-4s %-16s %-26s %8s ₽  СПб %s%s, другие %s' % (i['kind'], i['art'], i['mark'], i['price'], i['spb'] if i['spb'] is not None else '—', ' (' + i['note'] + ')' if i['note'] else '', i['other']))
     if '--check' in sys.argv: return
-    data = dict(date=datetime.date.today().isoformat(), src=LIST, items=items)
+    now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=3)))       # время проверки — московское
+    data = dict(date=now.date().isoformat(), time=now.strftime('%H:%M'), src=LIST, items=items)
     js = ('/* Опции для преобразователей с сайта ООО «Элком» с наличием — tools/nv/fetch_stock.py (не править вручную) */\n'
           'window.NV_STOCK = ' + json.dumps(data, ensure_ascii=False, indent=0).replace('\n', '') + ';\n')
     js = js.replace('}, {', '},\n{').replace('"items": [{', '"items": [\n{')

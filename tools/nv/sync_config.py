@@ -19,7 +19,8 @@ PAGES = ['nv_pch.html', 'nv_upp.html']
 STOCK = 'nv_stock.js'   # тормозные резисторы и прерыватели с наличием (tools/nv/fetch_stock.py)
 def stock_date(f):
     import re
-    m = re.search(r'"date": "([\d-]+)"', open(f, encoding='utf-8').read()); return m.group(1) if m else ''
+    t = open(f, encoding='utf-8').read(); m = re.search(r'"date": "([\d-]+)"', t); h = re.search(r'"time": "([\d:]+)"', t)
+    return (m.group(1) if m else '') + ' ' + (h.group(1) if h else '00:00')
 UI = {'assets/ui/elkom.webp': 'assets/ui/elkom.png', 'assets/ui/arcs.webp': 'assets/ui/arcs.jpg',
       'assets/ui/esq.webp': 'assets/ui/esq.png', 'assets/ui/icons.webp': 'assets/ui/icons.png'}
 REG_BTN = ('        <div class="btns"><a class="btn btn-line doc-btn reg-link" href="registry.html" hidden><svg viewBox="0 0 24 24" width="18" height="18" '

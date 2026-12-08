@@ -13,6 +13,7 @@
       <img class="elkom" src="assets/ui/elkom.webp" alt="ЭЛКОМ — стандарт качества">
       <div class="caption">Конфигуратор низковольтного преобразователя частоты</div>
       <a href="index.html" class="home-button">На главную</a>
+      <a href="https://portal.elcomspb.ru/" class="home-button" title="Вернуться на портал"><span class="pb-full">← Вернуться на портал</span><span class="pb-short">← Портал</span></a>
     </div>
   </header>
 
@@ -67,9 +68,12 @@
             <option value="heavy">Тяжёлый пуск: дробилка, мельница, центрифуга</option>
             <option value="crane">Кран, подъёмник, лифт</option>
           </select></div>
+          <div><small>Температура воздуха, °C</small><input type="number" id="mpT" step="1" placeholder="до +40"></div>
+          <div><small>Высота над уровнем моря, м</small><input type="number" id="mpH" min="0" step="100" placeholder="до 1000"></div>
+          <div><small>Двигателей на один ПЧ</small><input type="number" id="mpN" min="1" step="1" value="1"></div>
           <button type="button" class="btn btn-line" onclick="pickByMotor()">Подобрать</button>
         </div>
-        <div class="note" id="mpNote">Конфигуратор сам выберет серию, режим G/P и модель с запасом по току. Если серия, выбранная выше, подходит для нагрузки, она сохраняется.</div>
+        <div class="note" id="mpNote">Конфигуратор сам выберет серию, режим G/P и модель с запасом по току — с учётом температуры, высоты и группового привода. Если серия, выбранная выше, подходит для нагрузки, она сохраняется.</div>
       </details>
       <div class="param">
         <label for="net">3. Питающая сеть</label>
@@ -100,6 +104,7 @@
     <section class="card" id="cardsCard">
       <h2>2. Платы расширения и пульт</h2>
       <p class="lead" id="cardsLead">Встраиваемые опции. В ТКП — отдельными строками с артикулами.</p>
+      <div class="stock-when" id="stockWhenCards"></div>
       <div class="param" data-g="proto">
         <label for="optProto">7. Протокол связи</label>
         <select id="optProto"></select>
@@ -131,6 +136,7 @@
     <section class="card" id="extCard">
       <h2>3. Дополнительное оборудование</h2>
       <p class="lead" id="extLead">Подбирается по номинальному току ПЧ (каталог ESQ). Выбранное попадает в ТКП отдельными строками.</p>
+      <div class="stock-when" id="stockWhenExt"></div>
       <div id="extRows"></div>
     </section>
 
@@ -297,7 +303,7 @@
         sel.innerHTML = `<option value="">${esc(NONE[g])}</option>` + items.map(c => {
           const ok = cardOk(c), lim = c.max != null && c.min ? ' (' + fmt(c.min) + '–' + fmt(c.max) + ' кВт)' : c.max != null ? ' (до ' + fmt(c.max) + ' кВт)'
             : (proLike() && c.minPro != null ? c.minPro : c.min) > 0 ? ' (от ' + fmt(proLike() && c.minPro != null ? c.minPro : c.min) + ' кВт)' : '';
-          const t = (c.proto ? c.proto + ' — ' + c.name : c.name) + lim;
+          const t = (c.proto ? c.proto + ' — ' + c.name : c.name) + lim + stockTag(c.art, 1);
           return `<option value="${c.id}"${ok ? '' : ' disabled data-pw="1"'} data-t="${esc(t)}">${esc(t)}</option>`;
         }).join('');
         const o = [...sel.options].find(x => x.value === keep);
@@ -445,17 +451,48 @@
       return el;
     }
     const putStock = (info, art, need) => { const b = stockBadge(art, need); if (b) info.prepend(b); };
+    const stockOk = (art, need) => stockN(stockOf(art)) >= (need || 1);
+    function stockTag(art, need) {                         // короткая метка наличия для строки списка
+      if (!art || !STOCK) return '';
+      const it = stockOf(art), n = stockN(it);
+      return !it ? ' · по запросу' : n >= (need || 1) ? ' · в наличии' : n > 0 ? ' · мало (' + n + ' шт)' : it.note && !/заказ/i.test(it.note) ? ' · ожидается' : ' · под заказ';
+    }
+    /* дата и время проверки наличия (nv_stock.js обновляется автоматически в 9:00 и 14:00 МСК) */
+    function stockWhen() {
+      if (!STOCK || !STOCK.date) return;
+      const d = STOCK.date.split('-').reverse().join('.'), t = STOCK.time || '';
+      const age = (Date.now() - Date.parse(STOCK.date + 'T' + (t || '00:00') + ':00+03:00')) / 36e5, old = age > 48;
+      ['stockWhenCards', 'stockWhenExt'].forEach(id => { const el = $(id); if (!el) return;
+        el.className = 'stock-when' + (old ? ' old' : '');
+        el.innerHTML = 'Наличие на складах ООО «Элком» — на <b>' + d + (t ? ' ' + t : '') + '</b> (МСК)'
+          + (old ? '. Данные давно не обновлялись — уточните наличие у менеджера.' : ', обновляется ежедневно в 9:00 и 14:00.'); });
+    }
+    /* если выбранного (или расчётного) номинала не хватает на складах — кнопка «взять из наличия» */
+    function stockAlt(e, info, opts, k, on) {
+      const x = opts[k]; if (!x || !x[1] || !STOCK || stockOk(x[1], x[4])) return;
+      const j = e.duty ? opts.findIndex(o => o[2] === x[2] + BR_ALT)
+        : opts.findIndex((o, i) => i > k && o[1] && stockOk(o[1], o[4]));
+      const el = document.createElement('div'); el.className = 'stock-alt';
+      if (j < 0) { if (!on) return; el.textContent = 'Подходящей замены в наличии нет — срок поставки уточните у менеджера.'; info.appendChild(el); return; }
+      const o = opts[j];
+      el.innerHTML = '<span>В наличии есть замена: <b>' + (o[4] > 1 ? o[4] + ' × ' : '') + esc(o[0]) + '</b>' + (e.duty ? ' (сборка ' + fmtR(o[3].Req) + ' Ом, ' + fmt(o[3].Pu * o[4] / 1000) + ' кВт)' : ' — ' + STEP[j]) + '</span> ';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-line'; b.textContent = 'Взять её';
+      b.onclick = () => { $('ext_' + e.id).value = 's' + j; update(); };
+      el.appendChild(b); info.appendChild(el);
+    }
     const brWire = x => { const { s, p, G } = x[3], one = s > 1 && p > 1 ? 'по ' + s + ' последовательно, ' + p + ' параллельные ветви' : s > 1 ? s + ' последовательно' : p > 1 ? p + ' параллельно' : '';
       return G > 1 ? 'на каждый из ' + G + ' прерывателей' + (one ? ' — ' + one : ' — по одному') : one; };
+    const BR_ALT = ' — замена из наличия';
     const BR_MOUNT = 4000;                                 // ₽ на штуку сверх цены (монтаж, провод, место): меньше резисторов в сборке — лучше
-    function brPick(b, W, Ppk) {                          // → { it, s, p, G, n, Req } или null
+    function brPick(b, W, Ppk, inStock) {                 // → { it, s, p, G, n, Req } или null; inStock — только то, чего хватает на складах
       const G = b.dn || 1, Rg = b.r * G, Wg = W / G, Ud = val('net') === '2S' ? 380 : 700, Rpk = Ppk ? Ud * Ud * G / Ppk : 1e9;
       let best = null;
       for (const it of BRS.filter(r => hyOn() || !HY_RE.test(r[0]))) for (let s = 1; s <= 4; s++) for (let p = 1; p <= 8; p++) {
         const Req = s * it[3] / p, Pt = s * p * it[2], n = s * p * G;
         if (Req < Rg * 0.999 || Pt < Wg - 1e-9 || n > 24) continue;
         const st = Req <= Rg * 1.3 ? 0 : Req <= Rg * 1.6 ? 1 : Req <= Rg * 2.2 ? 2 : 9; if (st > 2) continue;
-        const sk = stockOf(it[1]), key = [st, Req > Rpk ? 1 : 0, sk && stockN(sk) < n ? 1 : 0, n * (((sk && sk.price) || it[2]) + BR_MOUNT), n];
+        const sk = stockOf(it[1]); if (inStock && stockN(sk) < n) continue;
+        const key = [st, Req > Rpk ? 1 : 0, sk && stockN(sk) < n ? 1 : 0, n * (((sk && sk.price) || it[2]) + BR_MOUNT), n];
         const i = best ? key.findIndex((v, j) => v !== best.key[j]) : -1;
         if (!best || (i >= 0 && key[i] < best.key[i])) best = { it, s, p, G, n, Req, key };
       }
@@ -477,8 +514,12 @@
       const b = brBase(), P = kw(); if (!b || !P) return [];
       const c = brCycle(), rows = BR_DUTY.map(([d, label]) => [d * P * 1000, label, { d }]);
       if (c) rows.push([brNeed(c), 'По расчёту цикла торможения', { d: c.pv, c }]);
-      return rows.map(([W, label, x]) => { const k = brPick(b, W, x.c && x.c.Ppk); if (!k) return null;
-        return [k.it[0], k.it[1], label, Object.assign({ W, n: k.n, Pu: k.it[2], Ru: k.it[3], Req: k.Req, s: k.s, p: k.p, G: k.G, b }, x), k.n]; }).filter(Boolean);
+      const row = (k, W, label, x) => [k.it[0], k.it[1], label, Object.assign({ W, n: k.n, Pu: k.it[2], Ru: k.it[3], Req: k.Req, s: k.s, p: k.p, G: k.G, b }, x), k.n];
+      const out = [], alts = [];
+      rows.forEach(([W, label, x]) => { const k = brPick(b, W, x.c && x.c.Ppk); if (!k) return; out.push(row(k, W, label, x));
+        if (stockN(stockOf(k.it[1])) >= k.n) return;                    // не хватает на складах — замена из того, что есть
+        const a = brPick(b, W, x.c && x.c.Ppk, true); if (a) alts.push(row(a, W, label + BR_ALT, Object.assign({ alt: true }, x))); });
+      return out.concat(alts);
     }
     function extOpts(e) {
       if (e.duty) return brOpts();
@@ -487,10 +528,11 @@
       const L = extList(e), i = L.indexOf(p); return L.slice(i, i + 3);
     }
     function extChosen(e) {
-      const v = val('ext_' + e.id), k = /^s[0-2]$/.test(v) ? +v[1] : -1;
+      const v = val('ext_' + e.id), k = /^s\d+$/.test(v) ? +v.slice(1) : -1;
       return k < 0 ? null : extOpts(e)[k] || null;
     }
     function fillExt() {
+      stockWhen();
       const one = val('net') === '2S';
       $('extLead').textContent = one ? 'Каталожные дроссели и фильтры рассчитаны на сеть 380 В; для однофазных моделей подбираются по запросу. Тормозной резистор — по таблице руководства.'
         : 'Подбирается по номинальному току ПЧ (каталог ESQ). Если расчётного номинала нет в наличии, можно взять на ступень-две выше. Выбранное попадает в ТКП отдельными строками.';
@@ -498,24 +540,24 @@
         const sel = $('ext_' + e.id), row = $('extRow_' + e.id), info = $('extPick_' + e.id), keep = sel.value;
         const hide = (e.needNoBrake && ser().brake(model(), variantKey()));
         row.style.display = hide ? 'none' : '';
-        const opts = one && !e.duty ? [] : extOpts(e), lab = (x, k) => e.duty ? x[2] + ': ' + (x[4] > 1 ? x[4] + ' × ' : '') + x[0] : (x[4] > 1 ? x[4] + ' × ' + x[0] + ' параллельно' : x[0] + ' — ' + STEP[k]);
+        const opts = one && !e.duty ? [] : extOpts(e), lab = (x, k) => (e.duty ? x[2] + ': ' + (x[4] > 1 ? x[4] + ' × ' : '') + x[0] : (x[4] > 1 ? x[4] + ' × ' + x[0] + ' параллельно' : x[0] + ' — ' + STEP[k])) + stockTag(x[1], x[4]);
         sel.innerHTML = '<option value="">Нет</option>' + opts.map((x, k) => `<option value="s${k}">${esc(lab(x, k))}</option>`).join('');
         sel.value = opts[+String(keep).slice(1)] ? keep : '';
         sel.disabled = !opts.length;
-        const k = sel.value ? +sel.value[1] : 0, x = opts[k], on = !!sel.value;
+        const k = sel.value ? +sel.value.slice(1) : 0, x = opts[k], on = !!sel.value;
         if (e.duty) {
           info.textContent = !x ? (ser().brake(model(), variantKey()) ? 'Нет таблицы резисторов для этой модели в руководстве — по запросу.' : 'Сначала нужен внешний тормозной прерыватель — для этой мощности по запросу.')
             : (on ? '✓ ' : '') + (x[4] > 1 ? x[4] + ' шт. ' : '') + x[0] + ' (арт. ' + x[1] + ')' + (x[4] > 1 ? ', ' + brWire(x) : '') + ': ' + fmtR(x[3].Ru) + ' Ом, ' + fmt(x[3].Pu / 1000) + ' кВт' + (x[4] > 1 ? ' каждый, сборка ' + fmtR(x[3].Req) + ' Ом' : '') + '. '
               + (x[3].Req > x[3].b.r * x[3].G * 1.3 ? 'Ближайшая сборка из резисторов сайта — с сопротивлением выше рекомендуемого: тормозной момент меньше. ' : '')
               + '\nПВ 20 % — насосы, вентиляторы, редкие остановы.\nПВ 50 % — частые остановы, краны, лебёдки, центрифуги.';
-          if (x) putStock(info, x[1], x[4]);
+          if (x) { putStock(info, x[1], x[4]); stockAlt(e, info, opts, k, on); }
           return;
         }
         info.textContent = one ? 'Для сети 380 В.' : x ? (on ? '✓ ' : '') + (x[4] > 1 ? x[4] + ' шт. ' : '') + x[0] + (x[1] ? ' (арт. ' + x[1] + ')' : '') + ' — ' + e.hint
             + (k > 0 ? '. Номинал выше расчётного (' + opts[0][0] + ') — допустимо, если расчётного нет в наличии' + (e.by === 'A' ? ': ток с запасом' + (/^(acl|ocl)$/.test(e.id) ? ', индуктивность немного ниже — эффект чуть слабее' : '') : ': резистор — не ниже Rмин выбранного прерывателя и ПЧ') + '.' : '')
           : 'Нет подходящего номинала в каталоге — по запросу.';
         if (x && /^BRD-/.test(x[0])) info.textContent += '. Hyundai BRD-VZ3: Rмин в паспорте не указан — резистор подобран как для ESQ-DBM того же класса (не ниже ' + fmtR(x[3]) + ' Ом), уточните по документации прерывателя.';
-        if (x && x[1] && !one) putStock(info, x[1], x[4] || 1);
+        if (x && x[1] && !one) { putStock(info, x[1], x[4] || 1); stockAlt(e, info, opts, k, on); }
       });
     }
     function chosenExt() {
@@ -652,7 +694,14 @@
       if (!k && !a) return say('Укажите мощность и/или ток двигателя.', 'warn');
       const MODE = L.canP && want === 'P' ? 'P' : L.mode, i = MODE === 'P' ? 1 : 0;
       const cur = val('series'), curV = variantKey();
-      const tryS = (sk, vk) => motorFit(sk, vk, u, i, k, a, L.step);
+      /* условия эксплуатации по руководствам: выше +40 °C — минус 2 % (F190s, 230) или 3 % (770, F790) тока на 1 °C, не выше +50 °C;
+         выше 1000 м — минус 1 % на каждые 100 м (F790: 10 % на 1000 м), не выше 3000 м; групповой привод — ток ПЧ ≥ 1,1 × сумма токов */
+      const T = val('mpT') === '' ? 40 : Number(val('mpT')), H = Number(val('mpH')) || 0, N = Math.max(1, Math.round(Number(val('mpN')) || 1));
+      if (T > 50) return say('Выше +50 °C преобразователи ESQ не работают — нужен шкаф с охлаждением или кондиционером. Укажите температуру внутри шкафа.', 'warn');
+      if (H > 3000) return say('Выше 3000 м над уровнем моря — только по согласованию с производителем (по запросу).', 'warn');
+      const DER = { f190s: 2, '230': 2, '770': 3, '790': 3 }, g = N > 1 ? 1.1 : 1;
+      const der = sk => (1 - Math.max(0, T - 40) * DER[sk] / 100) * (1 - Math.max(0, H - 1000) / 100 / 100);
+      const tryS = (sk, vk) => motorFit(sk, vk, u, i, k * N * g / der(sk), a * N * g / der(sk), L.step);
       // серия из формы сохраняется, если подходит для нагрузки; иначе — первая подходящая по списку
       let r = L.series.includes(cur) ? tryS(cur, curV) : null;
       for (const sk of L.series) { if (r) break; r = tryS(sk, 'std'); }
@@ -666,10 +715,15 @@
       $('mode').value = MODE; fillPower();
       $('power').value = r.m.name; onPower();
       const m = r.m, s = PCH[r.sk], gp = s.gp && isGP(m), A = m.a[r.i], KW = m.kw[r.i];
-      const tips = [];
-      if (a) tips.push('Запас по току: ' + fmt(A) + ' А против ' + fmt(a) + ' А двигателя (+' + Math.round((A / a - 1) * 100) + '%).');
+      const tips = [], f = der(r.sk), Af = Math.round(A * f * 10) / 10, aN = Math.round(a * N * g * 10) / 10;
+      if (f < 1) tips.push('Условия эксплуатации: ' + (T > 40 ? '+' + fmt(T) + ' °C' : '') + (T > 40 && H > 1000 ? ', ' : '') + (H > 1000 ? fmt(H) + ' м над уровнем моря' : '')
+        + ' — допустимый ток ПЧ снижается до ' + Math.round(f * 100) + ' % (' + [T > 40 && DER[r.sk] + ' % на 1 °C выше +40 °C', H > 1000 && '1 % на 100 м выше 1000 м'].filter(Boolean).join(', ')
+        + ' по руководству), с учётом этого ' + fmt(A) + ' А → ' + fmt(Af) + ' А.' + (r.sk === 'f190s' && H > 1000 ? ' Для F190s коэффициент по высоте в руководстве не указан — принят как у других серий ESQ, уточните у техподдержки.' : ''));
+      if (N > 1) tips.push('Групповой привод: ' + N + (N % 10 >= 2 && N % 10 <= 4 && (N % 100 < 12 || N % 100 > 14) ? ' двигателя' : ' двигателей') + ' на один ПЧ — ток ПЧ не меньше 1,1 × суммы токов двигателей' + (a ? ' (' + fmt(aN) + ' А)' : '')
+        + '. Каждому двигателю — своя защита (автомат защиты двигателя или тепловое реле); управление только скалярное (U/f); двигатели лучше одинаковые, подключать и отключать их на ходу нельзя.');
+      if (a) tips.push('Запас по току: ' + fmt(f < 1 ? Af : A) + ' А' + (f < 1 ? ' (с учётом условий)' : '') + ' против ' + fmt(aN) + ' А ' + (N > 1 ? 'нужных для группы' : 'двигателя') + ' (+' + Math.round(((f < 1 ? Af : A) / aN - 1) * 100) + '%).');
       else tips.push('Ток двигателя не указан — подобрано по мощности. Сверьте номинальный ток с табличкой двигателя: ток ПЧ должен быть не меньше.');
-      if (k && KW > k * 1.6 && !r.stepped) tips.push('ПЧ заметно мощнее двигателя — проверьте, что ток двигателя указан верно.');
+      if (k && KW > k * N * g / f * 1.6 && !r.stepped) tips.push('ПЧ заметно мощнее двигателя — проверьте, что ток двигателя указан верно.');
       const pAlt = L.canP && MODE === 'G' && gp ? motorFit(r.sk, r.vk, u, 1, k, a, 0) : null;          // тот же ряд в режиме P
       const btn = (md, t) => '<button type="button" class="mp-mode" data-mode="' + md + '" onclick="pickByMotor(\'' + md + '\')">' + t + '</button>';
       if (gp && MODE === 'P') tips.push('Режим P: перегрузка 110% 60 с — только для центробежного насоса на чистой воде или обычного вентилятора; ПЧ работает с двигателем на ступень мощнее. ' + btn('G', 'Вернуть режим G'));
