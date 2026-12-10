@@ -1328,6 +1328,11 @@ function orient(ext, dims, name) {
     if (tmp) fs.rmSync(tmp, { recursive: true });
     if (!r.success) { console.log('НЕ ПРОЧИТАН', name); continue; }
     r.meshes = r.meshes.filter(m => !PACKING.test(m.name || '') && (!process.env.ONLY || new RegExp(process.env.ONLY).test(m.name || '')));   // ONLY — отладка: только эти детали
+    // вспомогательные плоскости STEP (ESQ-230: безымянные прямоугольники 2–4 треугольника во всю ширину корпуса) — их кромки торчали из боков
+    r.meshes = r.meshes.filter(m => { if (m.name || m.index.array.length / 3 > 4) return true;
+      const p = m.attributes.position.array, a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
+      for (let i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p[i + k]); b[k] = Math.max(b[k], p[i + k]); }
+      return b.map((v, k) => v - a[k]).filter(d => d > 0.03).length < 2; });
     const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; let tri = 0;
     for (const m of r.meshes) { const p = m.attributes.position.array; tri += m.index.array.length / 3;
       for (let i = 0; i < p.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], p[i + k]); mx[k] = Math.max(mx[k], p[i + k]); } }
